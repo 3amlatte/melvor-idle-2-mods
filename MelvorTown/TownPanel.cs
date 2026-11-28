@@ -424,16 +424,18 @@ internal sealed class TownPanel : Control
         _buildingsList.AddChild(Ui.Label("Buildings", 15, Ui.Accent));
 
         BuildingRow("Tavern", $"Tier {_state.Tier}", true);
-        BuildingRow("Town Hall", $"Level {_state.TownHallLevel}", true);
-        BuildingRow("Cottage", _state.Has("cottage") ? "Tier 1" : "Not built", _state.Has("cottage"));
-        BuildingRow("Timber House", _state.Has("timber") ? "Tier 1" : "Not built", _state.Has("timber"));
-        BuildingRow("Manor", _state.Has("manor") ? "Tier 1" : "Not built", _state.Has("manor"));
-        BuildingRow("Farm", $"{_state.Farms} plot(s)", true);
-        BuildingRow("Tree Grove", $"{_state.Groves} plot(s)", true);
-        BuildingRow("School", _state.HasSchool ? "Built" : "Not built", _state.HasSchool);
-        BuildingRow("Hot Air Balloon", _state.HasBalloon ? "Built" : "Not built", _state.HasBalloon);
+        BuildingRow("Town Hall", $"Tier {_state.TownHallLevel}", true);
+        TierRow("Cottage", _state.Has("cottage") ? 1 : 0);
+        TierRow("Timber House", _state.Has("timber") ? 1 : 0);
+        TierRow("Manor", _state.Has("manor") ? 1 : 0);
+        TierRow("Farm", _state.Farms > 0 ? 1 : 0);
+        TierRow("Tree Grove", _state.Groves > 0 ? 1 : 0);
+        TierRow("School", _state.HasSchool ? 1 : 0);
+        TierRow("Hot Air Balloon", _state.HasBalloon ? 1 : 0);
         BuildingRow("Travelling Merchant", _state.MerchantHere ? "In town" : "On the road", _state.MerchantHere);
     }
+
+    void TierRow(string name, int tier) => BuildingRow(name, $"Tier {tier}", tier > 0);
 
     void BuildingRow(string name, string value, bool active)
     {
