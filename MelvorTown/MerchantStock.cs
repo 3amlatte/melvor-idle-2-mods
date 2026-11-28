@@ -73,11 +73,24 @@ internal static class MerchantStock
         return _itemsByName;
     }
 
-    public static Texture2D? IconFor(MerchantOffer offer)
+    static Item? FindItemForOffer(MerchantOffer offer)
     {
         if (offer.TownItem) return null;
-        return ItemIndex().TryGetValue(offer.Name, out Item? item) ? item.Icon : null;
+        if (ItemIndex().TryGetValue(offer.Name, out Item? exact)) return exact;
+
+        // Fall back to the first word of the id ("penril-herb-seed" -> "penril")
+        // so display-name differences between the database and the game do not
+        // stop the item from being found.
+        string core = offer.Id.Split('-')[0];
+        return ItemIndex().Values.FirstOrDefault(i =>
+        {
+            string name = i.DisplayName.ToString();
+            return name.Contains(core, StringComparison.OrdinalIgnoreCase) &&
+                   name.Contains("seed", StringComparison.OrdinalIgnoreCase);
+        });
     }
+
+    public static Texture2D? IconFor(MerchantOffer offer) => FindItemForOffer(offer)?.Icon;
 
     public static long PriceOf(TownState state, MerchantOffer offer) =>
         state.HasPerk("ledger") ? (long)Math.Ceiling(offer.Price * 0.9) : offer.Price;
@@ -144,13 +157,21 @@ internal static class MerchantStock
         else
         {
             BankEntity? bank = Bank();
-            if (bank != null && ItemIndex().TryGetValue(offer.Name, out Item? item))
+            Item? item = FindItemForOffer(offer);
+            if (bank != null && item != null)
             {
-                bank.Inventory.AddQuantity(item, offer.PackSize, AddItemFlags.Found);
+                int added = bank.Inventory.AddQuantity(item, offer.PackSize, AddItemFlags.Found);
+                MelvorModLoader.Log.Write($"[MelvorTown] merchant add {item.Id} x{offer.PackSize} -> {added}");
                 message = $"Bought {offer.PackSize} x {item.DisplayName}.";
             }
             else
             {
+                string core = offer.Id.Split('-')[0];
+                string candidates = string.Join(", ", ItemIndex().Values
+                    .Where(i => i.DisplayName.ToString().Contains(core, StringComparison.OrdinalIgnoreCase))
+                    .Take(6)
+                    .Select(i => $"{i.Id}={i.DisplayName}"));
+                MelvorModLoader.Log.Write($"[MelvorTown] merchant no item for {offer.Id} ({offer.Name}); candidates: {candidates}");
                 message = "Placeholder purchase recorded.";
             }
         }
