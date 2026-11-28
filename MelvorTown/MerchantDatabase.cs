@@ -6,17 +6,17 @@ namespace MelvorTown;
 /// </summary>
 internal static class MerchantDatabase
 {
-    internal sealed record Entry(string Id, string Name, string Description, int PackSize, long Price);
+    internal sealed record Entry(string Id, string Name, string Description, int PackSize, long Price, int Limit);
 
     internal static readonly Entry[] Items =
     {
-        new("penril-herb-seed", "Penril Herb Seed", "Pack of 2 herb seeds.", 2, 1),
-        new("sourweed-herb-seed", "Sourweed Herb Seed", "Pack of 2 herb seeds.", 2, 1),
-        new("mantalyme-herb-seed", "Mantalyme Herb Seed", "Pack of 2 herb seeds.", 2, 1),
-        new("nomel-herb-seed", "Nomel Herb Seed", "Pack of 2 herb seeds.", 2, 1),
-        new("oxilyme-herb-seed", "Oxilyme Herb Seed", "Pack of 2 herb seeds.", 2, 1),
-        new("sporlyle-herb-seed", "Sporlyle Herb Seed", "Pack of 2 herb seeds.", 2, 1),
-        new("larx-herb-seed", "Larx Herb Seed", "Pack of 2 herb seeds.", 2, 1),
-        new("barrentoe-herb-seed", "Barrentoe Herb Seed", "Pack of 2 herb seeds.", 2, 1),
+        new("penril-herb-seed", "Penril Herb Seed", "Pack of 2 herb seeds.", 2, 1, 2),
+        new("sourweed-herb-seed", "Sourweed Herb Seed", "Pack of 2 herb seeds.", 2, 1, 2),
+        new("mantalyme-herb-seed", "Mantalyme Herb Seed", "Pack of 2 herb seeds.", 2, 1, 2),
+        new("nomel-herb-seed", "Nomel Herb Seed", "Pack of 2 herb seeds.", 2, 1, 2),
+        new("oxilyme-herb-seed", "Oxilyme Herb Seed", "Pack of 2 herb seeds.", 2, 1, 1),
+        new("sporlyle-herb-seed", "Sporlyle Herb Seed", "Pack of 2 herb seeds.", 2, 1, 1),
+        new("larx-herb-seed", "Larx Herb Seed", "Pack of 2 herb seeds.", 2, 1, 1),
+        new("barrentoe-herb-seed", "Barrentoe Herb Seed", "Pack of 2 herb seeds.", 2, 1, 1),
     };
 }

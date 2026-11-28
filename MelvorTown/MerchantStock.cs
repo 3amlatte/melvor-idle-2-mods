@@ -54,10 +54,12 @@ internal static class MerchantStock
     public static long PriceOf(TownState state, MerchantOffer offer) =>
         state.HasPerk("ledger") ? (long)Math.Ceiling(offer.Price * 0.9) : offer.Price;
 
-    public static bool IsKnown(MerchantOffer offer) =>
-        offer.TownItem
-            ? TownItems.Any(t => t.Id == offer.Id)
-            : MerchantDatabase.Items.Any(e => e.Id == offer.Id);
+    public static bool IsKnown(MerchantOffer offer)
+    {
+        if (offer.TownItem) return TownItems.Any(t => t.Id == offer.Id);
+        MerchantDatabase.Entry? entry = MerchantDatabase.Items.FirstOrDefault(e => e.Id == offer.Id);
+        return entry != null && offer.Quantity == entry.Limit && offer.PackSize == entry.PackSize;
+    }
 
     public static void Roll(TownState state)
     {
@@ -84,14 +86,13 @@ internal static class MerchantStock
         foreach (MerchantDatabase.Entry entry in MerchantDatabase.Items.OrderBy(_ => Random.Shared.Next()))
         {
             if (offers.Count >= target) break;
-            int packs = Random.Shared.Next(1, 4);
             offers.Add(new MerchantOffer
             {
                 Id = entry.Id,
                 Name = entry.Name,
                 Description = entry.Description,
                 Price = entry.Price,
-                Quantity = packs,
+                Quantity = entry.Limit,
                 PackSize = entry.PackSize,
             });
         }
