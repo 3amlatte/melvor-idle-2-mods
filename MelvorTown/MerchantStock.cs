@@ -1,5 +1,7 @@
 using GamesByMalcs.Melvor2;
+using GamesByMalcs.Melvor2.Components.Inventories;
 using GamesByMalcs.Melvor2.Data.Currencies;
+using GamesByMalcs.Melvor2.Data.Items;
 using GamesByMalcs.Melvor2.Entities.Bank;
 using Godot;
 using MelvorModLoader;
@@ -49,6 +51,32 @@ internal static class MerchantStock
         if (bank == null || gold == null || bank.Wallet.GetQuantity(gold) < amount) return false;
         bank.Wallet.RemoveQuantity(gold, amount);
         return true;
+    }
+
+    static Dictionary<string, Item>? _itemsByName;
+
+    static Dictionary<string, Item> ItemIndex()
+    {
+        if (_itemsByName != null) return _itemsByName;
+
+        _itemsByName = new Dictionary<string, Item>(StringComparer.OrdinalIgnoreCase);
+        Game? game = CurrentGame;
+        if (game == null) return _itemsByName;
+
+        foreach (Item item in game.Data.GetDataRegistryOutput<Item>().GetAllObjects())
+        {
+            if (item == Item.Placeholder) continue;
+            string name = item.DisplayName.ToString();
+            if (name.Length > 0 && !_itemsByName.ContainsKey(name))
+                _itemsByName[name] = item;
+        }
+        return _itemsByName;
+    }
+
+    public static Texture2D? IconFor(MerchantOffer offer)
+    {
+        if (offer.TownItem) return null;
+        return ItemIndex().TryGetValue(offer.Name, out Item? item) ? item.Icon : null;
     }
 
     public static long PriceOf(TownState state, MerchantOffer offer) =>
@@ -115,7 +143,16 @@ internal static class MerchantStock
         }
         else
         {
-            message = "Placeholder purchase recorded. Item wiring comes with the database.";
+            BankEntity? bank = Bank();
+            if (bank != null && ItemIndex().TryGetValue(offer.Name, out Item? item))
+            {
+                bank.Inventory.AddQuantity(item, offer.PackSize, AddItemFlags.Found);
+                message = $"Bought {offer.PackSize} x {item.DisplayName}.";
+            }
+            else
+            {
+                message = "Placeholder purchase recorded.";
+            }
         }
 
         offer.Bought += 1;

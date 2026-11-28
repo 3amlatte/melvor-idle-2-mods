@@ -534,7 +534,8 @@ internal sealed class TownPanel : Control
                     var row = new HBoxContainer();
                     row.AddThemeConstantOverride("separation", 8);
 
-                    row.AddChild(Ui.Icon(_art.GetValueOrDefault("tab"), 34));
+                    Texture2D? icon = offer.TownItem ? _art.GetValueOrDefault("tab") : MerchantStock.IconFor(offer);
+                    row.AddChild(Ui.Icon(icon, 34));
 
                     var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
                     text.AddThemeConstantOverride("separation", 1);
