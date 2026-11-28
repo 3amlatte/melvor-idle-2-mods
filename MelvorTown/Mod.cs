@@ -12,6 +12,9 @@ public sealed class Mod : IMod
     TownGamePage _townPage = null!;
     Texture2D? _tabIcon;
     Button? _button;
+    CanvasLayer _tipLayer = null!;
+    PanelContainer _tipPanel = null!;
+    Label _tipValue = null!;
     StyleBox? _tabNormalBox;
     long _lastMs;
     int _frame;
@@ -24,6 +27,7 @@ public sealed class Mod : IMod
         _panel = new TownPanel(ctx, _state);
         _townPage = new TownGamePage(_panel, _tabIcon, _panel.Ground);
 
+        BuildTooltip();
         ctx.AddWindow("Melvor Town", OpenTownPage);
         ctx.Frame += OnFrame;
         _lastMs = (long)Time.GetTicksMsec();
@@ -38,6 +42,54 @@ public sealed class Mod : IMod
         _state.Tick(dt);
 
         if (++_frame % 30 == 0) PlaceButton();
+    }
+
+    void BuildTooltip()
+    {
+        _tipLayer = new CanvasLayer { Layer = 200, Visible = false };
+
+        _tipPanel = new PanelContainer();
+        var style = new StyleBoxFlat
+        {
+            BgColor = new Color("1b1a17"),
+            BorderColor = new Color("3b352b"),
+        };
+        style.SetBorderWidthAll(1);
+        style.SetCornerRadiusAll(5);
+        style.ContentMarginLeft = 12;
+        style.ContentMarginRight = 12;
+        style.ContentMarginTop = 8;
+        style.ContentMarginBottom = 8;
+        _tipPanel.AddThemeStyleboxOverride("panel", style);
+        _tipPanel.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _tipLayer.AddChild(_tipPanel);
+
+        var column = new VBoxContainer();
+        column.AddThemeConstantOverride("separation", 2);
+        _tipPanel.AddChild(column);
+
+        var title = Ui.Label("Town", 15, Ui.Text);
+        column.AddChild(title);
+
+        _tipValue = Ui.Label("", 13, Ui.Muted);
+        column.AddChild(_tipValue);
+
+        _ctx.Tree.Root.AddChild(_tipLayer);
+    }
+
+    void ShowTooltip()
+    {
+        _tipValue.Text = $"Tier {_state.Tier} - {_state.TierName}";
+        _tipPanel.ResetSize();
+        if (_button == null || !GodotObject.IsInstanceValid(_button)) return;
+        Rect2 rect = _button.GetGlobalRect();
+        _tipPanel.Position = new Vector2(rect.Position.X, rect.End.Y + 4f);
+        _tipLayer.Visible = true;
+    }
+
+    void HideTooltip()
+    {
+        _tipLayer.Visible = false;
     }
 
     void OpenTownPage()
@@ -88,7 +140,7 @@ public sealed class Mod : IMod
             CustomMinimumSize = new Vector2(76, 0),
             SizeFlagsVertical = Control.SizeFlags.Fill,
             MouseDefaultCursorShape = Control.CursorShape.PointingHand,
-            TooltipText = "Melvor Town\nGrow a small medieval town with population and food.",
+
         };
         // Copy the real tab backgrounds so the tab reads like Bank/Shop.
         StyleBox? normalBox = donor.GetThemeStylebox("normal");
@@ -152,6 +204,8 @@ public sealed class Mod : IMod
         button.AddChild(column);
 
         button.Pressed += OpenTownPage;
+        button.MouseEntered += ShowTooltip;
+        button.MouseExited += HideTooltip;
         box.AddChild(button);
         box.MoveChild(button, bank.GetIndex());
         _button = button;
