@@ -22,25 +22,6 @@ internal static class MerchantStock
         new("quarrydeed", "Quarry Deed", "+1 food from every farm.", 1000),
     };
 
-    // Placeholder regular stock until the item database exists. Buying these only
-    // records the sale; the real items will be wired up later.
-    static readonly PlaceholderItem[] PlaceholderItems =
-    {
-        new("iron-ore", "Iron Ore", "Placeholder stock - item database coming later.", 45),
-        new("oak-logs", "Oak Logs", "Placeholder stock - item database coming later.", 30),
-        new("coal", "Coal", "Placeholder stock - item database coming later.", 60),
-        new("healing-potion", "Healing Potion", "Placeholder stock - item database coming later.", 120),
-        new("leather", "Leather", "Placeholder stock - item database coming later.", 80),
-        new("silver-bar", "Silver Bar", "Placeholder stock - item database coming later.", 200),
-        new("carrot-seeds", "Carrot Seeds", "Placeholder stock - item database coming later.", 25),
-        new("linen", "Linen", "Placeholder stock - item database coming later.", 70),
-        new("copper-ore", "Copper Ore", "Placeholder stock - item database coming later.", 35),
-        new("iron-bar", "Iron Bar", "Placeholder stock - item database coming later.", 180),
-        new("maple-logs", "Maple Logs", "Placeholder stock - item database coming later.", 90),
-        new("ruby", "Ruby", "Placeholder stock - item database coming later.", 260),
-        new("bread", "Bread", "Placeholder stock - item database coming later.", 40),
-    };
-
     static Game? CurrentGame => GameAccess.CurrentGame;
 
     static BankEntity? Bank() =>
@@ -73,6 +54,11 @@ internal static class MerchantStock
     public static long PriceOf(TownState state, MerchantOffer offer) =>
         state.HasPerk("ledger") ? (long)Math.Ceiling(offer.Price * 0.9) : offer.Price;
 
+    public static bool IsKnown(MerchantOffer offer) =>
+        offer.TownItem
+            ? TownItems.Any(t => t.Id == offer.Id)
+            : MerchantDatabase.Items.Any(e => e.Id == offer.Id);
+
     public static void Roll(TownState state)
     {
         var offers = new List<MerchantOffer>();
@@ -95,17 +81,18 @@ internal static class MerchantStock
 
         int target = state.MerchantSlots;
 
-        foreach (PlaceholderItem item in PlaceholderItems.OrderBy(_ => Random.Shared.Next()))
+        foreach (MerchantDatabase.Entry entry in MerchantDatabase.Items.OrderBy(_ => Random.Shared.Next()))
         {
             if (offers.Count >= target) break;
-            int quantity = Random.Shared.Next(1, 5);
+            int packs = Random.Shared.Next(1, 4);
             offers.Add(new MerchantOffer
             {
-                Id = item.Id,
-                Name = item.Name,
-                Description = item.Description,
-                Price = item.Price * quantity,
-                Quantity = quantity,
+                Id = entry.Id,
+                Name = entry.Name,
+                Description = entry.Description,
+                Price = entry.Price,
+                Quantity = packs,
+                PackSize = entry.PackSize,
             });
         }
 

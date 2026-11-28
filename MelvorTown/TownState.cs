@@ -15,6 +15,7 @@ public sealed class MerchantOffer
     public long Price { get; set; }
     public int Quantity { get; set; }
     public int Bought { get; set; }
+    public int PackSize { get; set; } = 1;
     public bool TownItem { get; set; }
 }
 

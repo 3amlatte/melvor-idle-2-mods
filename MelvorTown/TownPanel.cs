@@ -288,7 +288,8 @@ internal sealed class TownPanel : Control
     public void Open()
     {
         Visible = true;
-        if (_state.Offers.Count == 0) MerchantStock.Roll(_state);
+        if (_state.Offers.Count == 0 || _state.Offers.Any(o => !MerchantStock.IsKnown(o)))
+            MerchantStock.Roll(_state);
         ApplyGameFont();
         CloseWindow();
         Refresh();
@@ -541,7 +542,10 @@ internal sealed class TownPanel : Control
                     if (offer.Description.Length > 0)
                         text.AddChild(Ui.Label(offer.Description, 12, Ui.Muted));
                     int left = offer.Quantity - offer.Bought;
-                    text.AddChild(Ui.Label(left > 0 ? $"{left} left" : "Sold out", 11, left > 0 ? Ui.Muted : Ui.Bad));
+                    string leftText = left <= 0
+                        ? "Sold out"
+                        : offer.PackSize > 1 ? $"{left} pack(s) left" : $"{left} left";
+                    text.AddChild(Ui.Label(leftText, 11, left > 0 ? Ui.Muted : Ui.Bad));
                     row.AddChild(text);
 
                     long price = MerchantStock.PriceOf(_state, offer);
