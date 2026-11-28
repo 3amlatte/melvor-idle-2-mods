@@ -85,7 +85,7 @@ public sealed class Mod : IMod
             Name = "TownNavigationButton",
             Flat = false,
             FocusMode = Control.FocusModeEnum.None,
-            CustomMinimumSize = new Vector2(84, 0),
+            CustomMinimumSize = new Vector2(84, Math.Max(56, donor.Size.Y)),
             SizeFlagsVertical = bank.SizeFlagsVertical,
             MouseDefaultCursorShape = Control.CursorShape.PointingHand,
             TooltipText = "Melvor Town\nGrow a small medieval town with population and food.",
