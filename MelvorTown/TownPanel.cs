@@ -435,7 +435,8 @@ internal sealed class TownPanel : Control
         BuildingRow("Travelling Merchant", _state.MerchantHere ? "In town" : "On the road", _state.MerchantHere);
     }
 
-    void TierRow(string name, int tier) => BuildingRow(name, $"Tier {tier}", tier > 0);
+    void TierRow(string name, int tier) =>
+        BuildingRow(name, tier > 0 ? $"Tier {tier}" : "Not built", tier > 0);
 
     void BuildingRow(string name, string value, bool active)
     {
