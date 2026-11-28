@@ -288,7 +288,9 @@ internal sealed class TownPanel : Control
     public void Open()
     {
         Visible = true;
-        if (_state.Offers.Count == 0 || _state.Offers.Any(o => !MerchantStock.IsKnown(o)))
+        if (_state.Offers.Count == 0 ||
+            _state.Offers.Any(o => !MerchantStock.IsKnown(o)) ||
+            (_state.AlwaysMerchant && _state.Offers.All(o => o.Bought >= o.Quantity)))
             MerchantStock.Roll(_state);
         ApplyGameFont();
         CloseWindow();
