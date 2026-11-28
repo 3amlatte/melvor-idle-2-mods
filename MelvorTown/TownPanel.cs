@@ -395,7 +395,7 @@ internal sealed class TownPanel : Control
             text.AddChild(desc);
             row.AddChild(text);
 
-            row.AddChild(Ui.Label(owned ? "Owned" : "-", 12, owned ? Ui.Good : Ui.Muted));
+            row.AddChild(Ui.Label(owned ? "Owned" : "Unowned", 12, owned ? Ui.Good : Ui.Muted));
             _relicList.AddChild(row);
         }
     }
