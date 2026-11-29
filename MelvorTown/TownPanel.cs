@@ -107,14 +107,13 @@ internal sealed class TownPanel : Control
         _nameButton.AddThemeColorOverride("font_color", Ui.Accent);
         _nameButton.TooltipText = "Click to rename the town.";
         header.AddChild(_nameButton);
+        header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
 
         _merchantLabel = Ui.Label("", 13, Ui.Muted);
         Stat(header, "merchant", _merchantLabel, "Travelling Merchant",
             () => _state.MerchantHere
                 ? $"In town now, leaves in {Duration(_state.MerchantLeft)}.\nFresh stock each visit."
                 : $"On the road. Next arrival in about {Duration(_state.MerchantTimer)}.");
-
-        header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
 
         _townButton = Ui.Button("Town", ToggleTownStats);
         header.AddChild(_townButton);
