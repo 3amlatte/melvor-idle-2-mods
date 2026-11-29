@@ -21,6 +21,8 @@ internal sealed class TownPanel : Control
     readonly Label _hintLabel;
     readonly TownView _view;
     readonly Button _moveButton;
+    readonly Button _rotateLeft;
+    readonly Button _rotateRight;
 
     readonly PanelContainer _statTip;
     readonly Label _statTitle;
@@ -105,14 +107,14 @@ internal sealed class TownPanel : Control
         _nameButton.AddThemeColorOverride("font_color", Ui.Accent);
         _nameButton.TooltipText = "Click to rename the town.";
         header.AddChild(_nameButton);
-        header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
 
         _merchantLabel = Ui.Label("", 13, Ui.Muted);
         Stat(header, "merchant", _merchantLabel, "Travelling Merchant",
             () => _state.MerchantHere
                 ? $"In town now, leaves in {Duration(_state.MerchantLeft)}.\nFresh stock each visit."
                 : $"On the road. Next arrival in about {Duration(_state.MerchantTimer)}.");
-        header.AddChild(new Control { CustomMinimumSize = new Vector2(18, 0) });
+
+        header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
 
         _townButton = Ui.Button("Town", ToggleTownStats);
         header.AddChild(_townButton);
@@ -127,12 +129,6 @@ internal sealed class TownPanel : Control
         header.AddChild(_upgradesButton);
         _moveButton = Ui.Button("Move", ToggleEdit);
         header.AddChild(_moveButton);
-
-        _merchantLabel = Ui.Label("", 13, Ui.Muted);
-        Stat(header, "merchant", _merchantLabel, "Travelling Merchant",
-            () => _state.MerchantHere
-                ? $"In town now, leaves in {Duration(_state.MerchantLeft)}.\nFresh stock each visit."
-                : $"On the road. Next arrival in about {Duration(_state.MerchantTimer)}.");
 
         var cog = new CogButton();
         cog.CustomMinimumSize = new Vector2(34, 34);
@@ -155,6 +151,13 @@ internal sealed class TownPanel : Control
 
         _hintLabel = Ui.Label("Click a building to open it. The town grows as you build.", 12, Ui.Muted);
         footer.AddChild(_hintLabel);
+
+        _rotateLeft = Ui.Button("Rotate left", () => _view.RotateHovered(-15), 12);
+        _rotateRight = Ui.Button("Rotate right", () => _view.RotateHovered(15), 12);
+        _rotateLeft.Visible = false;
+        _rotateRight.Visible = false;
+        footer.AddChild(_rotateLeft);
+        footer.AddChild(_rotateRight);
         footer.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         _rateLabel = Ui.Label("", 12, Ui.Muted);
         footer.AddChild(_rateLabel);
@@ -432,6 +435,8 @@ internal sealed class TownPanel : Control
         }
 
         _moveButton.Text = _view.Editing ? "Done" : "Move";
+        _rotateLeft.Visible = _view.Editing;
+        _rotateRight.Visible = _view.Editing;
         _upgradesButton.Visible = TownState.Upgrades.Any(def => _state.CanBuy(def, out _));
 
         if (_state.Tier != _shownTier)
@@ -454,7 +459,7 @@ internal sealed class TownPanel : Control
 
         _hintLabel.Text = _view.Editing
             ? (_hoverName is { Length: > 0 } ? _hoverName + " - " : "") +
-              "drag to move - handle to resize - Q/E rotate"
+              "drag to move - handle to resize - rotate buttons or Q/E"
             : _state.MerchantHere
                 ? "A travelling merchant is in town."
                 : "Click a building to open it. The town grows as you build.";

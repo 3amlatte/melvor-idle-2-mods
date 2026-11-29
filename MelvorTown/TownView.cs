@@ -29,6 +29,7 @@ internal sealed class TownView : Control
     Vector2 _dragOffset;
     bool _dirty;
     string? _hoverName;
+    TextureRect? _hoverNode;
 
     public Action<string>? Clicked;
     public event Action<string?>? Hovered;
@@ -215,6 +216,19 @@ internal sealed class TownView : Control
                     _resizeNode = null;
                 }
             }
+            else if (button.ButtonIndex == MouseButton.Right && button.Pressed)
+            {
+                TextureRect? node = NodeAt(mouse);
+                if (node != null && KeyOf(node) is { } rightKey)
+                {
+                    Placement placement = PlacementFor(rightKey);
+                    placement.Rotation += 15f;
+                    Apply(node, rightKey);
+                    _dirty = true;
+                    SaveLayout();
+                    _editOverlay.QueueRedraw();
+                }
+            }
             else if (button.Pressed && (button.ButtonIndex == MouseButton.WheelUp || button.ButtonIndex == MouseButton.WheelDown))
             {
                 TextureRect? node = NodeAt(mouse);
@@ -257,7 +271,8 @@ internal sealed class TownView : Control
             }
             else
             {
-                string? name = NodeAt(mouse) is { } hovered && KeyOf(hovered) is { } hoverKey ? NameOf(hoverKey) : null;
+                _hoverNode = NodeAt(mouse);
+                string? name = _hoverNode != null && KeyOf(_hoverNode) is { } hoverKey ? NameOf(hoverKey) : null;
                 if (name != _hoverName)
                 {
                     _hoverName = name;
@@ -290,6 +305,20 @@ internal sealed class TownView : Control
             _editOverlay.DrawRect(rect, gold, true);
             _editOverlay.DrawRect(rect, dark, false, 2f);
         }
+    }
+
+    public bool RotateHovered(float degrees)
+    {
+        if (!Editing || _hoverNode == null || !GodotObject.IsInstanceValid(_hoverNode)) return false;
+        if (KeyOf(_hoverNode) is not { } key) return false;
+
+        Placement placement = PlacementFor(key);
+        placement.Rotation += degrees;
+        Apply(_hoverNode, key);
+        _dirty = true;
+        SaveLayout();
+        _editOverlay.QueueRedraw();
+        return true;
     }
 
     public static string NameOf(string key) => key switch
