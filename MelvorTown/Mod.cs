@@ -51,8 +51,8 @@ public sealed class Mod : IMod
         _tipPanel = new PanelContainer();
         var style = new StyleBoxFlat
         {
-            BgColor = new Color("1b1a17"),
-            BorderColor = new Color("3b352b"),
+            BgColor = new Color("2a1a10"),
+            BorderColor = new Color("6b4526"),
         };
         style.SetBorderWidthAll(1);
         style.SetCornerRadiusAll(5);

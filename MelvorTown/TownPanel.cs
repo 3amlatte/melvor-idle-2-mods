@@ -151,8 +151,8 @@ internal sealed class TownPanel : Control
         _statTip = new PanelContainer { Visible = false, MouseFilter = MouseFilterEnum.Ignore };
         var tipStyle = new StyleBoxFlat
         {
-            BgColor = new Color(0.10f, 0.09f, 0.07f, 0.97f),
-            BorderColor = new Color(0.24f, 0.21f, 0.16f),
+            BgColor = new Color(0.16f, 0.10f, 0.06f, 0.97f),
+            BorderColor = new Color("6b4526"),
         };
         tipStyle.SetBorderWidthAll(1);
         tipStyle.SetCornerRadiusAll(4);
@@ -178,8 +178,8 @@ internal sealed class TownPanel : Control
         _relicPanel = new PanelContainer { Visible = false, MouseFilter = MouseFilterEnum.Stop };
         var relicStyle = new StyleBoxFlat
         {
-            BgColor = new Color(0.10f, 0.09f, 0.07f, 0.97f),
-            BorderColor = new Color(0.24f, 0.21f, 0.16f),
+            BgColor = new Color(0.16f, 0.10f, 0.06f, 0.97f),
+            BorderColor = new Color("6b4526"),
         };
         relicStyle.SetBorderWidthAll(1);
         relicStyle.SetCornerRadiusAll(4);
@@ -283,7 +283,12 @@ internal sealed class TownPanel : Control
 
     static StyleBoxFlat HudBox()
     {
-        var style = new StyleBoxFlat { BgColor = new Color(0.08f, 0.07f, 0.06f, 0.78f) };
+        var style = new StyleBoxFlat
+        {
+            BgColor = new Color(0.16f, 0.10f, 0.06f, 0.86f),
+            BorderColor = new Color("6b4526"),
+        };
+        style.SetBorderWidthAll(1);
         style.SetCornerRadiusAll(5);
         style.ContentMarginLeft = 10;
         style.ContentMarginRight = 10;

@@ -4,15 +4,16 @@ namespace MelvorTown;
 
 internal static class Ui
 {
-    public static readonly Color Page = new("14120f");
-    public static readonly Color Panel = new("1c1a16");
-    public static readonly Color PanelLight = new("26231d");
-    public static readonly Color Border = new("3b352b");
-    public static readonly Color Text = new("e2dbcd");
-    public static readonly Color Muted = new("9c9486");
-    public static readonly Color Accent = new("edbf59");
-    public static readonly Color Good = new("7bbf6a");
-    public static readonly Color Bad = new("c9695a");
+    // Warm Stardew-ish wood and parchment palette.
+    public static readonly Color Page = new("1d130c");
+    public static readonly Color Panel = new("3a2516");
+    public static readonly Color PanelLight = new("5b3b24");
+    public static readonly Color Border = new("24140c");
+    public static readonly Color Text = new("f4e4c1");
+    public static readonly Color Muted = new("c9b08a");
+    public static readonly Color Accent = new("ffcf5a");
+    public static readonly Color Good = new("8fd06a");
+    public static readonly Color Bad = new("e06a5a");
 
     public static StyleBoxFlat Box(Color bg, Color border, int radius = 4, int width = 1)
     {
@@ -38,17 +39,29 @@ internal static class Ui
     {
         var button = new Button { Text = text, FocusMode = Control.FocusModeEnum.None };
         button.AddThemeFontSizeOverride("font_size", size);
-        button.AddThemeStyleboxOverride("normal", Box(PanelLight, Border, 4));
-        button.AddThemeStyleboxOverride("hover", Box(new Color("34302a"), Accent, 4));
-        button.AddThemeStyleboxOverride("pressed", Box(new Color("3d382f"), Accent, 4));
-        button.AddThemeStyleboxOverride("disabled", Box(new Color("201d19"), new Color("2b2721"), 4));
+        button.AddThemeStyleboxOverride("normal", Wood(PanelLight, Border));
+        button.AddThemeStyleboxOverride("hover", Wood(new Color("74502f"), Accent));
+        button.AddThemeStyleboxOverride("pressed", Wood(new Color("8a5c34"), Accent));
+        button.AddThemeStyleboxOverride("disabled", Wood(new Color("2b1d13"), new Color("3a2616")));
         button.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
         button.AddThemeColorOverride("font_color", Text);
         button.AddThemeColorOverride("font_hover_color", Colors.White);
         button.AddThemeColorOverride("font_pressed_color", Accent);
-        button.AddThemeColorOverride("font_disabled_color", new Color("6d665b"));
+        button.AddThemeColorOverride("font_disabled_color", new Color("8d7a60"));
         button.Pressed += pressed;
         return button;
+    }
+
+    static StyleBoxFlat Wood(Color bg, Color border)
+    {
+        var box = new StyleBoxFlat { BgColor = bg, BorderColor = border };
+        box.SetBorderWidthAll(2);
+        box.SetCornerRadiusAll(4);
+        box.ContentMarginLeft = 10;
+        box.ContentMarginRight = 10;
+        box.ContentMarginTop = 5;
+        box.ContentMarginBottom = 5;
+        return box;
     }
 
     public static Texture2D? Texture(string directory, string name)
