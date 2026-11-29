@@ -566,6 +566,14 @@ internal sealed class TownPanel : Control
 
                     body.AddChild(row);
                 }
+
+                var refresh = Ui.Button("Refresh stock (test)", () =>
+                {
+                    MerchantStock.Roll(_state);
+                    Render();
+                });
+                refresh.AddThemeColorOverride("font_color", Ui.Muted);
+                body.AddChild(refresh);
             }
             Render();
         });
