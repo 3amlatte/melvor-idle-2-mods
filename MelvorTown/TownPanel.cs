@@ -68,6 +68,7 @@ internal sealed class TownPanel : Control
             "townhall1", "townhall2", "townhall3", "townhall4",
             "house1", "house2", "house3", "farm", "merchant", "quarry",
             "trees", "school", "balloon", "tab", "pop", "worker", "smiley",
+            "settlement", "population", "workers",
         })
         {
             _art[name] = Ui.Texture(ctx.Directory, name);
@@ -547,9 +548,9 @@ internal sealed class TownPanel : Control
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _townList.AddChild(title);
 
-        TownRow("tab", "Tier", $"{_state.Tier} - {_state.TierName}", Ui.Accent);
-        TownRow("pop", "Population", $"{_state.Population} / {_state.Capacity}", Ui.Text);
-        TownRow("worker", "Workers", $"{_state.Workers}", Ui.Text);
+        TownRow("settlement", "Settlement", $"{_state.Tier} - {_state.TierName}", Ui.Accent);
+        TownRow("population", "Population", $"{_state.Population} / {_state.Capacity}", Ui.Text);
+        TownRow("workers", "Workers", $"{_state.Workers}", Ui.Text);
         TownRow("smiley", "Happiness", $"{_state.Happiness} / 100", _state.Happiness >= 60 ? Ui.Good : Ui.Muted);
     }
 
