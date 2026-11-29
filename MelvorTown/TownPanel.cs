@@ -503,6 +503,7 @@ internal sealed class TownPanel : Control
     {
         Clear(_resourcesList);
         _resourcesList.AddChild(Ui.Label("Resources", 15, Ui.Accent));
+        BuildingRow("Food", $"{_state.Food:0}", _state.Food > 0);
         BuildingRow("Stone", $"{_state.Stone:0}", _state.Stone > 0);
         BuildingRow("Logs", $"{_state.Logs:0}", _state.Logs > 0);
     }
