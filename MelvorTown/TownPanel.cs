@@ -27,6 +27,7 @@ internal sealed class TownPanel : Control
     readonly PanelContainer _relicPanel;
     readonly VBoxContainer _relicList;
 
+    readonly Button _upgradesButton;
     readonly Button _buildingsButton;
     readonly PanelContainer _buildingsPanel;
     readonly VBoxContainer _buildingsList;
@@ -105,7 +106,8 @@ internal sealed class TownPanel : Control
         header.AddChild(_buildingsButton);
         _resourcesButton = Ui.Button("Resources", ToggleResources);
         header.AddChild(_resourcesButton);
-        header.AddChild(Ui.Button("Upgrades", OpenUpgrades));
+        _upgradesButton = Ui.Button("Upgrades available", OpenUpgrades);
+        header.AddChild(_upgradesButton);
         _moveButton = Ui.Button("Move", ToggleEdit);
         header.AddChild(_moveButton);
 
@@ -369,6 +371,8 @@ internal sealed class TownPanel : Control
         }
 
         _moveButton.Text = _view.Editing ? "Done" : "Move";
+        _upgradesButton.Visible = TownState.Upgrades.Any(def => _state.CanBuy(def, out _));
+
         _hintLabel.Text = _view.Editing
             ? (_hoverName is { Length: > 0 } ? _hoverName + " - " : "") +
               "drag to move - gold handle or scroll to resize"
@@ -529,9 +533,9 @@ internal sealed class TownPanel : Control
     {
         switch (key)
         {
-            case "house1": OpenHouse("Cottage", 2); break;
-            case "house2": OpenHouse("Timber House", 4); break;
-            case "house3": OpenHouse("Manor", 8); break;
+            case "house1": OpenHouse("Cottage", 2, "cottage"); break;
+            case "house2": OpenHouse("Timber House", 4, "timber"); break;
+            case "house3": OpenHouse("Manor", 8, "manor"); break;
             case "farm1":
             case "farm2": OpenFarm(); break;
             case "merchant": OpenMerchant(); break;
@@ -544,14 +548,44 @@ internal sealed class TownPanel : Control
         }
     }
 
-    void OpenHouse(string name, int capacity)
+    void OpenHouse(string name, int capacity, string upgradeId)
     {
         OpenWindow(name, body =>
         {
-            body.AddChild(Ui.Label($"+{capacity} population capacity", 15));
-            body.AddChild(Ui.Label($"Population: {_state.Population} / {_state.Capacity}", 14, Ui.Text));
-            body.AddChild(Ui.Label("Houses raise the population the town can support. Food and schools decide how fast it fills.", 13, Ui.Muted));
+            void Render()
+            {
+                Clear(body);
+                body.AddChild(Ui.Label($"+{capacity} population capacity", 15));
+                body.AddChild(Ui.Label($"Population: {_state.Population} / {_state.Capacity}", 14, Ui.Text));
+                body.AddChild(Ui.Label("Houses raise the population the town can support. Food and schools decide how fast it fills.", 13, Ui.Muted));
+                AddUpgradeButton(body, upgradeId, Render);
+            }
+            Render();
         });
+    }
+
+    void AddUpgradeButton(VBoxContainer body, string id, Action render)
+    {
+        UpgradeDef? def = TownState.Upgrades.FirstOrDefault(u => u.Id == id);
+        if (def == null) return;
+
+        if (_state.Count(id) >= def.Max)
+        {
+            body.AddChild(Ui.Label("Fully built", 12, Ui.Muted));
+            return;
+        }
+
+        bool can = _state.CanBuy(def, out string reason);
+        var button = Ui.Button($"Build {def.Name} - {def.FoodCost} food", () =>
+        {
+            if (!_state.Buy(id, out _)) return;
+            _state.Save();
+            render();
+        });
+        button.Disabled = !can;
+        body.AddChild(button);
+
+        if (!can) body.AddChild(Ui.Label(reason, 11, Ui.Muted));
     }
 
     void OpenFarm()
@@ -577,6 +611,7 @@ internal sealed class TownPanel : Control
                     });
                 harvest.Disabled = _state.HarvestCooldown > 0;
                 body.AddChild(harvest);
+                AddUpgradeButton(body, "farm", Render);
             }
             Render();
         });
@@ -758,6 +793,7 @@ internal sealed class TownPanel : Control
                     });
                 chop.Disabled = _state.LogsCooldown > 0;
                 body.AddChild(chop);
+                AddUpgradeButton(body, "grove", Render);
             }
             Render();
         });
@@ -783,6 +819,7 @@ internal sealed class TownPanel : Control
                 });
                 fund.Disabled = _state.Food < 80 || _state.Lessons >= 3;
                 body.AddChild(fund);
+                AddUpgradeButton(body, "school", Render);
             }
             Render();
         });
@@ -809,6 +846,7 @@ internal sealed class TownPanel : Control
                     });
                 scout.Disabled = _state.ScoutCooldown > 0 || _state.MerchantHere;
                 body.AddChild(scout);
+                AddUpgradeButton(body, "balloon", Render);
             }
             Render();
         });
@@ -816,14 +854,24 @@ internal sealed class TownPanel : Control
 
     void OpenUpgrades()
     {
-        OpenWindow("Town Upgrades", body =>
+        OpenWindow("Upgrades available", body =>
         {
             void Render()
             {
                 Clear(body);
+                List<UpgradeDef> available = TownState.Upgrades
+                    .Where(def => _state.CanBuy(def, out _))
+                    .ToList();
+
+                if (available.Count == 0)
+                {
+                    body.AddChild(Ui.Label("Nothing is available right now. Grow the town or gather more food.", 13, Ui.Muted));
+                    return;
+                }
+
                 body.AddChild(Ui.Label($"Population {_state.Population} / {_state.Capacity}    Food {_state.Food:0}", 14, Ui.Muted));
 
-                foreach (UpgradeDef def in TownState.Upgrades)
+                foreach (UpgradeDef def in available)
                 {
                     var row = new HBoxContainer();
                     row.AddThemeConstantOverride("separation", 10);
@@ -834,21 +882,16 @@ internal sealed class TownPanel : Control
 
                     var desc = Ui.Label(def.Description, 12, Ui.Muted);
                     desc.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-                    desc.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                    desc.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                     row.AddChild(desc);
 
-                    bool built = _state.Count(def.Id) >= def.Max;
-                    bool can = _state.CanBuy(def, out _);
-                    var buy = Ui.Button(
-                        built ? "Built" : $"{def.FoodCost} food (pop {def.PopRequired})",
-                        () =>
-                        {
-                            _state.Buy(def.Id, out _);
-                            _state.Save();
-                            Render();
-                        });
-                    buy.Disabled = built || !can;
-                    buy.CustomMinimumSize = new Vector2(170, 0);
+                    var buy = Ui.Button($"{def.FoodCost} food", () =>
+                    {
+                        _state.Buy(def.Id, out _);
+                        _state.Save();
+                        Render();
+                    });
+                    buy.CustomMinimumSize = new Vector2(120, 0);
                     row.AddChild(buy);
 
                     body.AddChild(row);
