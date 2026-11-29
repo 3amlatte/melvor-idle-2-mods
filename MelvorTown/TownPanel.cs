@@ -101,20 +101,14 @@ internal sealed class TownPanel : Control
         header.AddThemeConstantOverride("separation", 10);
         top.AddChild(header);
 
-        header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         _nameButton = Ui.Button("Name your town", OpenRenameTown, 16);
         _nameButton.AddThemeColorOverride("font_color", Ui.Accent);
         _nameButton.TooltipText = "Click to rename the town.";
         header.AddChild(_nameButton);
+        header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
 
         _townButton = Ui.Button("Town", ToggleTownStats);
         header.AddChild(_townButton);
-
-        _merchantLabel = Ui.Label("", 13, Ui.Muted);
-        Stat(header, "merchant", _merchantLabel, "Travelling Merchant",
-            () => _state.MerchantHere
-                ? $"In town now, leaves in {Duration(_state.MerchantLeft)}.\nFresh stock each visit."
-                : $"On the road. Next arrival in about {Duration(_state.MerchantTimer)}.");
 
         _relicButton = Ui.Button("Relics", ToggleRelics);
         header.AddChild(_relicButton);
@@ -126,6 +120,12 @@ internal sealed class TownPanel : Control
         header.AddChild(_upgradesButton);
         _moveButton = Ui.Button("Move", ToggleEdit);
         header.AddChild(_moveButton);
+
+        _merchantLabel = Ui.Label("", 13, Ui.Muted);
+        Stat(header, "merchant", _merchantLabel, "Travelling Merchant",
+            () => _state.MerchantHere
+                ? $"In town now, leaves in {Duration(_state.MerchantLeft)}.\nFresh stock each visit."
+                : $"On the road. Next arrival in about {Duration(_state.MerchantTimer)}.");
 
         var cog = new CogButton();
         cog.CustomMinimumSize = new Vector2(34, 34);
@@ -436,14 +436,18 @@ internal sealed class TownPanel : Control
                 if (view != null)
                 {
                     Texture2D? background = BackgroundForTier(_state.Tier);
-                    if (background != null) view.Background.RequestStaticBackground(background);
+                    if (background != null)
+                    {
+                        view.Background.RequestStaticBackground(background);
+                        TownBackground.MakeCrisp(view);
+                    }
                 }
             }
         }
 
         _hintLabel.Text = _view.Editing
             ? (_hoverName is { Length: > 0 } ? _hoverName + " - " : "") +
-              "drag to move - gold handle or scroll to resize"
+              "drag to move - handle to resize - Q/E rotate"
             : _state.MerchantHere
                 ? "A travelling merchant is in town."
                 : "Click a building to open it. The town grows as you build.";

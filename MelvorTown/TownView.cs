@@ -13,6 +13,7 @@ internal sealed class TownView : Control
         public float X { get; set; }
         public float Y { get; set; }
         public float Scale { get; set; } = 1f;
+        public float Rotation { get; set; }
     }
 
     readonly Dictionary<string, Texture2D?> _art;
@@ -157,10 +158,30 @@ internal sealed class TownView : Control
     public override void _Input(InputEvent ev)
     {
         if (!IsInsideTree()) return;
-        if (ev is InputEventKey { Pressed: true, Echo: false } f8 && f8.Keycode == Key.F8)
+        if (ev is InputEventKey { Pressed: true, Echo: false } key)
         {
-            SetEditing(!Editing);
-            GetViewport().SetInputAsHandled();
+            if (key.Keycode == Key.F8)
+            {
+                SetEditing(!Editing);
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+
+            if (Editing && (key.Keycode == Key.Q || key.Keycode == Key.E))
+            {
+                Vector2 mouse = GetLocalMousePosition();
+                TextureRect? node = NodeAt(mouse);
+                if (node != null && KeyOf(node) is { } nodeKey)
+                {
+                    Placement placement = PlacementFor(nodeKey);
+                    placement.Rotation += key.Keycode == Key.E ? 15f : -15f;
+                    Apply(node, nodeKey);
+                    _dirty = true;
+                    SaveLayout();
+                    _editOverlay.QueueRedraw();
+                    GetViewport().SetInputAsHandled();
+                }
+            }
         }
     }
 
@@ -325,7 +346,9 @@ internal sealed class TownView : Control
 
         float side = baseSide * scale;
         node.Size = new Vector2(side, side);
+        node.PivotOffset = new Vector2(side / 2f, side / 2f);
         node.Position = new Vector2(px * size.X - side / 2f, py * size.Y - side);
+        node.RotationDegrees = _placements.TryGetValue(key, out Placement? placed) ? placed.Rotation : 0f;
     }
 
     void Remember(TextureRect node)

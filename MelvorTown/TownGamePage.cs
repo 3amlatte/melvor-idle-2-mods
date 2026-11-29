@@ -30,6 +30,32 @@ internal sealed class TownGamePage : GamePage
     public override ActiveGamePage GetActivePage() => _active;
 }
 
+internal static class TownBackground
+{
+    public static void MakeCrisp(GameView view)
+    {
+        Sprite2D? sprite = FindSprite(view.Background);
+        if (sprite != null) sprite.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
+    }
+
+    public static void Restore(GameView view)
+    {
+        Sprite2D? sprite = FindSprite(view.Background);
+        if (sprite != null) sprite.TextureFilter = CanvasItem.TextureFilterEnum.Linear;
+    }
+
+    static Sprite2D? FindSprite(Node node)
+    {
+        foreach (Node child in node.GetChildren())
+        {
+            if (child is Sprite2D sprite) return sprite;
+            Sprite2D? found = FindSprite(child);
+            if (found != null) return found;
+        }
+        return null;
+    }
+}
+
 internal sealed class TownActivePage : ActiveGamePage
 {
     readonly TownPanel _panel;
@@ -79,12 +105,17 @@ internal sealed class TownActivePage : ActiveGamePage
     protected override void SetBackground(GameView gameView)
     {
         Texture2D? background = _panel.BackgroundForTier(_panel.Tier);
-        if (background != null) gameView.Background.RequestStaticBackground(background);
+        if (background != null)
+        {
+            gameView.Background.RequestStaticBackground(background);
+            TownBackground.MakeCrisp(gameView);
+        }
     }
 
     protected override void CleanupBackground(GameView gameView)
     {
         gameView.Background.RequestEmptyBackground();
+        TownBackground.Restore(gameView);
     }
 
     protected override void SetWidgets(WidgetsView widgets) { }
