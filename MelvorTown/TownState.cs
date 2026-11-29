@@ -33,6 +33,7 @@ public sealed class TownState
     };
 
     public double Food { get; set; } = 28;
+    public string TownName { get; set; } = "";
     public double Stone { get; set; }
     public double Logs { get; set; }
     public int Population { get; set; } = 2;

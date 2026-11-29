@@ -12,6 +12,7 @@ internal sealed class TownPanel : Control
     readonly TownState _state;
     readonly Dictionary<string, Texture2D?> _art = new();
 
+    readonly Button _nameButton;
     readonly Button _townButton;
     readonly Label _merchantLabel;
     readonly PanelContainer _townPanel;
@@ -45,6 +46,7 @@ internal sealed class TownPanel : Control
     string _signature = "";
     string? _hoverName;
     int _shownTier;
+    bool _namePrompted;
     double _refresh;
     double _save;
 
@@ -100,6 +102,11 @@ internal sealed class TownPanel : Control
         top.AddChild(header);
 
         header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        _nameButton = Ui.Button("Name your town", OpenRenameTown, 16);
+        _nameButton.AddThemeColorOverride("font_color", Ui.Accent);
+        _nameButton.TooltipText = "Click to rename the town.";
+        header.AddChild(_nameButton);
+
         _townButton = Ui.Button("Town", ToggleTownStats);
         header.AddChild(_townButton);
 
@@ -345,6 +352,12 @@ internal sealed class TownPanel : Control
     {
         Visible = true;
         _shownTier = _state.Tier;
+        Refresh();
+        if (_state.TownName.Length == 0 && !_namePrompted)
+        {
+            _namePrompted = true;
+            OpenRenameTown();
+        }
         if (_state.Offers.Count == 0 ||
             _state.Offers.Any(o => !MerchantStock.IsKnown(o)) ||
             (_state.AlwaysMerchant && _state.Offers.All(o => o.Bought >= o.Quantity)))
@@ -389,6 +402,8 @@ internal sealed class TownPanel : Control
 
     void Refresh()
     {
+        _nameButton.Text = _state.TownName.Length > 0 ? _state.TownName : "Name your town";
+
         _merchantLabel.Text = _state.MerchantHere
             ? $"Merchant - leaves in {Duration(_state.MerchantLeft)}"
             : $"Merchant arrives in {Duration(_state.MerchantTimer)}";
@@ -432,6 +447,67 @@ internal sealed class TownPanel : Control
             : _state.MerchantHere
                 ? "A travelling merchant is in town."
                 : "Click a building to open it. The town grows as you build.";
+    }
+
+    void OpenRenameTown()
+    {
+        bool first = _state.TownName.Length == 0;
+        OpenWindow(first ? "Welcome to your town" : "Rename town", body =>
+        {
+            body.AddChild(Ui.Label(
+                first
+                    ? "Give your new town a name. You can change it any time by clicking its name in the top bar."
+                    : "Enter a new name for your town.",
+                13, Ui.Muted));
+
+            var input = new LineEdit
+            {
+                Text = _state.TownName,
+                MaxLength = 24,
+                CustomMinimumSize = new Vector2(320, 36),
+            };
+            input.AddThemeFontSizeOverride("font_size", 16);
+            var inputStyle = new StyleBoxFlat
+            {
+                BgColor = Ui.Panel,
+                BorderColor = Ui.Border,
+            };
+            inputStyle.SetBorderWidthAll(2);
+            inputStyle.SetCornerRadiusAll(4);
+            inputStyle.ContentMarginLeft = 8;
+            inputStyle.ContentMarginRight = 8;
+            inputStyle.ContentMarginTop = 4;
+            inputStyle.ContentMarginBottom = 4;
+            input.AddThemeStyleboxOverride("normal", inputStyle);
+            input.AddThemeStyleboxOverride("focus", inputStyle);
+            input.AddThemeColorOverride("font_color", Ui.Text);
+            input.AddThemeColorOverride("caret_color", Ui.Accent);
+            body.AddChild(input);
+
+            var save = Ui.Button("Save name", () =>
+            {
+                string name = input.Text.Trim();
+                if (name.Length == 0) return;
+                _state.TownName = name;
+                _state.Save();
+                Refresh();
+                CloseWindow();
+            });
+            body.AddChild(save);
+
+            input.GuiInput += ev =>
+            {
+                if (ev is InputEventKey { Pressed: true, Keycode: Key.Enter })
+                {
+                    string name = input.Text.Trim();
+                    if (name.Length == 0) return;
+                    _state.TownName = name;
+                    _state.Save();
+                    Refresh();
+                    CloseWindow();
+                }
+            };
+        });
     }
 
     void ToggleTownStats()
