@@ -33,6 +33,8 @@ public sealed class TownState
     };
 
     public double Food { get; set; } = 28;
+    public double Stone { get; set; }
+    public double Logs { get; set; }
     public int Population { get; set; } = 2;
     public int Workers { get; set; }
     public int TownHallLevel { get; set; } = 1;
@@ -56,6 +58,8 @@ public sealed class TownState
     [JsonIgnore] public double HarvestCooldown { get; set; }
     [JsonIgnore] public double ForageCooldown { get; set; }
     [JsonIgnore] public double ScoutCooldown { get; set; }
+    [JsonIgnore] public double QuarryCooldown { get; set; }
+    [JsonIgnore] public double LogsCooldown { get; set; }
     [JsonIgnore] double _farmAcc;
     [JsonIgnore] double _growthAcc;
     [JsonIgnore] double _starveAcc;
@@ -135,6 +139,8 @@ public sealed class TownState
         HarvestCooldown = Math.Max(0, HarvestCooldown - dt);
         ForageCooldown = Math.Max(0, ForageCooldown - dt);
         ScoutCooldown = Math.Max(0, ScoutCooldown - dt);
+        QuarryCooldown = Math.Max(0, QuarryCooldown - dt);
+        LogsCooldown = Math.Max(0, LogsCooldown - dt);
 
         // Farms: carrots every 8 seconds; chickens add a little anyway.
         _farmAcc += dt;
@@ -237,6 +243,8 @@ public sealed class TownState
     public void Reset()
     {
         Food = 28;
+        Stone = 0;
+        Logs = 0;
         Population = 2;
         Workers = 0;
         TownHallLevel = 1;
@@ -318,5 +326,7 @@ public sealed class TownState
         TownHallLevel = Math.Clamp(TownHallLevel, 1, 4);
         Population = Math.Clamp(Population, 1, Math.Max(1, Capacity));
         Food = Math.Max(0, Food);
+        Stone = Math.Max(0, Stone);
+        Logs = Math.Max(0, Logs);
     }
 }

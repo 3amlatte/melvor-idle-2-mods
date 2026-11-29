@@ -32,6 +32,10 @@ internal sealed class TownPanel : Control
     readonly PanelContainer _buildingsPanel;
     readonly VBoxContainer _buildingsList;
 
+    readonly Button _resourcesButton;
+    readonly PanelContainer _resourcesPanel;
+    readonly VBoxContainer _resourcesList;
+
     readonly Control _popupHost;
     readonly CenterContainer _popupCenter;
     PanelContainer? _popupPanel;
@@ -53,7 +57,7 @@ internal sealed class TownPanel : Control
         {
             "bar1", "bar2", "bar3", "bar4",
             "townhall1", "townhall2", "townhall3", "townhall4",
-            "house1", "house2", "house3", "farm", "merchant",
+            "house1", "house2", "house3", "farm", "merchant", "quarry",
             "trees", "school", "balloon", "tab", "pop", "worker", "food", "ground",
         })
         {
@@ -103,6 +107,8 @@ internal sealed class TownPanel : Control
         header.AddChild(_relicButton);
         _buildingsButton = Ui.Button("Buildings", ToggleBuildings);
         header.AddChild(_buildingsButton);
+        _resourcesButton = Ui.Button("Resources", ToggleResources);
+        header.AddChild(_resourcesButton);
         header.AddChild(Ui.Button("Upgrades", OpenUpgrades));
         _moveButton = Ui.Button("Move", ToggleEdit);
         header.AddChild(_moveButton);
@@ -196,6 +202,25 @@ internal sealed class TownPanel : Control
         _buildingsList = new VBoxContainer();
         _buildingsList.AddThemeConstantOverride("separation", 5);
         _buildingsPanel.AddChild(_buildingsList);
+
+        _resourcesPanel = new PanelContainer { Visible = false, MouseFilter = MouseFilterEnum.Stop };
+        var resourceStyle = new StyleBoxFlat
+        {
+            BgColor = new Color(0.10f, 0.09f, 0.07f, 0.97f),
+            BorderColor = new Color(0.24f, 0.21f, 0.16f),
+        };
+        resourceStyle.SetBorderWidthAll(1);
+        resourceStyle.SetCornerRadiusAll(4);
+        resourceStyle.ContentMarginLeft = 10;
+        resourceStyle.ContentMarginRight = 10;
+        resourceStyle.ContentMarginTop = 8;
+        resourceStyle.ContentMarginBottom = 8;
+        _resourcesPanel.AddThemeStyleboxOverride("panel", resourceStyle);
+        AddChild(_resourcesPanel);
+
+        _resourcesList = new VBoxContainer();
+        _resourcesList.AddThemeConstantOverride("separation", 5);
+        _resourcesPanel.AddChild(_resourcesList);
 
         _popupHost = new Control { Visible = false, MouseFilter = MouseFilterEnum.Stop };
         _popupHost.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -304,6 +329,8 @@ internal sealed class TownPanel : Control
         _statTip.Visible = false;
         _relicPanel.Visible = false;
         _buildingsPanel.Visible = false;
+        _resourcesPanel.Visible = false;
+        _resourcesPanel.Visible = false;
         CloseWindow();
         _state.Save();
     }
@@ -409,6 +436,7 @@ internal sealed class TownPanel : Control
         }
 
         _relicPanel.Visible = false;
+        _resourcesPanel.Visible = false;
         FillBuildings();
         _buildingsPanel.Visible = true;
         _buildingsPanel.ResetSize();
@@ -452,6 +480,33 @@ internal sealed class TownPanel : Control
         _buildingsList.AddChild(row);
     }
 
+    void ToggleResources()
+    {
+        if (_resourcesPanel.Visible)
+        {
+            _resourcesPanel.Visible = false;
+            return;
+        }
+
+        _relicPanel.Visible = false;
+        _buildingsPanel.Visible = false;
+        FillResources();
+        _resourcesPanel.Visible = true;
+        _resourcesPanel.ResetSize();
+        Vector2 origin = _resourcesButton.GlobalPosition - GlobalPosition;
+        _resourcesPanel.Position = new Vector2(
+            Math.Clamp(origin.X - 220f, 8f, Math.Max(8f, Size.X - 400f)),
+            origin.Y + _resourcesButton.Size.Y + 6f);
+    }
+
+    void FillResources()
+    {
+        Clear(_resourcesList);
+        _resourcesList.AddChild(Ui.Label("Resources", 15, Ui.Accent));
+        BuildingRow("Stone", $"{_state.Stone:0}", _state.Stone > 0);
+        BuildingRow("Logs", $"{_state.Logs:0}", _state.Logs > 0);
+    }
+
     void ToggleEdit()
     {
         MelvorModLoader.Log.Write("[MelvorTown] Move pressed, was " + _view.Editing);
@@ -473,6 +528,7 @@ internal sealed class TownPanel : Control
             case "trees1":
             case "trees2": OpenGrove(); break;
             case "townhall": OpenTownHall(); break;
+            case "quarry": OpenQuarry(); break;
             case "school": OpenSchool(); break;
             case "balloon": OpenBalloon(); break;
         }
@@ -579,6 +635,31 @@ internal sealed class TownPanel : Control
         });
     }
 
+    void OpenQuarry()
+    {
+        OpenWindow("Quarry", body =>
+        {
+            void Render()
+            {
+                Clear(body);
+                body.AddChild(Ui.Label($"Stone: {_state.Stone:0}", 15));
+                body.AddChild(Ui.Label("Break out stone blocks for the town's building work.", 13, Ui.Muted));
+                var mine = Ui.Button(
+                    _state.QuarryCooldown > 0 ? $"Mine in {_state.QuarryCooldown:0}s" : "Mine stone (+5)",
+                    () =>
+                    {
+                        _state.Stone += 5;
+                        _state.QuarryCooldown = 60;
+                        _state.Save();
+                        Render();
+                    });
+                mine.Disabled = _state.QuarryCooldown > 0;
+                body.AddChild(mine);
+            }
+            Render();
+        });
+    }
+
     void OpenTownHall()
     {
         OpenWindow("Town Hall", body =>
@@ -655,6 +736,18 @@ internal sealed class TownPanel : Control
                     });
                 forage.Disabled = _state.ForageCooldown > 0;
                 body.AddChild(forage);
+
+                var chop = Ui.Button(
+                    _state.LogsCooldown > 0 ? $"Chop in {_state.LogsCooldown:0}s" : "Gather logs (+5)",
+                    () =>
+                    {
+                        _state.Logs += 5;
+                        _state.LogsCooldown = 60;
+                        _state.Save();
+                        Render();
+                    });
+                chop.Disabled = _state.LogsCooldown > 0;
+                body.AddChild(chop);
             }
             Render();
         });
@@ -818,6 +911,7 @@ internal sealed class TownPanel : Control
         CloseWindow();
         _relicPanel.Visible = false;
         _buildingsPanel.Visible = false;
+        _resourcesPanel.Visible = false;
         _popupHost.Visible = true;
 
         _popupPanel = new PanelContainer

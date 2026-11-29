@@ -275,6 +275,7 @@ internal sealed class TownView : Control
     {
         "bar" => "Tavern",
         "townhall" => "Town Hall",
+        "quarry" => "Quarry",
         "house1" => "Cottage",
         "house2" => "Timber House",
         "house3" => "Manor",
@@ -401,6 +402,7 @@ internal sealed class TownView : Control
         {
             new("bar", "bar" + state.Tier, 0.18f, 0.73f, false),
             new("townhall", "townhall" + state.TownHallLevel, 0.50f, 0.30f),
+            new("quarry", "quarry", 0.379f, 0.82f),
         };
 
         if (state.Has("cottage")) spots.Add(new("house1", "house1", 0.30f, 0.74f));
