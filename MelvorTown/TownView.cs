@@ -400,25 +400,25 @@ internal sealed class TownView : Control
     {
         var spots = new List<Spot>
         {
-            new("bar", "bar" + state.Tier, 0.18f, 0.73f, false),
-            new("townhall", "townhall" + state.TownHallLevel, 0.50f, 0.30f),
-            new("quarry", "quarry", 0.379f, 0.82f),
+            new("bar", "bar" + state.Tier, 0.28f, 0.72f, false),
+            new("townhall", "townhall" + state.TownHallLevel, 0.52f, 0.30f),
+            new("quarry", "quarry", 0.34f, 0.84f),
         };
 
-        if (state.Has("cottage")) spots.Add(new("house1", "house1", 0.30f, 0.74f));
-        if (state.Has("timber")) spots.Add(new("house2", "house2", 0.42f, 0.73f));
-        if (state.Has("manor")) spots.Add(new("house3", "house3", 0.54f, 0.72f));
+        if (state.Has("cottage")) spots.Add(new("house1", "house1", 0.40f, 0.74f));
+        if (state.Has("timber")) spots.Add(new("house2", "house2", 0.50f, 0.73f));
+        if (state.Has("manor")) spots.Add(new("house3", "house3", 0.60f, 0.72f));
 
-        if (state.HasSchool) spots.Add(new("school", "school", 0.38f, 0.47f));
+        if (state.HasSchool) spots.Add(new("school", "school", 0.40f, 0.48f));
 
-        spots.Add(new("farm1", "farm", 0.74f, 0.78f));
-        if (state.Farms > 1) spots.Add(new("farm2", "farm", 0.83f, 0.73f));
+        spots.Add(new("farm1", "farm", 0.76f, 0.78f));
+        if (state.Farms > 1) spots.Add(new("farm2", "farm", 0.86f, 0.73f));
 
-        spots.Add(new("trees1", "trees", 0.86f, 0.47f));
-        if (state.Groves > 1) spots.Add(new("trees2", "trees", 0.90f, 0.58f));
+        spots.Add(new("trees1", "trees", 0.88f, 0.47f));
+        if (state.Groves > 1) spots.Add(new("trees2", "trees", 0.92f, 0.58f));
 
-        if (state.HasBalloon) spots.Add(new("balloon", "balloon", 0.79f, 0.23f));
-        if (state.MerchantHere || state.AlwaysMerchant) spots.Add(new("merchant", "merchant", 0.14f, 0.43f));
+        if (state.HasBalloon) spots.Add(new("balloon", "balloon", 0.80f, 0.22f));
+        if (state.MerchantHere || state.AlwaysMerchant) spots.Add(new("merchant", "merchant", 0.24f, 0.45f));
 
         return spots;
     }

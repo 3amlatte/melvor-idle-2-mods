@@ -21,10 +21,10 @@ internal sealed class TownGamePage : GamePage
 
     readonly TownActivePage _active;
 
-    public TownGamePage(TownPanel panel, Texture2D? icon, Texture2D? ground)
+    public TownGamePage(TownPanel panel, Texture2D? icon)
         : base(TownNamespace, "Town")
     {
-        _active = new TownActivePage(panel, icon, ground);
+        _active = new TownActivePage(panel, icon);
     }
 
     public override ActiveGamePage GetActivePage() => _active;
@@ -34,13 +34,11 @@ internal sealed class TownActivePage : ActiveGamePage
 {
     readonly TownPanel _panel;
     readonly Texture2D? _icon;
-    readonly Texture2D? _ground;
 
-    public TownActivePage(TownPanel panel, Texture2D? icon, Texture2D? ground)
+    public TownActivePage(TownPanel panel, Texture2D? icon)
     {
         _panel = panel;
         _icon = icon;
-        _ground = ground;
     }
 
     public override bool HasStatistics => false;
@@ -80,7 +78,8 @@ internal sealed class TownActivePage : ActiveGamePage
 
     protected override void SetBackground(GameView gameView)
     {
-        if (_ground != null) gameView.Background.RequestStaticBackground(_ground);
+        Texture2D? background = _panel.BackgroundForTier(_panel.Tier);
+        if (background != null) gameView.Background.RequestStaticBackground(background);
     }
 
     protected override void CleanupBackground(GameView gameView)

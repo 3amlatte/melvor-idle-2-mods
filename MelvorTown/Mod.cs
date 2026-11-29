@@ -25,7 +25,7 @@ public sealed class Mod : IMod
         _state = TownState.Load(ctx.Directory);
         _tabIcon = Ui.Texture(ctx.Directory, "tab");
         _panel = new TownPanel(ctx, _state);
-        _townPage = new TownGamePage(_panel, _tabIcon, _panel.Ground);
+        _townPage = new TownGamePage(_panel, _tabIcon);
 
         BuildTooltip();
         ctx.AddWindow("Melvor Town", OpenTownPage);

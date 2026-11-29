@@ -1,5 +1,6 @@
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Data.Currencies;
+using GamesByMalcs.Melvor2.GameMenus;
 using GamesByMalcs.Melvor2.Entities.Bank;
 using Godot;
 using MelvorModLoader;
@@ -42,10 +43,14 @@ internal sealed class TownPanel : Control
 
     string _signature = "";
     string? _hoverName;
+    int _shownTier;
     double _refresh;
     double _save;
 
-    public Texture2D? Ground => _art.GetValueOrDefault("ground");
+    public int Tier => _state.Tier;
+
+    public Texture2D? BackgroundForTier(int tier) =>
+        _art.GetValueOrDefault("bg" + Math.Clamp(tier, 1, 4));
 
     public TownPanel(ModContext ctx, TownState state)
     {
@@ -58,13 +63,16 @@ internal sealed class TownPanel : Control
             "bar1", "bar2", "bar3", "bar4",
             "townhall1", "townhall2", "townhall3", "townhall4",
             "house1", "house2", "house3", "farm", "merchant", "quarry",
-            "trees", "school", "balloon", "tab", "pop", "worker", "food", "ground",
+            "trees", "school", "balloon", "tab", "pop", "worker",
         })
         {
             _art[name] = Ui.Texture(ctx.Directory, name);
         }
         // The town fills the whole page, like the Quests page does.
-        _view = new TownView(_art, _art.GetValueOrDefault("ground"), ctx.Directory);
+        for (int tier = 1; tier <= 4; tier++)
+            _art["bg" + tier] = Ui.Texture(ctx.Directory, "bg-tier" + tier);
+
+        _view = new TownView(_art, null, ctx.Directory);
         _view.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _view.SetState(_state);
         _view.SetGroundVisible(false);
@@ -311,6 +319,7 @@ internal sealed class TownPanel : Control
     public void Open()
     {
         Visible = true;
+        _shownTier = _state.Tier;
         if (_state.Offers.Count == 0 ||
             _state.Offers.Any(o => !MerchantStock.IsKnown(o)) ||
             (_state.AlwaysMerchant && _state.Offers.All(o => o.Bought >= o.Quantity)))
@@ -372,6 +381,20 @@ internal sealed class TownPanel : Control
 
         _moveButton.Text = _view.Editing ? "Done" : "Move";
         _upgradesButton.Visible = TownState.Upgrades.Any(def => _state.CanBuy(def, out _));
+
+        if (_state.Tier != _shownTier)
+        {
+            _shownTier = _state.Tier;
+            if (IsInsideTree())
+            {
+                GameView? view = GameAccess.FindGameView();
+                if (view != null)
+                {
+                    Texture2D? background = BackgroundForTier(_state.Tier);
+                    if (background != null) view.Background.RequestStaticBackground(background);
+                }
+            }
+        }
 
         _hintLabel.Text = _view.Editing
             ? (_hoverName is { Length: > 0 } ? _hoverName + " - " : "") +
