@@ -110,8 +110,25 @@ public sealed class TownState
 
     public int MerchantSlots => 6 + (Tier - 1) * 2;
 
-    // Tavern tier drives the baseline mood; more modifiers will feed in later.
-    public int Happiness => Math.Clamp(40 + (Tier - 1) * 15, 0, 100);
+    // Tavern tier drives the baseline mood; food per person shifts it up or down.
+    // More modifiers (school, relics, events) will feed in later.
+    public int Happiness
+    {
+        get
+        {
+            int baseline = 40 + (Tier - 1) * 15;
+            double perPerson = Food / Math.Max(1, Population);
+            int food = perPerson switch
+            {
+                >= 5.0 => 10,
+                >= 3.0 => 5,
+                >= 1.5 => 0,
+                >= 0.75 => -10,
+                _ => -20,
+            };
+            return Math.Clamp(baseline + food, 0, 100);
+        }
+    }
 
     public int Count(string id) => Owned.TryGetValue(id, out int n) ? n : 0;
 
