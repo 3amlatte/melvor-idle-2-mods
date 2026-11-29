@@ -18,5 +18,12 @@ internal static class MerchantDatabase
         new("sporlyle-herb-seed", "Sporlyle Herb Seed", "Pack of 2 herb seeds.", 2, 1, 1),
         new("larx-herb-seed", "Larx Herb Seed", "Pack of 2 herb seeds.", 2, 1, 1),
         new("barrentoe-herb-seed", "Barrentoe Herb Seed", "Pack of 2 herb seeds.", 2, 1, 1),
+
+        new("banana-tree-seed", "Banana Tree Seed", "Single tree seed.", 1, 1, 1),
+        new("apple-tree-seed", "Apple Tree Seed", "Single tree seed.", 1, 1, 1),
+        new("cherry-tree-seed", "Cherry Tree Seed", "Single tree seed.", 1, 1, 1),
+        new("peach-tree-seed", "Peach Tree Seed", "Single tree seed.", 1, 1, 1),
+        new("orange-tree-seed", "Orange Tree Seed", "Single tree seed.", 1, 1, 1),
+        new("mango-tree-seed", "Mango Tree Seed", "Single tree seed.", 1, 1, 1),
     };
 }
