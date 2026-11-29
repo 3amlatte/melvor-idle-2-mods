@@ -729,11 +729,11 @@ internal sealed class TownPanel : Control
                 Clear(body);
                 if (!_state.MerchantHere)
                 {
-                    body.AddChild(Ui.Label($"The merchant is on the road. Back in about {Math.Max(0, _state.MerchantTimer):0}s.", 14));
+                    body.AddChild(Ui.Label($"The merchant is on the road. Back in about {Duration(_state.MerchantTimer)}.", 14));
                     return;
                 }
 
-                body.AddChild(Ui.Label($"The cart leaves in {Math.Max(0, _state.MerchantLeft):0}s.", 14, Ui.Accent));
+                body.AddChild(Ui.Label($"The cart leaves in {Duration(_state.MerchantLeft)}.", 14, Ui.Accent));
                 body.AddChild(Ui.Label("Six items, limited stock. New stock every visit.", 13, Ui.Muted));
 
                 if (_state.Offers.Count == 0) MerchantStock.Roll(_state);
@@ -862,6 +862,16 @@ internal sealed class TownPanel : Control
         return _state.RequirementTier > _state.TownHallLevel
             ? $"Ready to upgrade. The next tier also requires {requirement}."
             : $"Next tier requires {requirement}.";
+    }
+
+    static string Duration(double seconds)
+    {
+        int total = Math.Max(0, (int)Math.Ceiling(seconds));
+        int hours = total / 3600;
+        int minutes = (total % 3600) / 60;
+        if (hours > 0) return $"{hours}h {minutes}m";
+        if (minutes > 0) return $"{minutes}m {total % 60}s";
+        return $"{total}s";
     }
 
     void OpenGrove()

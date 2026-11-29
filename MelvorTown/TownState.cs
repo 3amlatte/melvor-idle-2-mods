@@ -43,8 +43,11 @@ public sealed class TownState
     public bool AlwaysMerchant { get; set; } = true;
     public bool ShowRates { get; set; } = true;
     public bool MerchantHere { get; set; }
-    public double MerchantTimer { get; set; } = 120;
+    public double MerchantTimer { get; set; } = 10800;
     public double MerchantLeft { get; set; }
+
+    public const double MerchantVisitSeconds = 15 * 60;     // 15 real minutes in town
+    public const double MerchantIntervalSeconds = 3 * 3600; // arrives every 3 real hours
     public List<MerchantOffer> Offers { get; set; } = new();
     public HashSet<string> Perks { get; set; } = new();
     public Dictionary<string, int> Owned { get; set; } = new()
@@ -213,9 +216,9 @@ public sealed class TownState
             if (!MerchantHere)
             {
                 MerchantHere = true;
-                MerchantLeft = Math.Max(MerchantLeft, 30);
                 MerchantArrived?.Invoke();
             }
+            MerchantLeft = MerchantVisitSeconds;
         }
         else if (MerchantHere)
         {
@@ -224,7 +227,9 @@ public sealed class TownState
             {
                 MerchantHere = false;
                 MerchantLeft = 0;
-                MerchantTimer = (HasBalloon ? 90 : 200) * (HasPerk("horseshoe") ? 0.75 : 1.0);
+                MerchantTimer = MerchantIntervalSeconds *
+                                 (HasBalloon ? 0.5 : 1.0) *
+                                 (HasPerk("horseshoe") ? 0.75 : 1.0);
             }
         }
         else
@@ -233,7 +238,7 @@ public sealed class TownState
             if (MerchantTimer <= 0)
             {
                 MerchantHere = true;
-                MerchantLeft = 45;
+                MerchantLeft = MerchantVisitSeconds;
                 MerchantArrived?.Invoke();
             }
         }
@@ -273,7 +278,7 @@ public sealed class TownState
         Paused = false;
         AlwaysMerchant = true;
         MerchantHere = false;
-        MerchantTimer = 120;
+        MerchantTimer = MerchantIntervalSeconds;
         MerchantLeft = 0;
         Offers = new List<MerchantOffer>();
         Perks = new HashSet<string>();
