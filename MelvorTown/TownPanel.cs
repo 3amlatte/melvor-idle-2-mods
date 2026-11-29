@@ -549,6 +549,7 @@ internal sealed class TownPanel : Control
         resourceTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _resourcesList.AddChild(resourceTitle);
         ResourceRow("Food", $"{_state.Food:0}", _state.Food > 0);
+        ResourceRow("Happiness", $"{_state.Happiness} / 100", _state.Happiness >= 60);
         ResourceRow("Stone", $"{_state.Stone:0}", _state.Stone > 0);
         ResourceRow("Logs", $"{_state.Logs:0}", _state.Logs > 0);
     }

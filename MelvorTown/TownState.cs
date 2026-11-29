@@ -110,6 +110,9 @@ public sealed class TownState
 
     public int MerchantSlots => 6 + (Tier - 1) * 2;
 
+    // Tavern tier drives the baseline mood; more modifiers will feed in later.
+    public int Happiness => Math.Clamp(40 + (Tier - 1) * 15, 0, 100);
+
     public int Count(string id) => Owned.TryGetValue(id, out int n) ? n : 0;
 
     public bool Has(string id) => Count(id) > 0;
@@ -124,7 +127,8 @@ public sealed class TownState
         (HasPerk("charter") ? 3 : 0);
 
     public double GrowthInterval =>
-        (HasSchool ? 15.0 : 25.0) * (1 - 0.1 * Lessons) * (HasPerk("banner") ? 0.8 : 1.0);
+        (HasSchool ? 15.0 : 25.0) * (1 - 0.1 * Lessons) * (HasPerk("banner") ? 0.8 : 1.0) *
+        (1.2 - Happiness / 250.0);
 
     public int FarmYield => 4 + (HasPerk("sickle") ? 1 : 0) + (HasPerk("quarrydeed") ? 1 : 0);
 
