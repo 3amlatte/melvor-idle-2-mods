@@ -12,10 +12,9 @@ internal sealed class TownPanel : Control
     readonly TownState _state;
     readonly Dictionary<string, Texture2D?> _art = new();
 
-    readonly Label _tierLabel;
-    readonly Label _popLabel;
-    readonly Label _workerLabel;
-    readonly Label _happinessLabel;
+    readonly Button _townButton;
+    readonly PanelContainer _townPanel;
+    readonly VBoxContainer _townList;
     readonly Label _rateLabel;
     readonly Label _hintLabel;
     readonly TownView _view;
@@ -100,18 +99,9 @@ internal sealed class TownPanel : Control
         top.AddChild(header);
 
         header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        _tierLabel = Ui.Label("", 15, Ui.Accent);
-        Stat(header, "tab", _tierLabel, "Town tier",
-            () => $"Tier {_state.Tier} - {_state.TierName}.\n{_state.TierRequirement}");
-        _popLabel = Ui.Label("", 15);
-        Stat(header, "pop", _popLabel, "Population",
-            () => $"{_state.Population} of {_state.Capacity} places filled.\nPeople arrive while there is spare food and housing. Cottages, timber houses and manors raise the cap.");
-        _workerLabel = Ui.Label("", 15);
-        Stat(header, "worker", _workerLabel, "Workers",
-            () => $"{_state.Workers} hired.\nWorkers take town jobs; the list of who is doing what is coming later.");
-        _happinessLabel = Ui.Label("", 15);
-        Stat(header, "heart", _happinessLabel, "Happiness",
-            () => $"{_state.Happiness} / 100.\nThe tavern tier sets the baseline; food per person raises or lowers it.");
+        _townButton = Ui.Button("Town", ToggleTownStats);
+        header.AddChild(_townButton);
+
         _relicButton = Ui.Button("Relics", ToggleRelics);
         header.AddChild(_relicButton);
         _buildingsButton = Ui.Button("Buildings", ToggleBuildings);
@@ -232,6 +222,25 @@ internal sealed class TownPanel : Control
         _resourcesList.AddThemeConstantOverride("separation", 5);
         _resourcesPanel.AddChild(_resourcesList);
 
+        _townPanel = new PanelContainer { Visible = false, MouseFilter = MouseFilterEnum.Stop };
+        var townStyle = new StyleBoxFlat
+        {
+            BgColor = new Color(0.16f, 0.10f, 0.06f, 0.97f),
+            BorderColor = new Color("6b4526"),
+        };
+        townStyle.SetBorderWidthAll(1);
+        townStyle.SetCornerRadiusAll(4);
+        townStyle.ContentMarginLeft = 10;
+        townStyle.ContentMarginRight = 10;
+        townStyle.ContentMarginTop = 8;
+        townStyle.ContentMarginBottom = 8;
+        _townPanel.AddThemeStyleboxOverride("panel", townStyle);
+        AddChild(_townPanel);
+
+        _townList = new VBoxContainer();
+        _townList.AddThemeConstantOverride("separation", 5);
+        _townPanel.AddChild(_townList);
+
         _popupHost = new Control { Visible = false, MouseFilter = MouseFilterEnum.Stop };
         _popupHost.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_popupHost);
@@ -346,6 +355,8 @@ internal sealed class TownPanel : Control
         _relicPanel.Visible = false;
         _buildingsPanel.Visible = false;
         _resourcesPanel.Visible = false;
+        _townPanel.Visible = false;
+        _townPanel.Visible = false;
         _resourcesPanel.Visible = false;
         CloseWindow();
         _state.Save();
@@ -371,10 +382,7 @@ internal sealed class TownPanel : Control
 
     void Refresh()
     {
-        _tierLabel.Text = $"Tier {_state.Tier}";
-        _popLabel.Text = $"{_state.Population} / {_state.Capacity}";
-        _workerLabel.Text = $"{_state.Workers}";
-        _happinessLabel.Text = $"{_state.Happiness}";
+        if (_townPanel.Visible) FillTownStats();
         _rateLabel.Text = (_state.FoodPerMinute >= 0 ? "+" : "") + $"{_state.FoodPerMinute:0} food/min";
         _rateLabel.Visible = _state.ShowRates;
 
@@ -412,6 +420,57 @@ internal sealed class TownPanel : Control
             : _state.MerchantHere
                 ? "A travelling merchant is in town."
                 : "Click a building to open it. The town grows as you build.";
+    }
+
+    void ToggleTownStats()
+    {
+        if (_townPanel.Visible)
+        {
+            _townPanel.Visible = false;
+            return;
+        }
+
+        _relicPanel.Visible = false;
+        _buildingsPanel.Visible = false;
+        _resourcesPanel.Visible = false;
+        FillTownStats();
+        _townPanel.Visible = true;
+        _townPanel.ResetSize();
+        Vector2 origin = _townButton.GlobalPosition - GlobalPosition;
+        _townPanel.Position = new Vector2(
+            Math.Clamp(origin.X, 8f, Math.Max(8f, Size.X - 360f)),
+            origin.Y + _townButton.Size.Y + 6f);
+    }
+
+    void FillTownStats()
+    {
+        Clear(_townList);
+
+        var title = Ui.Label("Town", 15, Ui.Accent);
+        title.HorizontalAlignment = HorizontalAlignment.Center;
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _townList.AddChild(title);
+
+        TownRow("tab", "Tier", $"{_state.Tier} - {_state.TierName}", Ui.Accent);
+        TownRow("pop", "Population", $"{_state.Population} / {_state.Capacity}", Ui.Text);
+        TownRow("worker", "Workers", $"{_state.Workers}", Ui.Text);
+        TownRow("heart", "Happiness", $"{_state.Happiness} / 100", _state.Happiness >= 60 ? Ui.Good : Ui.Muted);
+    }
+
+    void TownRow(string art, string name, string value, Color color)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 8);
+
+        row.AddChild(Ui.Icon(_art.GetValueOrDefault(art), 18));
+
+        var label = Ui.Label(name, 13, Ui.Text);
+        label.CustomMinimumSize = new Vector2(100, 0);
+        row.AddChild(label);
+        row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        row.AddChild(Ui.Label(value, 12, color));
+
+        _townList.AddChild(row);
     }
 
     void ToggleRelics()
@@ -472,6 +531,7 @@ internal sealed class TownPanel : Control
 
         _relicPanel.Visible = false;
         _resourcesPanel.Visible = false;
+        _townPanel.Visible = false;
         FillBuildings();
         _buildingsPanel.Visible = true;
         _buildingsPanel.ResetSize();
@@ -542,6 +602,7 @@ internal sealed class TownPanel : Control
 
         _relicPanel.Visible = false;
         _buildingsPanel.Visible = false;
+        _townPanel.Visible = false;
         FillResources();
         _resourcesPanel.Visible = true;
         _resourcesPanel.ResetSize();
