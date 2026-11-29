@@ -463,6 +463,20 @@ internal sealed class TownPanel : Control
         BuildingRow("Travelling Merchant", _state.MerchantHere ? "In town" : "On the road", _state.MerchantHere);
     }
 
+    void ResourceRow(string name, string value, bool active)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 12);
+
+        var label = Ui.Label(name, 13, Ui.Text);
+        label.CustomMinimumSize = new Vector2(160, 0);
+        row.AddChild(label);
+        row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        row.AddChild(Ui.Label(value, 12, active ? Ui.Good : Ui.Muted));
+
+        _resourcesList.AddChild(row);
+    }
+
     void TierRow(string name, int tier) =>
         BuildingRow(name, tier > 0 ? $"Tier {tier}" : "Not built", tier > 0);
 
@@ -503,9 +517,9 @@ internal sealed class TownPanel : Control
     {
         Clear(_resourcesList);
         _resourcesList.AddChild(Ui.Label("Resources", 15, Ui.Accent));
-        BuildingRow("Food", $"{_state.Food:0}", _state.Food > 0);
-        BuildingRow("Stone", $"{_state.Stone:0}", _state.Stone > 0);
-        BuildingRow("Logs", $"{_state.Logs:0}", _state.Logs > 0);
+        ResourceRow("Food", $"{_state.Food:0}", _state.Food > 0);
+        ResourceRow("Stone", $"{_state.Stone:0}", _state.Stone > 0);
+        ResourceRow("Logs", $"{_state.Logs:0}", _state.Logs > 0);
     }
 
     void ToggleEdit()
