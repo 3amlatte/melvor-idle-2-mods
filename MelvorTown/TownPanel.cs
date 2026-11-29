@@ -14,7 +14,6 @@ internal sealed class TownPanel : Control
     readonly Label _tierLabel;
     readonly Label _popLabel;
     readonly Label _workerLabel;
-    readonly Label _foodLabel;
     readonly Label _rateLabel;
     readonly Label _hintLabel;
     readonly TownView _view;
@@ -100,9 +99,6 @@ internal sealed class TownPanel : Control
         _workerLabel = Ui.Label("", 15);
         Stat(header, "worker", _workerLabel, "Workers",
             () => $"{_state.Workers} hired.\nWorkers take town jobs; the list of who is doing what is coming later.");
-        _foodLabel = Ui.Label("", 15);
-        Stat(header, "food", _foodLabel, "Food",
-            () => $"{_state.Food:0} stored, net {(_state.FoodPerMinute >= 0 ? "+" : "")}{_state.FoodPerMinute:0} per minute.\nFarms, groves and merchants add food. Everyone eats over time.");
         _relicButton = Ui.Button("Relics", ToggleRelics);
         header.AddChild(_relicButton);
         _buildingsButton = Ui.Button("Buildings", ToggleBuildings);
@@ -358,7 +354,6 @@ internal sealed class TownPanel : Control
         _tierLabel.Text = $"Tier {_state.Tier}";
         _popLabel.Text = $"{_state.Population} / {_state.Capacity}";
         _workerLabel.Text = $"{_state.Workers}";
-        _foodLabel.Text = $"{_state.Food:0}";
         _rateLabel.Text = (_state.FoodPerMinute >= 0 ? "+" : "") + $"{_state.FoodPerMinute:0} food/min";
         _rateLabel.Visible = _state.ShowRates;
 
