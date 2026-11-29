@@ -13,6 +13,7 @@ internal sealed class TownPanel : Control
     readonly Dictionary<string, Texture2D?> _art = new();
 
     readonly Button _townButton;
+    readonly Label _merchantLabel;
     readonly PanelContainer _townPanel;
     readonly VBoxContainer _townList;
     readonly Label _rateLabel;
@@ -101,6 +102,12 @@ internal sealed class TownPanel : Control
         header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         _townButton = Ui.Button("Town", ToggleTownStats);
         header.AddChild(_townButton);
+
+        _merchantLabel = Ui.Label("", 13, Ui.Muted);
+        Stat(header, "merchant", _merchantLabel, "Travelling Merchant",
+            () => _state.MerchantHere
+                ? $"In town now, leaves in {Duration(_state.MerchantLeft)}.\nFresh stock each visit."
+                : $"On the road. Next arrival in about {Duration(_state.MerchantTimer)}.");
 
         _relicButton = Ui.Button("Relics", ToggleRelics);
         header.AddChild(_relicButton);
@@ -382,6 +389,11 @@ internal sealed class TownPanel : Control
 
     void Refresh()
     {
+        _merchantLabel.Text = _state.MerchantHere
+            ? $"Merchant - leaves in {Duration(_state.MerchantLeft)}"
+            : $"Merchant arrives in {Duration(_state.MerchantTimer)}";
+        _merchantLabel.AddThemeColorOverride("font_color", _state.MerchantHere ? Ui.Accent : Ui.Muted);
+
         if (_townPanel.Visible) FillTownStats();
         _rateLabel.Text = (_state.FoodPerMinute >= 0 ? "+" : "") + $"{_state.FoodPerMinute:0} food/min";
         _rateLabel.Visible = _state.ShowRates;
