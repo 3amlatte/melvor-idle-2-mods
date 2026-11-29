@@ -403,7 +403,10 @@ internal sealed class TownPanel : Control
     void FillRelics()
     {
         Clear(_relicList);
-        _relicList.AddChild(Ui.Label("Relics", 15, Ui.Accent));
+        var relicTitle = Ui.Label("Relics", 15, Ui.Accent);
+        relicTitle.HorizontalAlignment = HorizontalAlignment.Center;
+        relicTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _relicList.AddChild(relicTitle);
 
         foreach (MerchantStock.TownItem relic in MerchantStock.TownItems)
         {
@@ -448,7 +451,10 @@ internal sealed class TownPanel : Control
     void FillBuildings()
     {
         Clear(_buildingsList);
-        _buildingsList.AddChild(Ui.Label("Buildings", 15, Ui.Accent));
+        var buildingTitle = Ui.Label("Buildings", 15, Ui.Accent);
+        buildingTitle.HorizontalAlignment = HorizontalAlignment.Center;
+        buildingTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _buildingsList.AddChild(buildingTitle);
 
         BuildingRow("Tavern", $"Tier {_state.Tier}", true);
         BuildingRow("Town Hall", $"Tier {_state.TownHallLevel}", true);
@@ -515,7 +521,10 @@ internal sealed class TownPanel : Control
     void FillResources()
     {
         Clear(_resourcesList);
-        _resourcesList.AddChild(Ui.Label("Resources", 15, Ui.Accent));
+        var resourceTitle = Ui.Label("Resources", 15, Ui.Accent);
+        resourceTitle.HorizontalAlignment = HorizontalAlignment.Center;
+        resourceTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _resourcesList.AddChild(resourceTitle);
         ResourceRow("Food", $"{_state.Food:0}", _state.Food > 0);
         ResourceRow("Stone", $"{_state.Stone:0}", _state.Stone > 0);
         ResourceRow("Logs", $"{_state.Logs:0}", _state.Logs > 0);
@@ -987,8 +996,13 @@ internal sealed class TownPanel : Control
         margin.AddChild(column);
 
         var header = new HBoxContainer();
-        header.AddChild(Ui.Label(title, 20, Ui.Accent));
-        header.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        header.AddChild(new Control { CustomMinimumSize = new Vector2(34, 0) });
+
+        var titleLabel = Ui.Label(title, 20, Ui.Accent);
+        titleLabel.HorizontalAlignment = HorizontalAlignment.Center;
+        titleLabel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        header.AddChild(titleLabel);
+
         var close = Ui.Button("X", CloseWindow, 14);
         close.CustomMinimumSize = new Vector2(34, 30);
         header.AddChild(close);
