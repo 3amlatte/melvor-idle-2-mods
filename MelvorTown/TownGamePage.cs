@@ -35,7 +35,7 @@ internal static class TownBackground
     public static void MakeCrisp(GameView view)
     {
         Sprite2D? sprite = FindSprite(view.Background);
-        if (sprite != null) sprite.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
+        if (sprite != null) sprite.TextureFilter = CanvasItem.TextureFilterEnum.Linear;
     }
 
     public static void Restore(GameView view)
@@ -104,6 +104,8 @@ internal sealed class TownActivePage : ActiveGamePage
 
     protected override void SetBackground(GameView gameView)
     {
+        gameView.BlurPanel.Visible = false;
+
         Texture2D? background = _panel.BackgroundForTier(_panel.Tier);
         if (background != null)
         {
