@@ -46,7 +46,6 @@ internal sealed class TownPanel : Control
     PanelContainer? _popupPanel;
 
     string _signature = "";
-    string? _hoverName;
     int _shownTier;
     bool _namePrompted;
     double _refresh;
@@ -82,11 +81,6 @@ internal sealed class TownPanel : Control
         _view.SetState(_state);
         _view.SetGroundVisible(false);
         _view.Clicked += OpenBuilding;
-        _view.Hovered += name =>
-        {
-            _hoverName = name;
-            Refresh();
-        };
         _state.MerchantArrived += () => MerchantStock.Roll(_state);
         AddChild(_view);
 
@@ -457,8 +451,7 @@ internal sealed class TownPanel : Control
         }
 
         _hintLabel.Text = _view.Editing
-            ? (_hoverName is { Length: > 0 } ? _hoverName + " - " : "") +
-              "drag to move - handle to resize - rotate buttons or Q/E"
+            ? "drag to move - handle to resize - rotate buttons or Q/E"
             : _state.MerchantHere
                 ? "A travelling merchant is in town."
                 : "Click a building to open it. The town grows as you build.";

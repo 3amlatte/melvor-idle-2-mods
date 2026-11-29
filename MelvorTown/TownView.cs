@@ -134,7 +134,6 @@ internal sealed class TownView : Control
             }
 
             node.Texture = _art.GetValueOrDefault(spot.Art);
-            node.TooltipText = NameOf(spot.Key);
             node.SetMeta("x", spot.X);
             node.SetMeta("y", spot.Y);
         }
