@@ -114,6 +114,9 @@ public sealed class TownState
 
     public int MerchantSlots => 6 + (Tier - 1) * 2;
 
+    // Tavern and town hall always exist; everything else comes from upgrades.
+    public int BuildingCount => 2 + Upgrades.Sum(u => Count(u.Id));
+
     // Tavern tier drives the baseline mood; food per person shifts it up or down.
     // More modifiers (school, relics, events) will feed in later.
     public int Happiness
