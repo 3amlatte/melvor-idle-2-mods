@@ -67,7 +67,7 @@ internal sealed class TownPanel : Control
             "bar1", "bar2", "bar3", "bar4",
             "townhall1", "townhall2", "townhall3", "townhall4",
             "house1", "house2", "house3", "farm", "merchant", "quarry",
-            "trees", "school", "balloon", "tab", "pop", "worker", "heart",
+            "trees", "school", "balloon", "tab", "pop", "worker", "smiley",
         })
         {
             _art[name] = Ui.Texture(ctx.Directory, name);
@@ -550,7 +550,7 @@ internal sealed class TownPanel : Control
         TownRow("tab", "Tier", $"{_state.Tier} - {_state.TierName}", Ui.Accent);
         TownRow("pop", "Population", $"{_state.Population} / {_state.Capacity}", Ui.Text);
         TownRow("worker", "Workers", $"{_state.Workers}", Ui.Text);
-        TownRow("heart", "Happiness", $"{_state.Happiness} / 100", _state.Happiness >= 60 ? Ui.Good : Ui.Muted);
+        TownRow("smiley", "Happiness", $"{_state.Happiness} / 100", _state.Happiness >= 60 ? Ui.Good : Ui.Muted);
     }
 
     void TownRow(string art, string name, string value, Color color)
