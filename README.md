@@ -1,3 +1,5 @@
+<a href="https://discord.gg/jFWUQeFjeZ"><img src="https://cdn.simpleicons.org/discord/5865F2" height="28" alt="Discord"></a>
+
 # Melvor Idle 2 mods
 
 Source code for my **Melvor Idle 2** (Steam; Windows, plus an experimental macOS build) mods, built on
