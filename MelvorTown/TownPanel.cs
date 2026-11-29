@@ -15,6 +15,7 @@ internal sealed class TownPanel : Control
     readonly Label _tierLabel;
     readonly Label _popLabel;
     readonly Label _workerLabel;
+    readonly Label _happinessLabel;
     readonly Label _rateLabel;
     readonly Label _hintLabel;
     readonly TownView _view;
@@ -63,7 +64,7 @@ internal sealed class TownPanel : Control
             "bar1", "bar2", "bar3", "bar4",
             "townhall1", "townhall2", "townhall3", "townhall4",
             "house1", "house2", "house3", "farm", "merchant", "quarry",
-            "trees", "school", "balloon", "tab", "pop", "worker",
+            "trees", "school", "balloon", "tab", "pop", "worker", "heart",
         })
         {
             _art[name] = Ui.Texture(ctx.Directory, name);
@@ -108,6 +109,9 @@ internal sealed class TownPanel : Control
         _workerLabel = Ui.Label("", 15);
         Stat(header, "worker", _workerLabel, "Workers",
             () => $"{_state.Workers} hired.\nWorkers take town jobs; the list of who is doing what is coming later.");
+        _happinessLabel = Ui.Label("", 15);
+        Stat(header, "heart", _happinessLabel, "Happiness",
+            () => $"{_state.Happiness} / 100.\nThe tavern tier sets the baseline; food per person raises or lowers it.");
         _relicButton = Ui.Button("Relics", ToggleRelics);
         header.AddChild(_relicButton);
         _buildingsButton = Ui.Button("Buildings", ToggleBuildings);
@@ -365,6 +369,7 @@ internal sealed class TownPanel : Control
         _tierLabel.Text = $"Tier {_state.Tier}";
         _popLabel.Text = $"{_state.Population} / {_state.Capacity}";
         _workerLabel.Text = $"{_state.Workers}";
+        _happinessLabel.Text = $"{_state.Happiness}";
         _rateLabel.Text = (_state.FoodPerMinute >= 0 ? "+" : "") + $"{_state.FoodPerMinute:0} food/min";
         _rateLabel.Visible = _state.ShowRates;
 
@@ -549,7 +554,6 @@ internal sealed class TownPanel : Control
         resourceTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _resourcesList.AddChild(resourceTitle);
         ResourceRow("Food", $"{_state.Food:0}", _state.Food > 0);
-        ResourceRow("Happiness", $"{_state.Happiness} / 100", _state.Happiness >= 60);
         ResourceRow("Stone", $"{_state.Stone:0}", _state.Stone > 0);
         ResourceRow("Logs", $"{_state.Logs:0}", _state.Logs > 0);
     }
