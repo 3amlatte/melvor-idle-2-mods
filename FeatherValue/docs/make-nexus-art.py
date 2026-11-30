@@ -141,6 +141,7 @@ def draw_card(im, y, scale=1.0):
     icon = Image.open(ICON).convert("RGBA")
     isz = int(150 * scale)
     icon = icon.resize((isz, isz), Image.LANCZOS)
+    icon = icon.filter(ImageFilter.UnsharpMask(radius=1.0, percent=55, threshold=0))
     ix = x0 + int(44 * scale)
     iy = y0 + (card_h - isz) // 2
     im.alpha_composite(icon, (ix, iy))
@@ -234,6 +235,7 @@ def build_header(path):
     y0 = 198
     rounded_panel(im, [x0, y0, x0 + card_w, y0 + card_h], 12, (*PANEL, 244), BORDER, 1)
     icon = Image.open(ICON).convert("RGBA").resize((72, 72), Image.LANCZOS)
+    icon = icon.filter(ImageFilter.UnsharpMask(radius=1.0, percent=55, threshold=0))
     im.alpha_composite(icon, (x0 + 22, y0 + (card_h - 72) // 2))
     d = ImageDraw.Draw(im)
     d.text((x0 + 112, y0 + 21), "Feathers", font=font(FONT_BOLD, 27), fill=CREAM)
