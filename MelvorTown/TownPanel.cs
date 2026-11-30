@@ -548,7 +548,7 @@ internal sealed class TownPanel : Control
         _townList.AddChild(title);
 
         TownRow("settlement", "Town Hall", $"Level {_state.TownHallLevel}", Ui.Accent);
-        TownRow("house1", "Buildings", $"{_state.BuildingCount}", Ui.Text);
+        TownRow("tab", "Buildings", $"{_state.BuildingCount}", Ui.Text);
         TownRow("population", "Population", $"{_state.Population} / {_state.Capacity}", Ui.Text);
         TownRow("workers", "Workers", $"{_state.Workers}", Ui.Text);
         TownRow("smiley", "Happiness", $"{_state.Happiness} / 100", _state.Happiness >= 60 ? Ui.Good : Ui.Muted);
