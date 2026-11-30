@@ -29,6 +29,7 @@ public sealed class SeedReturnMod : IMod
     EventHandler<ValueChangedEventArgs<IRecipeCategory?>>? _categoryChanged;
     int _frame;
     readonly HashSet<string> _unknownCategories = new();
+    readonly HashSet<string> _loggedOddSeeds = new();
 
     public void OnLoad(ModContext ctx)
     {
@@ -113,12 +114,23 @@ public sealed class SeedReturnMod : IMod
         int count = SeedCountFor(recipe.Category);
         if (count <= 0) return;
 
-        // The seed is the first ingredient of a farming recipe.
-        Item? seed = recipe.Ingredients.Items.FirstOrDefault()?.Item;
+        // The seed is normally the ingredient whose name contains "Seed". Some recipes
+        // (flowers, for example) list another ingredient first, so do not rely on order.
+        Item? seed = recipe.Ingredients.Items
+            .Select(entry => entry.Item)
+            .FirstOrDefault(item => item.DisplayName.ToString()
+                .Contains("seed", StringComparison.OrdinalIgnoreCase));
+        seed ??= recipe.Ingredients.Items.FirstOrDefault()?.Item;
+
         if (seed == null)
         {
             _ctx.Log($"No seed ingredient found for {recipe.DisplayName.Text}; nothing returned.");
             return;
+        }
+
+        if (!seed.DisplayName.ToString().Contains("seed", StringComparison.OrdinalIgnoreCase) && _loggedOddSeeds.Add(recipe.Id))
+        {
+            _ctx.Log($"{recipe.DisplayName.Text}: using '{seed.DisplayName}' as the seed (no ingredient name contained 'Seed').");
         }
 
         // Below 100%: one roll. At or above 100%: one guaranteed batch per 100%, with the
