@@ -101,7 +101,6 @@ internal sealed class TownPanel : Control
 
         _nameButton = Ui.Button("Name your town", OpenRenameTown, 16);
         _nameButton.AddThemeColorOverride("font_color", Ui.Accent);
-        _nameButton.TooltipText = "Click to rename the town.";
         header.AddChild(_nameButton);
         header.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
 
