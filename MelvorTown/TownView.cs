@@ -453,13 +453,14 @@ internal sealed class TownView : Control
         {
             new("bar", "bar" + state.Tier, 0.28f, 0.72f, false),
             new("townhall", "townhall" + state.TownHallLevel, 0.52f, 0.30f),
-            new("quarry", "quarry", 0.34f, 0.84f),
+
         };
 
         if (state.Has("cottage")) spots.Add(new("house1", "house1", 0.40f, 0.74f));
         if (state.Has("timber")) spots.Add(new("house2", "house2", 0.50f, 0.73f));
         if (state.Has("manor")) spots.Add(new("house3", "house3", 0.60f, 0.72f));
 
+        if (state.Has("quarry")) spots.Add(new("quarry", "quarry", 0.34f, 0.84f));
         if (state.HasSchool) spots.Add(new("school", "school", 0.40f, 0.48f));
 
         spots.Add(new("farm1", "farm", 0.76f, 0.78f));

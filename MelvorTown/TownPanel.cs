@@ -658,6 +658,7 @@ internal sealed class TownPanel : Control
         TierRow("Manor", _state.Has("manor") ? 1 : 0);
         TierRow("Farm", _state.Farms > 0 ? 1 : 0);
         TierRow("Tree Grove", _state.Groves > 0 ? 1 : 0);
+        TierRow("Quarry", _state.HasQuarry ? 1 : 0);
         TierRow("School", _state.HasSchool ? 1 : 0);
         TierRow("Hot Air Balloon", _state.HasBalloon ? 1 : 0);
         BuildingRow("Travelling Merchant", _state.MerchantHere ? "In town" : "On the road", _state.MerchantHere);
@@ -889,24 +890,9 @@ internal sealed class TownPanel : Control
     {
         OpenWindow("Quarry", body =>
         {
-            void Render()
-            {
-                Clear(body);
-                body.AddChild(Ui.Label($"Stone: {_state.Stone:0}", 15));
-                body.AddChild(Ui.Label("Break out stone blocks for the town's building work.", 13, Ui.Muted));
-                var mine = Ui.Button(
-                    _state.QuarryCooldown > 0 ? $"Mine in {_state.QuarryCooldown:0}s" : "Mine stone (+5)",
-                    () =>
-                    {
-                        _state.Stone += 5;
-                        _state.QuarryCooldown = 60;
-                        _state.Save();
-                        Render();
-                    });
-                mine.Disabled = _state.QuarryCooldown > 0;
-                body.AddChild(mine);
-            }
-            Render();
+            body.AddChild(Ui.Label($"Stone: {_state.Stone:0}", 15));
+            body.AddChild(Ui.Label("The quarry is worked automatically, producing 4 stone per minute.", 13, Ui.Muted));
+            body.AddChild(Ui.Label("Workers assigned: 0 (worker assignments coming later).", 12, Ui.Muted));
         });
     }
 

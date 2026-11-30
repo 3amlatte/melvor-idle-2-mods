@@ -26,6 +26,7 @@ public sealed class TownState
         new("cottage", "Cottage", "+2 population capacity. A thatched cottage joins the town.", 3, 30),
         new("grove", "Tree Grove", "+1 tree plot. Forage food from the grove.", 2, 20),
         new("farm", "New Farm", "+1 farm plot. More carrots and chickens.", 4, 60),
+        new("quarry", "Quarry", "Automatically gathers stone over time.", 5, 120, "farm"),
         new("timber", "Timber House", "+4 population capacity. A two-storey house.", 8, 150, "cottage"),
         new("school", "School", "Population grows faster and lessons can be funded.", 12, 260, "timber"),
         new("manor", "Manor", "+8 population capacity. A stone manor for a growing town.", 16, 400, "school"),
@@ -62,7 +63,7 @@ public sealed class TownState
     [JsonIgnore] public double HarvestCooldown { get; set; }
     [JsonIgnore] public double ForageCooldown { get; set; }
     [JsonIgnore] public double ScoutCooldown { get; set; }
-    [JsonIgnore] public double QuarryCooldown { get; set; }
+    [JsonIgnore] double _stoneAcc;
     [JsonIgnore] public double LogsCooldown { get; set; }
     [JsonIgnore] double _farmAcc;
     [JsonIgnore] double _growthAcc;
@@ -145,6 +146,7 @@ public sealed class TownState
     public int Groves => Math.Max(1, Count("grove"));
     public bool HasSchool => Has("school");
     public bool HasBalloon => Has("balloon");
+    public bool HasQuarry => Has("quarry");
 
     public int Capacity =>
         4 + Count("cottage") * 2 + Count("timber") * 4 + Count("manor") * 8 +
@@ -167,8 +169,18 @@ public sealed class TownState
         HarvestCooldown = Math.Max(0, HarvestCooldown - dt);
         ForageCooldown = Math.Max(0, ForageCooldown - dt);
         ScoutCooldown = Math.Max(0, ScoutCooldown - dt);
-        QuarryCooldown = Math.Max(0, QuarryCooldown - dt);
         LogsCooldown = Math.Max(0, LogsCooldown - dt);
+
+        // A built quarry keeps producing stone on its own.
+        if (HasQuarry)
+        {
+            _stoneAcc += dt;
+            while (_stoneAcc >= 15.0)
+            {
+                _stoneAcc -= 15.0;
+                Stone += 1;
+            }
+        }
 
         // Farms: carrots every 8 seconds; chickens add a little anyway.
         _farmAcc += dt;
