@@ -204,8 +204,8 @@ internal sealed class TownPanel : Control
         _buildingsPanel = new PanelContainer { Visible = false, MouseFilter = MouseFilterEnum.Stop };
         var buildingStyle = new StyleBoxFlat
         {
-            BgColor = new Color(0.10f, 0.09f, 0.07f, 0.97f),
-            BorderColor = new Color(0.24f, 0.21f, 0.16f),
+            BgColor = new Color(0.16f, 0.10f, 0.06f, 0.97f),
+            BorderColor = new Color("6b4526"),
         };
         buildingStyle.SetBorderWidthAll(1);
         buildingStyle.SetCornerRadiusAll(4);
@@ -223,8 +223,8 @@ internal sealed class TownPanel : Control
         _resourcesPanel = new PanelContainer { Visible = false, MouseFilter = MouseFilterEnum.Stop };
         var resourceStyle = new StyleBoxFlat
         {
-            BgColor = new Color(0.10f, 0.09f, 0.07f, 0.97f),
-            BorderColor = new Color(0.24f, 0.21f, 0.16f),
+            BgColor = new Color(0.16f, 0.10f, 0.06f, 0.97f),
+            BorderColor = new Color("6b4526"),
         };
         resourceStyle.SetBorderWidthAll(1);
         resourceStyle.SetCornerRadiusAll(4);
