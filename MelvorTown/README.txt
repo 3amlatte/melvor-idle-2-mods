@@ -5,8 +5,9 @@ A small medieval town that grows beside your adventures. A new Town tab appears
 next to Bank in the top navigation bar.
 
   - Population and food: villagers arrive while there is food and room, and eat
-    while you play. The town keeps running while the page is closed and catches
-    up on time spent offline (up to 8 hours).
+    while you play. Each resident eats 1.5 food per minute, so a larger
+    population needs more farms. The town keeps running while the page is closed
+    and catches up on time spent offline (up to 8 hours).
   - Food comes from farms (carrots and chickens), tree groves and merchants.
     Seeds keep the farms producing; the seed store trades food for seeds.
   - Upgrades need a population size and stored food. The Upgrades window lists

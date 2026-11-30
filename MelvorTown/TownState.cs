@@ -50,6 +50,7 @@ public sealed class TownState
 
     public const double MerchantVisitSeconds = 15 * 60;     // 15 real minutes in town
     public const double MerchantIntervalSeconds = 3 * 3600; // arrives every 3 real hours
+    public const double FoodPerPersonPerMinute = 1.5;       // every resident eats this much
     public List<MerchantOffer> Offers { get; set; } = new();
     public HashSet<string> Perks { get; set; } = new();
     public Dictionary<string, int> Owned { get; set; } = new()
@@ -158,8 +159,12 @@ public sealed class TownState
 
     public int FarmYield => 4 + (HasPerk("sickle") ? 1 : 0) + (HasPerk("quarrydeed") ? 1 : 0);
 
-    public double FoodPerMinute =>
-        Farms * FarmYield * 7.5 - Population * 0.9;
+    public double FoodProductionPerMinute => Farms * FarmYield * 7.5;
+
+    // More people means a larger drain on the stores.
+    public double FoodConsumptionPerMinute => Population * FoodPerPersonPerMinute;
+
+    public double FoodPerMinute => FoodProductionPerMinute - FoodConsumptionPerMinute;
 
     public void Tick(double dt)
     {
@@ -190,8 +195,8 @@ public sealed class TownState
             Food += FarmYield;
         }
 
-        // People eat.
-        Food -= Population * 0.015 * dt;
+        // People eat. A larger population drains the food stores faster.
+        Food -= FoodConsumptionPerMinute / 60.0 * dt;
 
         // Growth.
         if (Population < Capacity && Food > 6 + Population * 2)

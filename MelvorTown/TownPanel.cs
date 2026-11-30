@@ -720,6 +720,9 @@ internal sealed class TownPanel : Control
         resourceTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _resourcesList.AddChild(resourceTitle);
         ResourceRow("Food", $"{_state.Food:0}", _state.Food > 0);
+        ResourceRow("Food made", $"+{_state.FoodProductionPerMinute:0} / min", true);
+        ResourceRow("Food eaten", $"-{_state.FoodConsumptionPerMinute:0.#} / min", _state.FoodConsumptionPerMinute <= _state.FoodProductionPerMinute);
+        ResourceRow("Food net", $"{_state.FoodPerMinute:+0.#;-0.#;0} / min", _state.FoodPerMinute >= 0);
         ResourceRow("Stone", $"{_state.Stone:0}", _state.Stone > 0);
         ResourceRow("Logs", $"{_state.Logs:0}", _state.Logs > 0);
     }
@@ -799,7 +802,9 @@ internal sealed class TownPanel : Control
             {
                 Clear(body);
                 body.AddChild(Ui.Label($"Farms: {_state.Farms}    Food: {_state.Food:0}", 15));
-                body.AddChild(Ui.Label("Each farm grows carrots every 8 seconds. Chickens add a little food on their own.", 13, Ui.Muted));
+                body.AddChild(Ui.Label(
+                    $"Each farm grows carrots every 8 seconds. Every resident eats {TownState.FoodPerPersonPerMinute:0.#} food per minute, so a bigger population needs more farms.",
+                    13, Ui.Muted));
 
                 var harvest = Ui.Button(
                     _state.HarvestCooldown > 0
