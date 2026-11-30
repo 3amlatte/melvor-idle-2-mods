@@ -46,6 +46,14 @@ $allProjects = @(Get-ChildItem -Path $root -Directory |
 
 if ($allProjects.Count -eq 0) { throw "No mod projects found under $root." }
 
+# Optional local exclusions for work-in-progress mods that are not tracked in git.
+$localExcludePath = Join-Path $modpackDir 'exclude.local.txt'
+if (Test-Path $localExcludePath) {
+    $excluded += @(Get-Content $localExcludePath |
+        ForEach-Object { $_.Trim() } |
+        Where-Object { $_ -and -not $_.StartsWith('#') })
+}
+
 $unknownOptional = @($optional | Where-Object { $allProjects -notcontains $_ })
 if ($unknownOptional.Count -gt 0) {
     throw ("Modpack\optional.txt lists unknown projects: " + ($unknownOptional -join ', '))

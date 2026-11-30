@@ -9,3 +9,7 @@ dist/
 
 # Written by mods into the game's mods folder
 last-run.txt
+
+# Local-only work in progress, not published yet
+MelvorTown/
+Modpack/exclude.local.txt
