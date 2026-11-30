@@ -33,7 +33,6 @@ internal sealed class TownPanel : Control
     readonly VBoxContainer _relicList;
 
     readonly Button _upgradesButton;
-    readonly Button _buildButton;
     readonly Button _buildingsButton;
     readonly PanelContainer _buildingsPanel;
     readonly VBoxContainer _buildingsList;
@@ -121,8 +120,6 @@ internal sealed class TownPanel : Control
         header.AddChild(_resourcesButton);
         _upgradesButton = Ui.Button("Upgrades available", OpenUpgrades);
         header.AddChild(_upgradesButton);
-        _buildButton = Ui.Button("Build", OpenBuild);
-        header.AddChild(_buildButton);
         _moveButton = Ui.Button("Move", ToggleEdit);
         header.AddChild(_moveButton);
 
@@ -434,7 +431,6 @@ internal sealed class TownPanel : Control
         _rotateLeft.Visible = _view.Editing;
         _rotateRight.Visible = _view.Editing;
         _upgradesButton.Visible = TownState.Upgrades.Any(def => _state.CanBuy(def, out _));
-        _buildButton.Visible = TownState.Upgrades.Any(def => _state.Count(def.Id) < def.Max);
 
         if (_state.Tier != _shownTier)
         {
@@ -1047,63 +1043,6 @@ internal sealed class TownPanel : Control
                 scout.Disabled = _state.ScoutCooldown > 0 || _state.MerchantHere;
                 body.AddChild(scout);
                 AddUpgradeButton(body, "balloon", Render);
-            }
-            Render();
-        });
-    }
-
-    void OpenBuild()
-    {
-        OpenWindow("Buildings to build", body =>
-        {
-            void Render()
-            {
-                Clear(body);
-
-                List<UpgradeDef> pending = TownState.Upgrades
-                    .Where(def => _state.Count(def.Id) < def.Max)
-                    .ToList();
-
-                if (pending.Count == 0)
-                {
-                    body.AddChild(Ui.Label("Every building is already built.", 13, Ui.Muted));
-                    return;
-                }
-
-                body.AddChild(Ui.Label(
-                    $"Population {_state.Population} / {_state.Capacity}    Food {_state.Food:0}",
-                    14, Ui.Muted));
-
-                foreach (UpgradeDef def in pending)
-                {
-                    var row = new HBoxContainer();
-                    row.AddThemeConstantOverride("separation", 10);
-
-                    var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-                    text.AddThemeConstantOverride("separation", 1);
-                    text.AddChild(Ui.Label(def.Name, 15));
-
-                    var desc = Ui.Label(def.Description, 12, Ui.Muted);
-                    desc.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-                    desc.CustomMinimumSize = new Vector2(320, 0);
-                    text.AddChild(desc);
-
-                    bool can = _state.CanBuy(def, out string reason);
-                    if (!can) text.AddChild(Ui.Label(reason, 11, Ui.Bad));
-                    row.AddChild(text);
-
-                    var buy = Ui.Button($"{def.FoodCost} food", () =>
-                    {
-                        if (!_state.Buy(def.Id, out _)) return;
-                        _state.Save();
-                        Render();
-                    });
-                    buy.Disabled = !can;
-                    buy.CustomMinimumSize = new Vector2(120, 0);
-                    row.AddChild(buy);
-
-                    body.AddChild(row);
-                }
             }
             Render();
         });
