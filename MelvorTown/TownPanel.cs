@@ -578,7 +578,9 @@ internal sealed class TownPanel : Control
             return;
         }
 
+        _townPanel.Visible = false;
         _buildingsPanel.Visible = false;
+        _resourcesPanel.Visible = false;
 
         FillRelics();
         _relicPanel.Visible = true;
