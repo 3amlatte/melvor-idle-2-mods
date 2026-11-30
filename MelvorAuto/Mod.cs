@@ -143,6 +143,11 @@ public sealed class MelvorAutoMod : IMod
         // two-hour timer while the game is open.
         TryStockMill();
 
+        // The game blocks automation for some crops (for example herbs with unmet
+        // automation requirements). When free automation is on, drive the plot actions
+        // directly so those plots still harvest, replant and water.
+        if (!GameAccess.IsComputingOffline) ForceFarmingAutomation();
+
         // Repairs and petting are event-driven, but are held back during offline progress and
         // applied once when the game is back online.
         if ((_ranchRepairPending || _ranchPetPending) && !GameAccess.IsComputingOffline)
@@ -622,6 +627,27 @@ public sealed class MelvorAutoMod : IMod
             }
         }
 
+    }
+
+    void ForceFarmingAutomation()
+    {
+        if (!_settings.Automations || !_settings.NoWineCost || _passive == null) return;
+
+        foreach (ActiveFarmingPlot plot in _passive.ActivePlots.Values)
+        {
+            if (!plot.IsPurchased) continue;
+
+            try
+            {
+                if (plot.CanHarvest && plot.AutoHarvest) plot.Harvest();
+                if (plot.CanPlant && plot.AutoPlant && plot.SelectedRecipe != null) plot.Plant();
+                if (plot.CanWater && plot.AutoWater) plot.Water();
+            }
+            catch (Exception e)
+            {
+                LogOnce("Farming automation failed: " + e.Message);
+            }
+        }
     }
 
     void TryStockMill()
