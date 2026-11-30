@@ -1,4 +1,4 @@
-SEED RETURN 0.1.3
+SEED RETURN 0.1.5
 for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
 
 Every successful harvest has a chance to return seeds of the crop you planted, in addition
@@ -22,13 +22,15 @@ SEEDS RETURNED
   Herbs           2 seeds
   Compost Bins    0 seeds
   Trees           1 seed
-  Flowers         1 seed
+  Flowers         1 seed (when the flower's bonus ends)
   Orchard         1 seed
   Mill Farm       2 seeds
 
 The roll happens once per harvest, including regrown orchard crops and automated harvests.
 The seeds are the ones used to plant the crop, and they go into the bank like any other drop.
 If the bank is full, only as many as fit are added.
+Flowers are not harvested: their seed is returned when the flower stops providing its bonus
+and the plot clears. Clearing a flower early does not return a seed.
 
 Above 100% (not reached in this version) one batch is guaranteed per full 100%, and the
 remainder is a chance for one more batch.

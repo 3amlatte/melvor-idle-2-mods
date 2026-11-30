@@ -4,6 +4,7 @@ using System.Linq;
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.Milestones;
 using GamesByMalcs.Melvor2.Core;
+using GamesByMalcs.Melvor2.Core.QueuedTimers;
 using GamesByMalcs.Melvor2.Data.Items;
 using GamesByMalcs.Melvor2.Data.Recipes;
 using GamesByMalcs.Melvor2.Entities;
@@ -15,9 +16,9 @@ namespace SeedReturnStandard;
 
 /// <summary>
 /// Every successful harvest rolls for seeds of the crop that was planted. The chance scales
-/// from 1% at Farming 1 to 20% at Farming 99 (see <see cref="Chance"/>). The number of seeds
-/// returned depends on the crop category: allotment 3, herb 2, tree/flower/orchard 1,
-/// mill farm 2, compost 0.
+/// with Farming level (see <see cref="Chance"/>). The number of seeds returned depends on the
+/// crop category: allotment 3, herb 2, tree/flower/orchard 1, mill farm 2, compost 0.
+/// Flowers have no harvest; their seed is returned when the flower's bonus ends.
 /// </summary>
 public sealed class SeedReturnMod : IMod
 {
@@ -30,6 +31,10 @@ public sealed class SeedReturnMod : IMod
     int _frame;
     readonly HashSet<string> _unknownCategories = new();
     readonly HashSet<string> _loggedOddSeeds = new();
+    readonly HashSet<ActiveFarmingPlot> _trackedPlots = new();
+    readonly Dictionary<QueuedTimer, (ActiveFarmingPlot Plot, FarmingRecipe Recipe)> _bonusTimers = new();
+    readonly Dictionary<QueuedTimer, FarmingRecipe> _pendingBonus = new();
+    readonly HashSet<QueuedTimer> _firedBonus = new();
 
     public void OnLoad(ModContext ctx)
     {
@@ -55,6 +60,7 @@ public sealed class SeedReturnMod : IMod
     {
         if (++_frame % 30 != 0) return;   // twice a second
         TryAttach();
+        ProcessPendingBonus();
         if (_farming != null) _section.Update(_farming);
     }
 
@@ -76,6 +82,8 @@ public sealed class SeedReturnMod : IMod
         _farming = farming;
         _passive = farming.Passive;
         _passive.RecipeHarvested += OnRecipeHarvested;
+        foreach (ActiveFarmingPlot plot in _passive.ActivePlots.Values)
+            TrackPlot(plot);
 
         // Choosing a real milestone category brings the list back from the Seed Return table.
         _categoryChanged = (_, _) => _section.ShowList();
@@ -99,6 +107,22 @@ public sealed class SeedReturnMod : IMod
             try { _farming.Milestones.SelectedCategoryChanged -= _categoryChanged; }
             catch { /* the old game may already be disposed */ }
         }
+        foreach (ActiveFarmingPlot plot in _trackedPlots)
+        {
+            try { plot.StateChanged -= OnPlotStateChanged; }
+            catch { /* the old game may already be disposed */ }
+        }
+        _trackedPlots.Clear();
+
+        foreach (QueuedTimer timer in _bonusTimers.Keys.Concat(_pendingBonus.Keys))
+        {
+            try { timer.Fired -= OnBonusTimerFired; }
+            catch { /* the old game may already be disposed */ }
+        }
+        _bonusTimers.Clear();
+        _pendingBonus.Clear();
+        _firedBonus.Clear();
+
         _categoryChanged = null;
         _farming = null;
         _game = null;
@@ -106,9 +130,90 @@ public sealed class SeedReturnMod : IMod
 
     void OnRecipeHarvested(object? sender, FarmingRecipeHarvestedEventArgs e)
     {
+        ReturnSeeds(e.Recipe, null);
+    }
+
+    void TrackPlot(ActiveFarmingPlot plot)
+    {
+        if (!_trackedPlots.Add(plot)) return;
+        plot.StateChanged += OnPlotStateChanged;
+        TrackBonusTimer(plot);
+    }
+
+    void OnPlotStateChanged(object? sender, ValueChangedEventArgs<IFarmingPlotState> e)
+    {
+        if (sender is not ActiveFarmingPlot plot) return;
+
+        if (IsProvidingBonus(e.NewValue))
+        {
+            TrackBonusTimer(plot);
+            return;
+        }
+
+        if (!IsProvidingBonus(e.OldValue)) return;
+
+        // The flower stopped providing its bonus. It either finished naturally or the player
+        // cleared it early; only the timer's Fired event can tell them apart, so decide on the
+        // next frame after both events have run.
+        QueuedTimer? timer = e.OldValue.Timer;
+        if (timer == null) return;
+        if (_bonusTimers.Remove(timer, out var entry))
+            _pendingBonus[timer] = entry.Recipe;
+    }
+
+    void TrackBonusTimer(ActiveFarmingPlot plot)
+    {
+        IFarmingPlotState state = plot.State;
+        if (!IsProvidingBonus(state)) return;
+
+        QueuedTimer? timer = state.Timer;
+        ActiveFarmingRecipe? active = state.Recipe;
+        if (timer == null || active == null) return;
+        if (_bonusTimers.ContainsKey(timer) || _pendingBonus.ContainsKey(timer)) return;
+
+        // Flowers do not produce a harvest: they provide a bonus for a while and then the
+        // plot clears. Their seed is returned when that bonus timer runs out.
+        _bonusTimers.Add(timer, (plot, active.Recipe));
+        timer.Fired += OnBonusTimerFired;
+    }
+
+    void OnBonusTimerFired(object? sender, EventArgs e)
+    {
+        if (sender is QueuedTimer timer) _firedBonus.Add(timer);
+    }
+
+    void ProcessPendingBonus()
+    {
+        if (_pendingBonus.Count == 0) return;
+
+        foreach (var (timer, recipe) in _pendingBonus.ToList())
+        {
+            _pendingBonus.Remove(timer);
+            timer.Fired -= OnBonusTimerFired;
+            if (_firedBonus.Remove(timer))
+                ReturnSeeds(recipe, "bonus ended");
+        }
+
+        foreach (QueuedTimer timer in _firedBonus.ToList())
+        {
+            if (!_bonusTimers.ContainsKey(timer))
+                _firedBonus.Remove(timer);
+        }
+    }
+
+    static bool IsProvidingBonus(IFarmingPlotState state) =>
+        state.Recipe != null &&
+        state.Products == null &&
+        state.Timer != null &&
+        !state.CanHarvest &&
+        !state.CanWater &&
+        !state.CanPlant &&
+        state.CanReset;
+
+    void ReturnSeeds(FarmingRecipe recipe, string? source)
+    {
         if (_passive == null) return;
 
-        FarmingRecipe recipe = e.Recipe;
         int percent = Chance.Percent(_passive.Experience.Level);
 
         int count = SeedCountFor(recipe.Category);
@@ -147,7 +252,8 @@ public sealed class SeedReturnMod : IMod
 
         if (added > 0)
         {
-            _ctx.Log($"+{added} {seed.DisplayName.GetPluralText(added)} from {recipe.DisplayName.Text} " +
+            string from = source == null ? recipe.DisplayName.Text : $"{recipe.DisplayName.Text}, {source}";
+            _ctx.Log($"+{added} {seed.DisplayName.GetPluralText(added)} from {from} " +
                      $"({recipe.Category.DisplayName.Text}, {percent}% chance).");
         }
     }
