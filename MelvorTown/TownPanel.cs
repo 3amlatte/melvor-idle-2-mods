@@ -547,7 +547,7 @@ internal sealed class TownPanel : Control
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _townList.AddChild(title);
 
-        TownRow("settlement", "Settlement", $"{_state.Tier} - {_state.TierName}", Ui.Accent);
+        TownRow("settlement", "Town Hall", $"Level {_state.TownHallLevel}", Ui.Accent);
         TownRow("house1", "Buildings", $"{_state.BuildingCount}", Ui.Text);
         TownRow("population", "Population", $"{_state.Population} / {_state.Capacity}", Ui.Text);
         TownRow("workers", "Workers", $"{_state.Workers}", Ui.Text);
