@@ -8,8 +8,10 @@ namespace MelvorAuto;
 public sealed class Settings
 {
     public bool AutoBuryBones { get; set; } = true;
-    /// <summary>True once the default "skip bones better than Big Bone" list has been filled in.</summary>
+    /// <summary>True once the default "skip Big Bone and better" list has been filled in.</summary>
     public bool BoneDefaultsApplied { get; set; }
+    /// <summary>True once Big Bone has been added to the default exclusions for existing saves.</summary>
+    public bool BigBoneDefaultApplied { get; set; }
     public List<string> ExcludedBones { get; set; } = new();
     public bool AutoOpenItems { get; set; } = true;
     public List<string> ExcludedOpenables { get; set; } = new();

@@ -280,17 +280,25 @@ public sealed class MelvorAutoMod : IMod
         if (e.QuantityChange <= 0) return;
         if (_depth > MaxNesting) return;
 
-        Item item = e.Item;
-
-        if (_settings.AutoBuryBones && IsBone(item) && !_excludedBones.Contains(item.Id))
+        try
         {
-            Bury(item, e.QuantityChange);
-            return;
+            Item item = e.Item;
+
+            if (_settings.AutoBuryBones && IsBone(item) && !_excludedBones.Contains(item.Id))
+            {
+                Bury(item, e.QuantityChange);
+                return;
+            }
+
+            if (_settings.AutoOpenItems && item.Capabilities.Contains<OpenableCapability>() && !_excludedOpenables.Contains(item.Id))
+            {
+                Open(item, e.QuantityChange);
+            }
         }
-
-        if (_settings.AutoOpenItems && item.Capabilities.Contains<OpenableCapability>() && !_excludedOpenables.Contains(item.Id))
+        catch (Exception ex)
         {
-            Open(item, e.QuantityChange);
+            // Never let an item-event handler throw back into the game loop.
+            LogOnce("Auto bank action failed: " + ex.Message);
         }
     }
 
@@ -559,19 +567,45 @@ public sealed class MelvorAutoMod : IMod
 
     void ApplyBoneDefaults(List<BoneInfo> bones)
     {
-        if (_settings.BoneDefaultsApplied) return;
+        if (!_settings.BoneDefaultsApplied)
+        {
+            // Big Bone is a crafting ingredient, so it is excluded by default too.
+            _settings.ExcludedBones = bones
+                .Where(b => b.Points >= 6)
+                .Select(b => b.Id)
+                .ToList();
+            _settings.BoneDefaultsApplied = true;
+            _settings.BigBoneDefaultApplied = true;
+            _settings.Save(_settingsPath, _ctx.Log);
+            _settingsStamp = File.GetLastWriteTimeUtc(_settingsPath);
+            RebuildSets();
 
-        _settings.ExcludedBones = bones
-            .Where(b => b.Points > 6)   // anything better than Big Bone
-            .Select(b => b.Id)
-            .ToList();
-        _settings.BoneDefaultsApplied = true;
+            _ctx.Log("Default bone exclusions: " +
+                     string.Join(", ", bones.Where(b => b.Points >= 6).Select(b => b.Name)));
+            return;
+        }
+
+        if (_settings.BigBoneDefaultApplied) return;
+
+        // Existing settings already excluded better bones. Add Big Bone once so users can
+        // still toggle it in the "Do not bury" list, but it no longer auto-buries by default.
+        BoneInfo? bigBone = bones.FirstOrDefault(b =>
+            b.Id.Contains("BigBone", StringComparison.OrdinalIgnoreCase) ||
+            b.Name.Equals("Big Bone", StringComparison.OrdinalIgnoreCase) ||
+            b.Name.Equals("Big Bones", StringComparison.OrdinalIgnoreCase));
+
+        if (bigBone != null)
+        {
+            _settings.ExcludedBones ??= new List<string>();
+            if (!_settings.ExcludedBones.Contains(bigBone.Id, StringComparer.OrdinalIgnoreCase))
+                _settings.ExcludedBones.Add(bigBone.Id);
+            _ctx.Log("Big Bone is now excluded from auto-bury by default.");
+        }
+
+        _settings.BigBoneDefaultApplied = true;
         _settings.Save(_settingsPath, _ctx.Log);
         _settingsStamp = File.GetLastWriteTimeUtc(_settingsPath);
         RebuildSets();
-
-        _ctx.Log("Default bone exclusions: " +
-                 string.Join(", ", bones.Where(b => b.Points > 6).Select(b => b.Name)));
     }
 
     // ------------------------------------------------------------------ farming automation

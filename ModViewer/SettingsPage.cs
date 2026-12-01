@@ -147,6 +147,7 @@ internal static class SettingsPage
 
         column.AddChild(new HSeparator());
         column.AddChild(TextLabel("Do not bury"));
+        column.AddChild(TextLabel("Big Bone is excluded by default. Untick it to auto-bury Big Bones."));
 
         var boneChecks = new List<(string Id, CheckBox Box)>();
         var openChecks = new List<(string Id, CheckBox Box)>();
@@ -174,7 +175,7 @@ internal static class SettingsPage
                     string name = String(bone, "Name");
                     string icon = String(bone, "IconPath");
                     int points = Int(bone, "Points");
-                    if (id == "" || points <= 6) continue;
+                    if (id == "" || points < 6) continue;
 
                     CheckBox check = AddItemCard(grid, name, icon, excludedBones.Contains(id),
                         $"Do not bury {name} ({points} points).");
