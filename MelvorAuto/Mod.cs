@@ -569,40 +569,43 @@ public sealed class MelvorAutoMod : IMod
     {
         if (!_settings.BoneDefaultsApplied)
         {
-            // Big Bone is a crafting ingredient, so it is excluded by default too.
+            // Big Bone is auto-buried by default; only better bones are excluded.
             _settings.ExcludedBones = bones
-                .Where(b => b.Points >= 6)
+                .Where(b => b.Points > 6)
                 .Select(b => b.Id)
                 .ToList();
             _settings.BoneDefaultsApplied = true;
-            _settings.BigBoneDefaultApplied = true;
+            _settings.BigBoneDefaultRestored = true;
             _settings.Save(_settingsPath, _ctx.Log);
             _settingsStamp = File.GetLastWriteTimeUtc(_settingsPath);
             RebuildSets();
 
             _ctx.Log("Default bone exclusions: " +
-                     string.Join(", ", bones.Where(b => b.Points >= 6).Select(b => b.Name)));
+                     string.Join(", ", bones.Where(b => b.Points > 6).Select(b => b.Name)));
             return;
         }
 
-        if (_settings.BigBoneDefaultApplied) return;
+        if (_settings.BigBoneDefaultRestored) return;
 
-        // Existing settings already excluded better bones. Add Big Bone once so users can
-        // still toggle it in the "Do not bury" list, but it no longer auto-buries by default.
-        BoneInfo? bigBone = bones.FirstOrDefault(b =>
-            b.Id.Contains("BigBone", StringComparison.OrdinalIgnoreCase) ||
-            b.Name.Equals("Big Bone", StringComparison.OrdinalIgnoreCase) ||
-            b.Name.Equals("Big Bones", StringComparison.OrdinalIgnoreCase));
-
-        if (bigBone != null)
+        // 0.2.2 excluded Big Bone by default. Restore the intended default once, while
+        // leaving the checkbox available so it can still be disabled in Mod Viewer.
+        if (_settings.BigBoneDefaultApplied)
         {
-            _settings.ExcludedBones ??= new List<string>();
-            if (!_settings.ExcludedBones.Contains(bigBone.Id, StringComparer.OrdinalIgnoreCase))
-                _settings.ExcludedBones.Add(bigBone.Id);
-            _ctx.Log("Big Bone is now excluded from auto-bury by default.");
+            BoneInfo? bigBone = bones.FirstOrDefault(b =>
+                b.Id.Contains("BigBone", StringComparison.OrdinalIgnoreCase) ||
+                b.Name.Equals("Big Bone", StringComparison.OrdinalIgnoreCase) ||
+                b.Name.Equals("Big Bones", StringComparison.OrdinalIgnoreCase));
+
+            if (bigBone != null)
+            {
+                _settings.ExcludedBones ??= new List<string>();
+                _settings.ExcludedBones.RemoveAll(id =>
+                    id.Equals(bigBone.Id, StringComparison.OrdinalIgnoreCase));
+                _ctx.Log("Big Bone is auto-buried by default again.");
+            }
         }
 
-        _settings.BigBoneDefaultApplied = true;
+        _settings.BigBoneDefaultRestored = true;
         _settings.Save(_settingsPath, _ctx.Log);
         _settingsStamp = File.GetLastWriteTimeUtc(_settingsPath);
         RebuildSets();

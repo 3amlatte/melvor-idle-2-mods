@@ -147,7 +147,7 @@ internal static class SettingsPage
 
         column.AddChild(new HSeparator());
         column.AddChild(TextLabel("Do not bury"));
-        column.AddChild(TextLabel("Big Bone is excluded by default. Untick it to auto-bury Big Bones."));
+        column.AddChild(TextLabel("Big Bone is auto-buried by default. Tick it to stop auto-burying Big Bones."));
 
         var boneChecks = new List<(string Id, CheckBox Box)>();
         var openChecks = new List<(string Id, CheckBox Box)>();
