@@ -1,4 +1,4 @@
-MASTERY ETA 0.1.2
+MASTERY ETA 0.1.3
 for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
 
 Adds a compact mastery readout inside the game's action footer, next to the item-depletion timer. When the action you are doing is

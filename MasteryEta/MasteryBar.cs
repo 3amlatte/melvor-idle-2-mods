@@ -334,22 +334,15 @@ internal sealed class MasteryBar
         Node root = _panel.GetTree()!.Root;
         Control? blur = FindControl(root, "blur");
 
-        if (blur != null)
+        if (blur != null && blur.IsVisibleInTree())
         {
-            // BlurPanel is shown for normal skill pages and hidden when a full-page
-            // menu (Dungeons, Combat Areas, ...) is open. A hidden blur panel means
-            // the window dim is active.
-            if (!blur.IsVisibleInTree())
-            {
-                source = $"blur {blur.Name} hidden -> window dim 0.72";
-                return 0.72f;
-            }
-
             source = $"blur {blur.Name} visible -> no dim";
             return 0f;
         }
 
-        // Fallback: a dark full-screen overlay, ignoring the always-on background dim.
+        // BlurPanel is also hidden for custom full-page menus such as MelvorTown,
+        // which are not dimmed. Do not assume a hidden blur means dim; scan for an
+        // actual dark full-screen overlay instead.
         Vector2 viewport = _panel.GetViewportRect().Size;
         float best = 0f;
         string bestInfo = "none";
