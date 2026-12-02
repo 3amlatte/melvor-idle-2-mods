@@ -12,7 +12,10 @@ using GamesByMalcs.Melvor2.Data;
 using GamesByMalcs.Melvor2.Data.Recipes;
 using GamesByMalcs.Melvor2.Entities;
 using GamesByMalcs.Melvor2.Entities.Cooking;
+using GamesByMalcs.Melvor2.Entities.Farming.Goals;
 using GamesByMalcs.Melvor2.Entities.Fishing;
+using GamesByMalcs.Melvor2.Entities.Mining.Goals;
+using GamesByMalcs.Melvor2.Entities.Woodcutting.Goals;
 using GamesByMalcs.Melvor2.GameMenus;
 using GamesByMalcs.Melvor2.Goals;
 using Godot;
@@ -368,6 +371,34 @@ public sealed class MasteryEtaMod : IMod
         {
             source = "goal-recipe";
             return create.Recipe.Icon ?? recipe?.Icon;
+        }
+
+        // Gathering tasks carry the tree/rock/crop in the goal, but the task itself uses
+        // the game's missing-artwork placeholder. Use the real resource art.
+        if (task.Task.Goal is CutTreeGoal cutTree && cutTree.Recipe != null)
+        {
+            source = "woodcutting-recipe";
+            return cutTree.Recipe.Icon;
+        }
+        if (task.Task.Goal is InstantCutGoal instantCut && instantCut.Recipe != null)
+        {
+            source = "woodcutting-recipe";
+            return instantCut.Recipe.Icon;
+        }
+        if (task.Task.Goal is MineRockGoal mineRock && mineRock.Recipe != null)
+        {
+            source = "mining-recipe";
+            return mineRock.Recipe.Icon;
+        }
+        if (task.Task.Goal is HarvestRecipeGoal harvest && harvest.Recipe != null)
+        {
+            source = "farming-recipe";
+            return harvest.Recipe.Icon;
+        }
+        if (task.Task.Goal is PlantRecipeGoal plant && plant.Recipe != null)
+        {
+            source = "farming-recipe";
+            return plant.Recipe.Icon;
         }
 
         // Fishing tasks ("catch a fish in ...") have no picture of their own.
