@@ -22,6 +22,8 @@ zips on Nexus, which contain exactly the files the game needs.
 | [MorePets](MorePets) | Dungeon Bosses pet collection with permanent stance and global buffs; shown in Completion Log → Pets. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/59) |
 | [MelvorAuto](MelvorAuto) | Auto bone burial, auto opener, free farming automation, mill stocking, ranch repairs and petting. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/44) |
 | [MasteryEta](MasteryEta) | Compact Mastery Guild task readout in the action footer: task icon, progress bar and live ETA; supports multiple simultaneous actions; click to open the category. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/71) |
+| [BetterAstrology](BetterAstrology) | Combines every constellation's knowledge into one pool, with shared unlock points, 1-10x knowledge/XP/sighting multipliers, GP drops and next-unlock ETAs. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/90) |
+| [BigText](BigText) | Scales interface text from 100% to 300% without resizing icons, buttons, buildings or the rest of the UI. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/82) |
 | [ModViewer](ModViewer) | F2 mod list, developer groups, themes, mods-folder button, enable/disable, settings, mod windows, restart. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/43) |
 | [3am Modpack](Modpack) | Every 3am mod in one download; Seed Return Lite/Max are optional alternatives. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/60) |
 
