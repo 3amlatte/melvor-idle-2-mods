@@ -340,9 +340,9 @@ internal sealed class MasteryBar
             return 0f;
         }
 
-        // BlurPanel is also hidden for custom full-page menus such as MelvorTown,
-        // which are not dimmed. Do not assume a hidden blur means dim; scan for an
-        // actual dark full-screen overlay instead.
+        // BlurPanel is also hidden for custom full-page menus, which are not dimmed.
+        // Do not assume a hidden blur means dim; scan for an actual dark full-screen
+        // overlay instead.
         Vector2 viewport = _panel.GetViewportRect().Size;
         float best = 0f;
         string bestInfo = "none";

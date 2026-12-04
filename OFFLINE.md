@@ -55,8 +55,6 @@ every ticking entity, so a started action or an applied modifier is enough.
 
 - **Passive Smelting** and **Passive Cooking** start their passive action on `SaveLoaded`, so
   the game's offline ticks produce bars/food. (0.1.4 / 0.1.1+)
-- **Speedy Mill** applies its mill interval modifier on `SaveLoaded`, so offline mill cycles
-  use the faster interval.
 - **Melvor Auto** lets the game run offline ticks and defers its repairs/petting to the end of
   offline progress.
 - **Mastery ETA** and **Mod Viewer** are UI-only.
