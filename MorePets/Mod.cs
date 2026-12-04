@@ -102,7 +102,7 @@ public sealed class MorePetsMod : IMod
 
         if (_frame % 30 == 0) TryBind();
 
-        if (_frame % 6 != 0 || _game == null) return;
+        if (_frame % 15 != 0 || _game == null) return;   // about four times a second
 
         PollSettings();
 
@@ -538,13 +538,12 @@ public sealed class MorePetsMod : IMod
         PanelContainer details = BuildDetailPane();
         _panel.AddChild(details);
 
-        const string petHint = "Hover a pet for its drop rate and buff. Buffs can be toggled in Mod Viewer settings.";
         VBoxContainer bossBody = AddCollapsibleBar(
             left,
             PetCatalog.Subcategory,
             $"({owned}/{total})",
             PetCatalog.ById["Kraken"].Icon ?? MissingIcon,
-            petHint);
+            null);
         bossBody.AddThemeConstantOverride("separation", 8);
 
         GridContainer petGrid = new()

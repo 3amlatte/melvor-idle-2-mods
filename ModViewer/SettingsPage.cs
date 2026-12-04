@@ -4,12 +4,19 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization.Metadata;
 using Godot;
 
 namespace ModViewer;
 
 internal static class SettingsPage
 {
+    static readonly JsonSerializerOptions WriteOptions = new()
+    {
+        WriteIndented = true,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver()
+    };
+
     static readonly string[] FarmerKeys =
     {
         "NoWineCost", "Automations", "AutoMill"
@@ -18,6 +25,11 @@ internal static class SettingsPage
     static readonly string[] RanchKeys =
     {
         "AutoRanchMaintenance", "AutoRanchPets"
+    };
+
+    static readonly double[] Multipliers =
+    {
+        1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0
     };
 
     public static Control Build(ModEntry entry, Action<string> log, Action<string> status)
@@ -36,7 +48,9 @@ internal static class SettingsPage
             return column;
         }
 
-        if (entry.Name.Equals("MelvorAuto", StringComparison.OrdinalIgnoreCase))
+        if (entry.Name.Equals("BetterAstrology", StringComparison.OrdinalIgnoreCase))
+            BuildBetterAstrology(path, column, status);
+        else if (entry.Name.Equals("MelvorAuto", StringComparison.OrdinalIgnoreCase))
             BuildMelvorAuto(folder, path, column, log, status);
         else
             BuildGeneric(path, column, log, status);
@@ -53,6 +67,150 @@ internal static class SettingsPage
             return new JsonObject();
         }
     }
+
+    static void BuildBetterAstrology(string path, VBoxContainer column, Action<string> status)
+    {
+        JsonObject settings = LoadObject(path, _ => { });
+
+        var title = TextLabel("Astrology multipliers");
+        title.AddThemeFontSizeOverride("font_size", 16);
+        title.AddThemeColorOverride("font_color", ViewerTheme.Current.Accent);
+        column.AddChild(title);
+
+        var intro = TextLabel("Multipliers apply live, including offline study. 1× is normal, 2× is double.");
+        intro.AddThemeFontSizeOverride("font_size", 12);
+        intro.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
+        column.AddChild(intro);
+
+        column.AddChild(new HSeparator());
+
+        var knowledge = AddMultiplierRow(column, "Knowledge multiplier", settings,
+            "Astrology Knowledge Multiplier");
+        var xp = AddMultiplierRow(column, "Astrology XP multiplier", settings,
+            "Astrology XP Multiplier");
+        var sighting = AddMultiplierRow(column, "Sighting gain multiplier", settings,
+            "Astrology Sighting Multiplier");
+
+        var note = TextLabel("1× = 100% (normal). 3.5× = 350% of normal.");
+        note.AddThemeFontSizeOverride("font_size", 11);
+        note.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
+        column.AddChild(note);
+
+        var shared = TextLabel("Knowledge unlock points can be spent on any constellation.");
+        shared.AddThemeFontSizeOverride("font_size", 11);
+        shared.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
+        column.AddChild(shared);
+
+        var gold = new CheckBox
+        {
+            Text = "Gold drops while studying",
+            ButtonPressed = Bool(settings, "Astrology Gold Drops", true),
+            TooltipText = "Random GP drops while studying Astrology."
+        };
+        column.AddChild(gold);
+
+        string currentColour = String(settings, "Astrology Constellation Colour");
+        if (string.IsNullOrEmpty(currentColour)) currentColour = "Gold";
+
+        string[] colours = { "Gold", "Blue", "Purple", "Green", "Red", "White", "Original" };
+        var colourRow = new HBoxContainer();
+        colourRow.AddThemeConstantOverride("separation", 10);
+
+        var colourLabel = TextLabel("Constellation colour");
+        colourLabel.CustomMinimumSize = new Vector2(230, 0);
+        colourRow.AddChild(colourLabel);
+
+        var colour = new OptionButton { CustomMinimumSize = new Vector2(170, 0) };
+        int colourSelected = 0;
+        for (int i = 0; i < colours.Length; i++)
+        {
+            colour.AddItem(colours[i]);
+            if (colours[i].Equals(currentColour, StringComparison.OrdinalIgnoreCase))
+                colourSelected = i;
+        }
+        colour.Selected = colourSelected;
+        colourRow.AddChild(colour);
+        colourRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        column.AddChild(colourRow);
+
+        var colourHint = TextLabel("Recolours the stars and lines on the constellation views.");
+        colourHint.AddThemeFontSizeOverride("font_size", 11);
+        colourHint.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
+        column.AddChild(colourHint);
+
+        var save = new Button { Text = "Save", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
+        save.Pressed += () =>
+        {
+            try
+            {
+                settings["Astrology Knowledge Multiplier"] = JsonValue.Create(knowledge.Value());
+                settings["Astrology XP Multiplier"] = JsonValue.Create(xp.Value());
+                settings["Astrology Sighting Multiplier"] = JsonValue.Create(sighting.Value());
+                settings["Astrology Gold Drops"] = JsonValue.Create(gold.ButtonPressed);
+                int colourIndex = Math.Clamp(colour.Selected, 0, colours.Length - 1);
+                settings["Astrology Constellation Colour"] = JsonValue.Create(colours[colourIndex]);
+                File.WriteAllText(path, settings.ToJsonString(WriteOptions));
+                status("Saved. Better Astrology applies the changes immediately.");
+            }
+            catch (Exception e) { status("Could not save: " + e.Message); }
+        };
+        column.AddChild(save);
+    }
+
+    static (OptionButton Button, List<double> Values, Func<double> Value) AddMultiplierRow(
+        VBoxContainer column, string labelText, JsonObject settings, string key)
+    {
+        double current = Math.Clamp(Number(settings, key, 1.0), 1.0, 10.0);
+        var values = new List<double>(Multipliers);
+        if (!values.Any(value => Math.Abs(value - current) < 0.0001))
+            values.Add(current);
+        values.Sort();
+
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 10);
+
+        var label = TextLabel(labelText);
+        label.CustomMinimumSize = new Vector2(230, 0);
+        row.AddChild(label);
+
+        var button = new OptionButton { CustomMinimumSize = new Vector2(170, 0) };
+        int selected = 0;
+        for (int i = 0; i < values.Count; i++)
+        {
+            button.AddItem(MultiplierLabel(values[i]));
+            if (Math.Abs(values[i] - current) < 0.0001) selected = i;
+        }
+        button.Selected = selected;
+        row.AddChild(button);
+
+        var preview = TextLabel("");
+        preview.AddThemeFontSizeOverride("font_size", 12);
+        preview.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
+        row.AddChild(preview);
+
+        row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        column.AddChild(row);
+
+        void UpdatePreview()
+        {
+            double value = values[Math.Clamp(button.Selected, 0, values.Count - 1)];
+            preview.Text = value <= 1.0001 ? "100% (normal)" : $"{value * 100:0}% of normal";
+        }
+
+        button.ItemSelected += _ => UpdatePreview();
+        UpdatePreview();
+
+        return (button, values, () => values[Math.Clamp(button.Selected, 0, values.Count - 1)]);
+    }
+
+    static string MultiplierLabel(double value)
+    {
+        string text = value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+        return $"{text}× ({value * 100:0}%)";
+    }
+
+    static double Number(JsonObject obj, string key, double fallback) =>
+        obj[key] is JsonValue value && value.TryGetValue(out double number) ? number : fallback;
 
     static void BuildGeneric(string path, VBoxContainer column, Action<string> log, Action<string> status)
     {
@@ -115,7 +273,7 @@ internal static class SettingsPage
         {
             try
             {
-                File.WriteAllText(path, settings.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+                File.WriteAllText(path, settings.ToJsonString(WriteOptions));
                 status("Saved. Mods that read settings at startup need a restart.");
             }
             catch (Exception e) { status("Could not save: " + e.Message); }
@@ -218,7 +376,7 @@ internal static class SettingsPage
                 settings["BoneDefaultsApplied"] = JsonValue.Create(true);
                 settings.Remove("AutoFarm");
 
-                File.WriteAllText(path, settings.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+                File.WriteAllText(path, settings.ToJsonString(WriteOptions));
                 status("Saved. Bone/open changes apply live; farming flags apply when a character next opens.");
             }
             catch (Exception e) { status("Could not save: " + e.Message); }

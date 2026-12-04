@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization.Metadata;
 using Godot;
 
 namespace ModViewer;
@@ -42,6 +43,12 @@ internal static class ViewerTheme
         All.FirstOrDefault(t => t.Id == "Dark") ?? All[0];
 
     static string _path = "";
+
+    static readonly JsonSerializerOptions s_writeOptions = new()
+    {
+        WriteIndented = true,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver()
+    };
 
     public static void Load(string folder, Action<string> log)
     {
@@ -94,7 +101,7 @@ internal static class ViewerTheme
             root["TextColor"] = ToHex(Current.Text);
             root["MutedColor"] = ToHex(Current.Muted);
 
-            File.WriteAllText(_path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(_path, root.ToJsonString(s_writeOptions));
         }
         catch (Exception e)
         {

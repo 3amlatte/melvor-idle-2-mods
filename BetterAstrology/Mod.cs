@@ -1,0 +1,882 @@
+﻿using System.Reflection;
+using System.Text.Json;
+using GamesByMalcs.Melvor2;
+using GamesByMalcs.Melvor2.Components.CombatEffects;
+using GamesByMalcs.Melvor2.Components.Pets;
+using GamesByMalcs.Melvor2.Data;
+using GamesByMalcs.Melvor2.Data.Currencies;
+using GamesByMalcs.Melvor2.Entities;
+using GamesByMalcs.Melvor2.Entities.Astrology;
+using GamesByMalcs.Melvor2.GameMenus;
+using GamesByMalcs.Melvor2.Localization;
+using GamesByMalcs.Melvor2.Modifiers;
+using GamesByMalcs.Melvor2.Random;
+using Godot;
+using MelvorModLoader;
+
+namespace BetterAstrology;
+
+/// <summary>
+/// Astrology quality-of-life: configurable knowledge/XP multipliers, next-unlock ETA,
+/// and a needs-attention marker on constellations with a node ready to unlock.
+/// </summary>
+public sealed class BetterAstrologyMod : IMod
+{
+    sealed class Source(string name) : INamedObject
+    {
+        public ILocalizedString DisplayName { get; } = new LocalizedString(name);
+    }
+
+    static readonly Source KnowledgeSource = new("Better Astrology: knowledge multiplier");
+    static readonly Source XpSource = new("Better Astrology: XP multiplier");
+
+    static readonly MethodInfo s_sightingBase =
+        typeof(AstrologyItemEvent).GetProperty("BaseQuantity")!.GetSetMethod(true)!;
+    static readonly MethodInfo s_sightingScaling =
+        typeof(AstrologyItemEvent).GetProperty("LevelScalingQuantity")!.GetSetMethod(true)!;
+
+    static readonly Dictionary<string, (int Base, int Scaling)> s_sightingOriginals = new();
+
+    ModContext _ctx = null!;
+    Settings _settings = new();
+    string _settingsPath = "";
+    DateTime _settingsStamp;
+    Game? _game;
+    Game? _earlyGame;
+    AstrologyEntity? _astrology;
+    AstrologyActionComponent? _subscribedAction;
+    AstrologyActiveView? _astrologyView;
+    ModifierSystem? _mods;
+    ModifierValues? _knowledgeValues;
+    ModifierValues? _xpValues;
+    int _frame;
+    bool _modViewerInstalled;
+    bool _petIconLoaded;
+
+    SettingsWindow? _window;
+    CanvasLayer? _cogLayer;
+    Button? _astrologyCog;
+    Texture2D? _exclamation;
+    Texture2D? _petIcon;
+    TextureRect? _panelPet;
+    Label? _panelEta;
+    CurrentConstellationView? _panelView;
+    readonly List<SelectConstellationView> _selectViews = new();
+    readonly List<(SelectConstellationView View, TextureRect Badge)> _badges = new();
+
+    public void OnLoad(ModContext ctx)
+    {
+        _ctx = ctx;
+        _settingsPath = Path.Combine(ctx.Directory, "settings.json");
+        _settings = Settings.Load(_settingsPath, ctx.Log);
+        _settingsStamp = File.GetLastWriteTimeUtc(_settingsPath);
+
+        string modsFolder = Directory.GetParent(ctx.Directory)?.FullName ?? "";
+        _modViewerInstalled = File.Exists(Path.Combine(modsFolder, "ModViewer", "ModViewer.dll"));
+
+        try { _exclamation = GD.Load<Texture2D>("res://Assets/ExclamationMark.png"); }
+        catch { _exclamation = null; }
+        if (_exclamation == null)
+            _ctx.Log("The Farming needs-attention icon could not be loaded; constellation markers are off.");
+
+        _window = new SettingsWindow(ctx, () => _settings, SaveSettings, ctx.Log);
+        BuildAstrologyCog(ctx);
+
+        ctx.Tree.NodeAdded += OnNodeAdded;
+        ctx.Frame += OnFrame;
+        ctx.Frame += SubscribeSaveLoaded;
+        ctx.Log(_modViewerInstalled
+            ? "Loaded. Settings are available in Mod Viewer."
+            : "Loaded. Use the cog in the Astrology menu for settings.");
+    }
+
+    void OnNodeAdded(Node node)
+    {
+        if (node is GameView) TryBind();
+        if (node is AstrologyActiveView astrologyView)
+            _astrologyView = astrologyView;
+        if (node is SelectConstellationView view)
+            Callable.From(() => AddBadge(view)).CallDeferred();
+        if (node is CurrentConstellationView current)
+            Callable.From(() => SetupCurrentConstellation(current)).CallDeferred();
+    }
+
+    void SetupCurrentConstellation(CurrentConstellationView view)
+    {
+        if (!GodotObject.IsInstanceValid(view)) return;
+        WidenPanel(view);
+        AddPanelEta(view);
+        ApplyConstellationColour(view);
+        RenameKnowledgeLabel(view);
+    }
+
+    static void RenameKnowledgeLabel(Node node)
+    {
+        if (node is Label label && label.Text == "Current Knowledge")
+            label.Text = "Knowledge";
+
+        foreach (Node child in node.GetChildren())
+            RenameKnowledgeLabel(child);
+    }
+
+    void WidenPanel(CurrentConstellationView view)
+    {
+        if (view.HasMeta("better_astrology_widened")) return;
+
+        try
+        {
+            VBoxContainer? info = Accessors.InfoContainerOf(view);
+            if (info == null) return;
+
+            foreach (Node child in info.GetChildren())
+            {
+                if (child is SelectConstellationView) continue;
+
+                if (child is PanelContainer panel)
+                {
+                    Vector2 min = panel.CustomMinimumSize;
+                    panel.CustomMinimumSize = new Vector2(400, min.Y);
+                }
+                else if (child is ScrollContainer scroll)
+                {
+                    Vector2 min = scroll.CustomMinimumSize;
+                    scroll.CustomMinimumSize = new Vector2(400, min.Y);
+                }
+            }
+
+            view.SetMeta("better_astrology_widened", true);
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not widen the Astrology panel: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    void AddPanelEta(CurrentConstellationView view)
+    {
+        if (view.HasMeta("better_astrology_eta")) return;
+
+        try
+        {
+            Node? nextMinor = view.FindChild("NextMinorNodeCost", true, false);
+            if (nextMinor?.GetParent() is not VBoxContainer column) return;
+
+            var etaRow = new HBoxContainer { Name = "BetterAstrologyEtaRow" };
+            etaRow.AddThemeConstantOverride("separation", 4);
+
+            _panelPet = new TextureRect
+            {
+                Texture = _petIcon,
+                Visible = _petIcon != null,
+                CustomMinimumSize = new Vector2(14, 14),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            etaRow.AddChild(_panelPet);
+
+            _panelEta = new Label
+            {
+                Name = "BetterAstrologyEta",
+                Text = "",
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            };
+            _panelEta.AddThemeFontSizeOverride("font_size", 11);
+            _panelEta.AddThemeColorOverride("font_color", new Color(0.86f, 0.78f, 0.56f));
+            etaRow.AddChild(_panelEta);
+
+            column.AddChild(etaRow);
+            view.SetMeta("better_astrology_eta", etaRow);
+            _panelView = view;
+            UpdatePanelEta();
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not add the Astrology ETA line: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    static Color ConstellationTint(string name) => name switch
+    {
+        "Blue" => new Color(0.55f, 0.78f, 1.00f),
+        "Purple" => new Color(0.78f, 0.60f, 1.00f),
+        "Green" => new Color(0.60f, 1.00f, 0.70f),
+        "Red" => new Color(1.00f, 0.55f, 0.55f),
+        "White" => Colors.White,
+        "Original" => Colors.White,
+        _ => new Color(1.00f, 0.88f, 0.62f),
+    };
+
+    static ConstellationMiniMapView? FindMiniMap(Node node)
+    {
+        foreach (Node child in node.GetChildren())
+        {
+            if (child is ConstellationMiniMapView miniMap) return miniMap;
+            ConstellationMiniMapView? found = FindMiniMap(child);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    void ApplyConstellationColour(SelectConstellationView view)
+    {
+        if (!GodotObject.IsInstanceValid(view)) return;
+        ConstellationMiniMapView? miniMap = FindMiniMap(view);
+        if (miniMap != null)
+            miniMap.Modulate = ConstellationTint(_settings.ConstellationColour);
+    }
+
+    void ApplyConstellationColour(CurrentConstellationView view)
+    {
+        if (!GodotObject.IsInstanceValid(view)) return;
+        Node? stars = view.FindChild("ConstellationStarContainer", true, false);
+        if (stars is CanvasItem canvasItem)
+            canvasItem.Modulate = ConstellationTint(_settings.ConstellationColour);
+    }
+
+    void ApplyAllConstellationColours()
+    {
+        for (int i = _selectViews.Count - 1; i >= 0; i--)
+        {
+            SelectConstellationView view = _selectViews[i];
+            if (!GodotObject.IsInstanceValid(view))
+            {
+                _selectViews.RemoveAt(i);
+                continue;
+            }
+            ApplyConstellationColour(view);
+        }
+
+        if (_panelView != null)
+            ApplyConstellationColour(_panelView);
+    }
+
+    void SubscribeSaveLoaded()
+    {
+        Game? game = GameAccess.CurrentGame;
+        if (game == null || ReferenceEquals(game, _earlyGame)) return;
+
+        try { if (_earlyGame != null) _earlyGame.SaveLoaded -= OnGameSaveLoaded; } catch { }
+        _earlyGame = game;
+        try { game.SaveLoaded += OnGameSaveLoaded; } catch { }
+    }
+
+    void OnGameSaveLoaded(object? sender, EventArgs e)
+    {
+        // Apply the multipliers before load-time offline ticks so offline study uses them.
+        _game = null;
+        TryBind();
+    }
+
+    void BuildAstrologyCog(ModContext ctx)
+    {
+        _cogLayer = new CanvasLayer { Layer = 111, Visible = false };
+
+        _astrologyCog = new Button
+        {
+            Icon = GD.Load<Texture2D>("res://Assets/Icons/Settings_64.png"),
+            Flat = true,
+            CustomMinimumSize = new Vector2(40, 40),
+            FocusMode = Control.FocusModeEnum.None,
+            TooltipText = "Better Astrology settings",
+            Modulate = new Color(1, 1, 1, 0.82f),
+        };
+        _astrologyCog.SetAnchorsPreset(Control.LayoutPreset.BottomRight);
+        _astrologyCog.OffsetLeft = -70;
+        _astrologyCog.OffsetRight = -30;
+        _astrologyCog.OffsetTop = -130;
+        _astrologyCog.OffsetBottom = -90;
+        _astrologyCog.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
+        _astrologyCog.AddThemeStyleboxOverride("hover", new StyleBoxEmpty());
+        _astrologyCog.AddThemeStyleboxOverride("pressed", new StyleBoxEmpty());
+        _astrologyCog.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        _astrologyCog.Pressed += () => _window?.Toggle();
+
+        _cogLayer.AddChild(_astrologyCog);
+        ctx.Tree.Root.AddChild(_cogLayer);
+    }
+
+    void OnFrame()
+    {
+        // Never touch the Astrology UI while the game is calculating offline progress.
+        if (GameAccess.IsComputingOffline) return;
+        if (++_frame % 30 != 0) return;   // twice a second
+        TryBind();
+        ReloadSettingsIfChanged();
+
+        if (_astrologyView != null && !GodotObject.IsInstanceValid(_astrologyView))
+            _astrologyView = null;
+
+        bool astrologyVisible = _game is { IsSaveLoaded: true }
+                                && _astrologyView != null
+                                && _astrologyView.IsVisibleInTree();
+
+        if (_cogLayer != null)
+            _cogLayer.Visible = astrologyVisible;
+
+        if (!astrologyVisible) return;
+
+        UpdateBadges();
+        UpdateSharedKnowledgeLabels();
+        UpdatePanelEta();
+        ApplySharedNodePoints();
+    }
+
+    double SharedKnowledgeTotal()
+    {
+        try
+        {
+            return _astrology?.Action.ActiveConstellations.Values.Sum(c => c.Knowledge) ?? 0;
+        }
+        catch { return 0; }
+    }
+
+    void UpdateSharedKnowledgeLabels()
+    {
+        double shared = SharedKnowledgeTotal();
+        for (int i = _selectViews.Count - 1; i >= 0; i--)
+        {
+            SelectConstellationView view = _selectViews[i];
+            if (!GodotObject.IsInstanceValid(view))
+            {
+                _selectViews.RemoveAt(i);
+                continue;
+            }
+
+            try
+            {
+                DoubleLabel? label = Accessors.CurrentKnowledgeOf(view);
+                if (label != null) label.Value = shared;
+            }
+            catch { }
+        }
+    }
+
+    void TryBind()
+    {
+        // Stay completely out of the game while offline progress is being calculated.
+        if (GameAccess.IsComputingOffline) return;
+
+        Game? game = GameAccess.CurrentGame;
+        if (game is not { IsSaveLoaded: true }) return;
+        if (ReferenceEquals(game, _game)) return;
+
+        _game = game;
+        _astrology = null;
+        _mods = null;
+
+        if (!game.Entities.TryGetObjectById("MelvorBase:Astrology", out GameEntity? entity) ||
+            entity is not AstrologyEntity astrology)
+        {
+            _ctx.Log("The Astrology entity was not found; Better Astrology is inactive for this character.");
+            return;
+        }
+
+        _astrology = astrology;
+        LoadPetIcon(astrology);
+        SubscribeAstrologyEvents(astrology.Action);
+
+        try
+        {
+            _mods = Accessors.ModifiersOf(game);
+            // Keep these instances alive: the modifier system keys values by object identity,
+            // so rebuilding them on every settings change would stack duplicate bonuses.
+            _knowledgeValues = BuildKnowledgeValues(game);
+            _xpValues = BuildXpValues(game);
+            ApplyModifiers();
+            ApplySightingMultiplier();
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not apply Astrology modifiers: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    void SubscribeAstrologyEvents(AstrologyActionComponent action)
+    {
+        if (ReferenceEquals(_subscribedAction, action)) return;
+
+        if (_subscribedAction != null)
+        {
+            try
+            {
+                _subscribedAction.ConstellationStudied -= OnConstellationStudied;
+                _subscribedAction.MinorNodeUnlocked -= OnNodeUnlocked;
+                _subscribedAction.MajorNodeUnlocked -= OnNodeUnlocked;
+            }
+            catch { }
+        }
+
+        _subscribedAction = action;
+        action.ConstellationStudied += OnConstellationStudied;
+        action.MinorNodeUnlocked += OnNodeUnlocked;
+        action.MajorNodeUnlocked += OnNodeUnlocked;
+    }
+
+    void OnConstellationStudied(object? sender, ConstellationStudiedEventArgs e)
+    {
+        RollGoldDrop();
+    }
+
+    void OnNodeUnlocked(object? sender, NodeUnlockedEventArgs e)
+    {
+        ApplySharedNodePoints();
+    }
+
+    void RollGoldDrop()
+    {
+        if (GameAccess.IsComputingOffline) return;
+        if (!_settings.GoldDrops || _astrology == null || _game == null) return;
+
+        ActiveAstrologyConstellation? studied = _astrology.Action.StudiedConstellation;
+        if (studied == null) return;
+
+        int level = _astrology.Experience.Level;
+        double targetPerHour = level <= 25 ? 15_000
+            : level <= 50 ? 35_000
+            : level <= 79 ? 55_000
+            : 70_000;
+
+        double intervalMs = Math.Max(1.0, studied.Stats.Interval.Value);
+        double expectedPerTick = targetPerHour * intervalMs / 3_600_000.0;
+        double chance = Math.Clamp(expectedPerTick / 100.0, 0.0, 1.0);
+        if (!_astrology.Action.RNG.RollChance(chance)) return;
+
+        if (!_game.Data.TryGetObject<Currency>("MelvorBase:GoldPieces", out Currency? gold) || gold == null)
+            return;
+
+        int amount = _astrology.Action.RNG.NextInclusiveInt32(50, 150);
+        _astrology.Action.Wallet.AddQuantity(gold, amount);
+    }
+
+    void ApplySightingMultiplier()
+    {
+        if (_game == null) return;
+
+        double multiplier = _settings.SightingMultiplierValue;
+        int updated = 0;
+
+        try
+        {
+            foreach (AstrologyItemEvent itemEvent in
+                     _game.Data.GetDataRegistryOutput<AstrologyItemEvent>().GetAllObjects())
+            {
+                string id = itemEvent.Id;
+                if (!s_sightingOriginals.TryGetValue(id, out var original))
+                {
+                    original = (itemEvent.BaseQuantity, itemEvent.LevelScalingQuantity);
+                    s_sightingOriginals[id] = original;
+                }
+
+                int baseQuantity = Math.Max(1, (int)Math.Round(original.Base * multiplier));
+                int scalingQuantity = Math.Max(0, (int)Math.Round(original.Scaling * multiplier));
+                s_sightingBase.Invoke(itemEvent, new object[] { baseQuantity });
+                s_sightingScaling.Invoke(itemEvent, new object[] { scalingQuantity });
+                updated++;
+            }
+
+            _ctx.Log($"Sighting gain x{multiplier:0.##} applied to {updated} events.");
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not apply the sighting multiplier: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    void ApplySharedNodePoints()
+    {
+        if (GameAccess.IsComputingOffline) return;
+        if (_astrology == null) return;
+
+        try
+        {
+            var constellations = _astrology.Action.ActiveConstellations.Values;
+            int globalMinor = 0;
+            int globalMajor = 0;
+
+            foreach (ActiveAstrologyConstellation constellation in constellations)
+            {
+                int baseMinor = constellation.Constellation.ComputeAvailableMinorNodeCount(
+                    constellation.Knowledge);
+                globalMinor += Math.Max(0, baseMinor - constellation.MinorNodeUnlockCount);
+
+                int perMajor = Math.Max(1, constellation.Constellation.MinorNodesPerMajorNode);
+                int baseMajor = constellation.MinorNodeUnlockCount / perMajor;
+                globalMajor += Math.Max(0, baseMajor - constellation.MajorNodeUnlockCount);
+            }
+
+            foreach (ActiveAstrologyConstellation constellation in constellations)
+            {
+                // The game's panel treats AvailableMinorNodeCount as an index into the
+                // knowledge-threshold list, so it must never exceed that list's size.
+                int maxMinor = constellation.Constellation.MinorNodeUnlockKnowledge.Count;
+                int sharedMinor = Math.Min(
+                    maxMinor, constellation.MinorNodeUnlockCount + globalMinor);
+                Accessors.SetAvailableMinorNodeCount(constellation, sharedMinor);
+
+                int perMajor = Math.Max(1, constellation.Constellation.MinorNodesPerMajorNode);
+                int maxMajor = constellation.Constellation.MinorNodes.Count / perMajor;
+                int sharedMajor = Math.Min(
+                    maxMajor, constellation.MajorNodeUnlockCount + globalMajor);
+                Accessors.SetAvailableMajorNodeCount(constellation, sharedMajor);
+            }
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not share Astrology node points: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    void LoadPetIcon(AstrologyEntity astrology)
+    {
+        if (_petIconLoaded) return;
+
+        try
+        {
+            Pet? shooty = astrology.Pets.Config.Pets.FirstOrDefault(pet => pet.LocalId == "Shooty");
+
+            Texture2D? icon = null;
+            bool shootyGraphic = false;
+            if (ResourceLoader.Exists("res://Assets/Pets/Shooty.png"))
+            {
+                try
+                {
+                    icon = ResourceLoader.Load<Texture2D>("res://Assets/Pets/Shooty.png");
+                    shootyGraphic = icon != null;
+                }
+                catch { icon = null; }
+            }
+
+            if (icon == null)
+            {
+                string customPath = Path.Combine(_ctx.Directory, "pet.png");
+                if (File.Exists(customPath))
+                {
+                    try
+                    {
+                        Image image = Image.LoadFromFile(customPath);
+                        if (!image.IsEmpty())
+                        {
+                            icon = ImageTexture.CreateFromImage(image);
+                            _ctx.Log("Using custom pet.png for the Astrology ETA icon.");
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        _ctx.Log($"Custom pet.png could not be used: {e.GetType().Name}: {e.Message}");
+                    }
+                }
+            }
+
+            if (icon == null && ResourceLoader.Exists("res://Assets/Icons/Astrology.png"))
+            {
+                try { icon = ResourceLoader.Load<Texture2D>("res://Assets/Icons/Astrology.png"); }
+                catch { icon = null; }
+            }
+
+            _petIcon = icon;
+            if (_panelPet != null)
+            {
+                _panelPet.Texture = icon;
+                _panelPet.Visible = icon != null;
+            }
+            _petIconLoaded = true;
+
+            _ctx.Log(shooty == null
+                ? "Astrology pet data was not found; the ETA icon is hidden."
+                : shootyGraphic
+                    ? "Astrology pet graphic found (Shooty)."
+                    : "Shooty is in the data, but its pet graphic is missing from this game build; using the Astrology icon instead.");
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not read the Astrology pet icon yet: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    void ReloadSettingsIfChanged()
+    {
+        try
+        {
+            DateTime stamp = File.GetLastWriteTimeUtc(_settingsPath);
+            if (stamp == _settingsStamp) return;
+
+            _settingsStamp = stamp;
+            _settings = Settings.Load(_settingsPath, _ctx.Log);
+            ApplyModifiers();
+            ApplySightingMultiplier();
+            ApplyAllConstellationColours();
+            _window?.Sync();
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not reload settings.json: {e.Message}");
+        }
+    }
+
+    void SaveSettings(Settings settings)
+    {
+        _settings = settings;
+        _settings.Save(_settingsPath, _ctx.Log);
+        _settingsStamp = File.GetLastWriteTimeUtc(_settingsPath);
+        ApplyModifiers();
+        ApplySightingMultiplier();
+        ApplyAllConstellationColours();
+    }
+
+    void ApplyModifiers()
+    {
+        if (_mods == null || _game == null || _knowledgeValues == null || _xpValues == null) return;
+
+        try
+        {
+            if (_settings.KnowledgeBonus > 0.0001)
+                _mods.AddOrUpdate(KnowledgeSource, _knowledgeValues, _settings.KnowledgeBonus);
+            else
+                _mods.Remove(KnowledgeSource);
+
+            if (_settings.XpBonus > 0.0001)
+                _mods.AddOrUpdate(XpSource, _xpValues, _settings.XpBonus);
+            else
+                _mods.Remove(XpSource);
+
+            _ctx.Log($"Astrology multipliers: knowledge x{_settings.KnowledgeMultiplier:0.##}, XP x{_settings.XpMultiplier:0.##}.");
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Astrology modifier update failed: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    static ModifierValues BuildKnowledgeValues(Game game)
+    {
+        const string context =
+            "{\"Component\": {\"Entity\": \"MelvorBase:Astrology\", \"Component\": \"Action\"}}";
+        string json =
+            "{\"Stat\": {\"StatsType\": \"MelvorBase:AstrologyAction\", \"Name\": \"PercentKnowledge\"}, " +
+            "\"Value\": 1, \"LocalContext\": " + context + ", " +
+            "\"FromContext\": null, \"Condition\": null, \"Scaling\": null}";
+        var value = new ComponentModifierValue(game.Data, JsonDocument.Parse(json).RootElement);
+        return new ModifierValues(
+            new List<GlobalModifierValue>(),
+            new List<ComponentModifierValue> { value },
+            new List<CombatEffectModifierValue>());
+    }
+
+    static ModifierValues BuildXpValues(Game game)
+    {
+        const string context =
+            "{\"Component\": {\"Entity\": \"MelvorBase:Astrology\", \"Component\": \"Experience\"}}";
+        string json =
+            "{\"Stat\": {\"StatsType\": \"MelvorBase:Experience\", \"Name\": \"PercentXPGained\"}, " +
+            "\"Value\": 1, \"LocalContext\": " + context + ", " +
+            "\"FromContext\": null, \"Condition\": null, \"Scaling\": null}";
+        var value = new ComponentModifierValue(game.Data, JsonDocument.Parse(json).RootElement);
+        return new ModifierValues(
+            new List<GlobalModifierValue>(),
+            new List<ComponentModifierValue> { value },
+            new List<CombatEffectModifierValue>());
+    }
+
+    void UpdatePanelEta()
+    {
+        if (_panelEta == null || !GodotObject.IsInstanceValid(_panelEta)) return;
+        if (_panelView == null || !GodotObject.IsInstanceValid(_panelView)) return;
+
+        ActiveAstrologyConstellation? constellation;
+        try
+        {
+            constellation = Accessors.ConstellationOf(_panelView);
+        }
+        catch
+        {
+            return;
+        }
+
+        DoubleFormattedRichTextLabel? defaultCost = null;
+        try { defaultCost = Accessors.NextMinorNodeCostOf(_panelView); } catch { }
+
+        DoubleLabel? currentLabel = null;
+        try { currentLabel = Accessors.CurrentKnowledgeOf(_panelView); } catch { }
+
+        if (constellation == null)
+        {
+            _panelEta.Text = "";
+            _panelEta.TooltipText = "";
+            if (_panelPet != null) _panelPet.Visible = false;
+            if (defaultCost != null) defaultCost.Visible = false;
+            return;
+        }
+
+        if (_panelPet != null) _panelPet.Visible = _petIcon != null;
+
+        double sharedKnowledge = constellation.Knowledge;
+        try
+        {
+            if (_astrology != null)
+                sharedKnowledge = _astrology.Action.ActiveConstellations.Values.Sum(c => c.Knowledge);
+        }
+        catch { }
+
+        if (currentLabel != null)
+            currentLabel.Value = sharedKnowledge;
+
+        var thresholds = constellation.Constellation.MinorNodeUnlockKnowledge;
+        int? next = null;
+        foreach (int threshold in thresholds)
+        {
+            if (threshold > sharedKnowledge)
+            {
+                next = threshold;
+                break;
+            }
+        }
+
+        if (next == null)
+        {
+            _panelEta.Text = "All unlocks complete";
+            _panelEta.TooltipText = "";
+            if (defaultCost != null) defaultCost.Visible = false;
+            return;
+        }
+
+        // Shared unlock points can make the game hide this line; keep the normal
+        // "Next unlock at X Knowledge" row visible above the ETA row.
+        if (defaultCost != null)
+        {
+            defaultCost.Visible = true;
+            defaultCost.Value = next.Value;
+        }
+
+        double perStudy = constellation.Stats.Knowledge.Value;
+        if (perStudy <= 0)
+        {
+            _panelEta.Text = "No knowledge per study";
+            _panelEta.TooltipText = "";
+            return;
+        }
+
+        double interval = constellation.Stats.Interval.Value / 1000.0;
+        double remaining = next.Value - sharedKnowledge;
+        double studies = remaining / perStudy;
+
+        double progress = 0;
+        if (_astrology != null &&
+            ReferenceEquals(_astrology.Action.StudiedConstellation, constellation))
+        {
+            progress = _astrology.Action.ActionTimer.Progress;
+        }
+
+        double eta = Math.Max(0, studies * interval - Math.Clamp(progress, 0, 1) * interval);
+        _panelEta.Text = $"Next unlock in {Duration(eta)}";
+        _panelEta.TooltipText = $"{remaining:N0} knowledge to go";
+    }
+
+    void AddBadge(SelectConstellationView view)
+    {
+        if (!GodotObject.IsInstanceValid(view)) return;
+
+        if (!view.HasMeta("better_astrology_colour"))
+        {
+            view.SetMeta("better_astrology_colour", true);
+            _selectViews.Add(view);
+        }
+        ApplyConstellationColour(view);
+        RenameKnowledgeLabel(view);
+        try
+        {
+            DoubleLabel? label = Accessors.CurrentKnowledgeOf(view);
+            if (label != null) label.Value = SharedKnowledgeTotal();
+        }
+        catch { }
+
+        if (view.HasMeta("better_astrology_badge") || _exclamation == null) return;
+
+        try
+        {
+            var button = Accessors.SelectButtonOf(view);
+            if (button == null || !GodotObject.IsInstanceValid(button)) return;
+
+            var badge = new TextureRect
+            {
+                Texture = _exclamation,
+                CustomMinimumSize = new Vector2(24, 24),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                Visible = false,
+            };
+            badge.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+            badge.OffsetLeft = -30;
+            badge.OffsetTop = 4;
+            badge.OffsetRight = -6;
+            badge.OffsetBottom = 28;
+            button.AddChild(badge);
+
+            view.SetMeta("better_astrology_badge", badge);
+            _badges.Add((view, badge));
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not add the constellation upgrade marker: {e.GetType().Name}");
+        }
+    }
+
+    void UpdateBadges()
+    {
+        for (int i = _badges.Count - 1; i >= 0; i--)
+        {
+            var (view, badge) = _badges[i];
+            if (!GodotObject.IsInstanceValid(view) || !GodotObject.IsInstanceValid(badge))
+            {
+                _badges.RemoveAt(i);
+                continue;
+            }
+
+            try
+            {
+                badge.Visible = HasUpgrade(Accessors.ConstellationOf(view));
+            }
+            catch
+            {
+                badge.Visible = false;
+            }
+        }
+    }
+
+    static bool HasUpgrade(ActiveAstrologyConstellation? active)
+    {
+        if (active == null) return false;
+
+        bool hasPoints =
+            active.AvailableMinorNodeCount > active.MinorNodeUnlockCount ||
+            active.AvailableMajorNodeCount > active.MajorNodeUnlockCount;
+        if (!hasPoints) return false;
+
+        foreach (AstrologyNode node in active.Constellation.MinorNodes)
+        {
+            if (!active.IsMinorNodeUnlocked(node) && node.UnlockRequirements.AreMet)
+                return true;
+        }
+
+        foreach (AstrologyNode node in active.Constellation.MajorNodes)
+        {
+            if (!active.IsMajorNodeUnlocked(node) && node.UnlockRequirements.AreMet)
+                return true;
+        }
+
+        return false;
+    }
+
+    static string Duration(double seconds)
+    {
+        int total = Math.Max(0, (int)Math.Ceiling(seconds));
+        int hours = total / 3600;
+        int minutes = (total % 3600) / 60;
+        if (hours > 0) return $"{hours}h {minutes}m";
+        if (minutes > 0) return $"{minutes}m {total % 60}s";
+        return $"{total}s";
+    }
+}
+

@@ -105,7 +105,8 @@ public sealed class MasteryEtaMod : IMod
 
     void OnFrame()
     {
-        if (++_frame % 6 != 0) return;   // about ten times a second
+        if (GameAccess.IsComputingOffline) return;
+        if (++_frame % 15 != 0) return;   // about four times a second
         try { Update(); }
         catch (Exception e)
         {
