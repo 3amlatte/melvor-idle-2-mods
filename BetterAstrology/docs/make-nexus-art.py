@@ -7,6 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "dist" / "nexus"
 OUT.mkdir(parents=True, exist_ok=True)
 BG = ROOT / "MelvorTown" / "art" / "bg-tier1.png"
+PET = ROOT / "BetterAstrology" / "pet.png"
 
 FONT_BOLD = r"C:\Windows\Fonts\segoeuib.ttf"
 FONT_SEMI = r"C:\Windows\Fonts\segoeui.ttf"
@@ -228,6 +229,34 @@ def draw_constellation(im, box, scale=1.0):
         d.line([px, py - arm, px, py + arm], fill=(242, 236, 224, 170), width=max(1, int(scale)))
 
 
+def draw_pet(im, box, scale=1.0):
+    x0, y0, size = box
+    cx = x0 + size / 2
+    cy = y0 + size / 2
+    radius = size / 2
+
+    glow = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse([cx - radius, cy - radius, cx + radius, cy + radius],
+               fill=(232, 194, 106, 26))
+    glow = glow.filter(ImageFilter.GaussianBlur(max(2, int(size * 0.06))))
+    im.alpha_composite(glow)
+
+    d = ImageDraw.Draw(im)
+    d.ellipse([cx - radius, cy - radius, cx + radius, cy + radius],
+              fill=(18, 16, 12, 255), outline=BORDER, width=max(1, int(2 * scale)))
+    inner = radius * 0.90
+    d.ellipse([cx - inner, cy - inner, cx + inner, cy + inner],
+              outline=(74, 58, 36), width=max(1, int(scale)))
+
+    pet = Image.open(PET).convert("RGBA")
+    target = int(size * 0.86)
+    pet.thumbnail((target, target), Image.LANCZOS)
+    px = int(cx - pet.width / 2)
+    py = int(cy - pet.height / 2)
+    im.alpha_composite(pet, (px, py))
+
+
 def draw_alert_badge(im, cx, cy, radius, scale=1.0):
     layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
@@ -258,7 +287,7 @@ def draw_card(im, y, scale=1.0):
     graphic_size = int(250 * scale)
     gx = x0 + int(45 * scale)
     gy = y0 + (card_h - graphic_size) // 2
-    draw_constellation(im, (gx, gy, graphic_size), scale)
+    draw_pet(im, (gx, gy, graphic_size), scale)
     draw_alert_badge(im, gx + graphic_size - int(10 * scale), gy + int(12 * scale), int(19 * scale), scale)
 
     tx = x0 + int(340 * scale)
@@ -389,7 +418,7 @@ def build_header(path):
     graphic_size = 72
     gx = x0 + 20
     gy = y0 + (card_h - graphic_size) // 2
-    draw_constellation(im, (gx, gy, graphic_size), 0.42)
+    draw_pet(im, (gx, gy, graphic_size), 0.42)
     draw_alert_badge(im, gx + graphic_size - 2, gy + 4, 9, 0.45)
 
     d = ImageDraw.Draw(im)
