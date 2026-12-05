@@ -162,18 +162,30 @@ def build_card(w, h, labels=False, path=None):
     d.text((w / 2, int(150 * s)), "Dungeon boss pets and custom art for the missing skill pets.",
            font=font(FONT_SEMI, int(24 * s)), fill=MUTED, anchor="ma")
 
-    dsize = int(140 * s)
-    cy = int(330 * s)
-    margin = max(int(70 * s), int(dsize / 2 + 26 * s))
-    spacing = (w - margin * 2) / (len(FEATURED) - 1)
-    for i, (name, skill, pet_path) in enumerate(FEATURED):
-        cx = margin + spacing * i
-        medallion(im, load_pet(pet_path), cx, cy, dsize)
+    if labels:
+        dsize = int(140 * s)
+        layouts = [(FEATURED, int(330 * s))]
+    else:
+        dsize = int(190 * s)
+        layouts = [(FEATURED[:4], int(295 * s)), (FEATURED[4:], int(500 * s))]
+
+    for row, cy in layouts:
         if labels:
-            d.text((cx, cy + dsize * 0.66), name, font=font(FONT_BOLD, int(20 * s)),
-                   fill=CREAM, anchor="ma")
-            d.text((cx, cy + dsize * 0.66 + int(25 * s)), skill, font=font(FONT_SEMI, int(16 * s)),
-                   fill=MUTED, anchor="ma")
+            margin = max(int(70 * s), int(dsize / 2 + 26 * s))
+            spacing = (w - margin * 2) / (len(row) - 1)
+            centres = [margin + spacing * i for i in range(len(row))]
+        else:
+            spacing = 300 * s
+            start = (w - spacing * (len(row) - 1)) / 2
+            centres = [start + spacing * i for i in range(len(row))]
+
+        for (name, skill, pet_path), cx in zip(row, centres):
+            medallion(im, load_pet(pet_path), cx, cy, dsize)
+            if labels:
+                d.text((cx, cy + dsize * 0.66), name, font=font(FONT_BOLD, int(20 * s)),
+                       fill=CREAM, anchor="ma")
+                d.text((cx, cy + dsize * 0.66 + int(25 * s)), skill, font=font(FONT_SEMI, int(16 * s)),
+                       fill=MUTED, anchor="ma")
 
     if labels:
         d.text((w / 2, int(560 * s)), "Includes matching silhouettes for unowned pets.",
