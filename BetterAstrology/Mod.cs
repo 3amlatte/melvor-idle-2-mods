@@ -293,40 +293,35 @@ public sealed class BetterAstrologyMod : IMod
         try
         {
             CheckBox? checkbox = FindMinimapCheckBox(view) ?? FindMinimapCheckBox(_ctx.Tree.Root);
-            if (checkbox?.GetParent() is not Container parent)
+            if (checkbox?.GetParent() is not Control headerRow)
             {
                 _ctx.Log("Astrology header controls: Show Star Minimaps row was not found.");
                 return;
             }
 
-            var row = new HBoxContainer
+            Rect2 rowRect = headerRow.GetGlobalRect();
+            var root = new Control
             {
                 Name = "BetterAstrologyHeaderControls",
-                MouseFilter = Control.MouseFilterEnum.Stop,
-                Alignment = BoxContainer.AlignmentMode.End,
-                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                TopLevel = true,
+                Position = new Vector2(
+                    rowRect.Position.X + rowRect.Size.X - 64 - 5,
+                    rowRect.Position.Y + (rowRect.Size.Y - 16) / 2),
+                Size = new Vector2(64, 16)
             };
-            row.AddThemeConstantOverride("separation", 4);
-            _headerRoot = row;
+            view.AddChild(root);
+            _headerRoot = root;
 
-            if (parent is HBoxContainer headerRow)
+            var row = new HBoxContainer
             {
-                headerRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-                headerRow.AddChild(row);
-            }
-            else
-            {
-                int index = checkbox.GetIndex();
-                parent.RemoveChild(checkbox);
-                var newRow = new HBoxContainer { Name = "BetterAstrologyHeaderRow" };
-                newRow.AddThemeConstantOverride("separation", 8);
-                newRow.AddChild(checkbox);
-                newRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-                newRow.AddChild(row);
-                parent.AddChild(newRow);
-                parent.MoveChild(newRow, index);
-            }
-            _ctx.Log($"Astrology header controls attached to {parent.Name} ({parent.GetType().Name}).");
+                MouseFilter = Control.MouseFilterEnum.Stop,
+                Alignment = BoxContainer.AlignmentMode.End
+            };
+            row.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+            row.AddThemeConstantOverride("separation", 4);
+            root.AddChild(row);
+            _ctx.Log($"Astrology header controls attached to {headerRow.Name} ({headerRow.GetType().Name}).");
 
             _headerColour = new Button
             {
