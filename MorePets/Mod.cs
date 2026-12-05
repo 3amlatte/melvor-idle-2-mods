@@ -42,6 +42,8 @@ public sealed class MorePetsMod : IMod
     Label? _detailDescription;
     MorePetDef? _selectedPet;
     Texture2D? _missingIcon;
+    Texture2D? _missingPetArt;
+    readonly Dictionary<string, Texture2D?> _customPetArt = new();
     StyleBox? _cardStyle;
     Font? _cardFont;
     int _cardFontSize = 18;
@@ -433,6 +435,83 @@ public sealed class MorePetsMod : IMod
 
     // ------------------------------------------------------------------- UI
 
+    static readonly Dictionary<string, string> CustomPetArtFiles = new()
+    {
+        ["Jinx"] = "magicpet.png",
+        ["Pip"] = "prayerpet.png",
+        ["Aaron"] = "defencepet.png",
+        ["Sparrow"] = "rangedpet.png",
+        ["Arya"] = "slayerpet.png",
+        ["Toby"] = "hitpointspet.png",
+    };
+
+    Texture2D? MissingPetArt =>
+        _missingPetArt ??= ResourceLoader.Load<Texture2D>("res://Assets/Icons/missing_artwork.png");
+
+    void ApplyCustomPetIcons()
+    {
+        if (_petsCompletion == null) return;
+
+        Texture2D? missing = MissingPetArt;
+        bool changed = false;
+
+        foreach (IPetsEntity entity in _petsCompletion.PetEntities)
+        {
+            foreach (ActivePet active in entity.Pets.ActivePets.Values)
+            {
+                Pet pet = active.Pet;
+                if (!CustomPetArtFiles.TryGetValue(pet.LocalId, out string? file)) continue;
+
+                Texture2D? custom = LoadCustomPetTexture(file);
+                if (custom == null) continue;
+
+                bool isMissing = pet.Icon == null ||
+                    ReferenceEquals(pet.Icon, missing) ||
+                    (pet.Icon.ResourcePath?.Contains("missing_artwork",
+                        StringComparison.OrdinalIgnoreCase) ?? false);
+                if (!isMissing || ReferenceEquals(pet.Icon, custom)) continue;
+
+                try
+                {
+                    Accessors.SetPetIcon(pet, custom);
+                    changed = true;
+                    _ctx.Log($"Custom pet art applied to {pet.DisplayName.Text} ({pet.LocalId}).");
+                }
+                catch (Exception e)
+                {
+                    _ctx.Log($"Could not apply custom pet art to {pet.LocalId}: " +
+                             $"{e.GetType().Name}: {e.Message}");
+                }
+            }
+        }
+
+        if (changed) _uiDirty = true;
+    }
+
+    Texture2D? LoadCustomPetTexture(string file)
+    {
+        if (_customPetArt.TryGetValue(file, out Texture2D? cached)) return cached;
+
+        Texture2D? icon = null;
+        try
+        {
+            string path = Path.Combine(_dir, file);
+            if (File.Exists(path))
+            {
+                Image? image = Image.LoadFromFile(path);
+                if (image != null && !image.IsEmpty())
+                    icon = ImageTexture.CreateFromImage(image);
+            }
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not load {file}: {e.GetType().Name}: {e.Message}");
+        }
+
+        _customPetArt[file] = icon;
+        return icon;
+    }
+
     void EnsurePanel()
     {
         if (_game == null) return;
@@ -453,6 +532,7 @@ public sealed class MorePetsMod : IMod
 
         _petsCompletion = Accessors.PetsCompletionOf(_view);
         if (_petsCompletion == null) return;
+        ApplyCustomPetIcons();
 
         if (_panel == null || !GodotObject.IsInstanceValid(_panel) || _panel.GetParent() == null)
         {

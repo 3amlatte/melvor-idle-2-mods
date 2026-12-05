@@ -1,5 +1,10 @@
-MORE PETS 0.1.1
+MORE PETS 0.1.3
 for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.3
+  - Custom art for the missing base-game Magic, Prayer, Defence, Ranged and
+    Slayer pets. Hitpoints art is used automatically when hitpointspet.png is
+    added.
 
 Adds collectible pets based on dungeon bosses.
 
@@ -43,6 +48,17 @@ PERMANENT BUFFS
     Lil Morgis, the Grave Corruptor          +20% global gold
     Lil Ghelbak, the Hob Chief               -20% global action interval
     Lil Kraken, the Drowned Overlord         +20% global skill XP
+
+CUSTOM SKILL PET ART
+  The base-game skill pets whose official art is missing from the current build
+  use these custom images in the Pets tab:
+    Magic (Jinx)       magicpet.png
+    Prayer (Pip)       prayerpet.png
+    Defence (Aaron)    defencepet.png
+    Ranged (Sparrow)   rangedpet.png
+    Slayer (Arya)      slayerpet.png
+    Hitpoints (Toby)   hitpointspet.png
+  Each image has a matching *-silhouette.png used for unowned-pet previews.
 
 SETTINGS
   Open Mod Viewer (F2), click More Pets, and toggle any buff.

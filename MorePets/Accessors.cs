@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using GamesByMalcs.Melvor2;
+using GamesByMalcs.Melvor2.Components.Pets;
 using GamesByMalcs.Melvor2.Components.PetsCompletion;
 using GamesByMalcs.Melvor2.Entities.CompletionLog;
 using GamesByMalcs.Melvor2.Localization;
@@ -10,6 +11,10 @@ namespace MorePets;
 
 internal static class Accessors
 {
+    // Pet.Icon has a private setter; patch the shared pet definition in place.
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "set_Icon")]
+    public static extern void SetPetIcon(Pet pet, Texture2D icon);
+
     // Game.Modifiers is private; this is the only way to add and remove pet bonuses.
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_Modifiers")]
     public static extern ModifierSystem ModifiersOf(Game game);
