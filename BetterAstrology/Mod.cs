@@ -333,52 +333,54 @@ public sealed class BetterAstrologyMod : IMod
             Vector2 viewport = _ctx.Tree.Root.Size;
 
             CheckBox? starCheck = FindCheckBox(view, "Show Star Minimaps");
-            Node? topScroll = null;
-            for (Node? n = starCheck; n != null; n = n.GetParent())
+            Node? parent = starCheck?.GetParent();
+            if (starCheck == null || !GodotObject.IsInstanceValid(starCheck) ||
+                parent is not Container container)
             {
-                if (n is ScrollContainer) topScroll = n;
+                _ctx.Log("Could not find the Show Star Minimaps row; header controls are off.");
+                return;
             }
 
-            Node? fixedParent = topScroll?.GetParent() ?? view;
-            while (fixedParent is Container && fixedParent.GetParent() != null)
-                fixedParent = fixedParent.GetParent();
+            int index = starCheck.GetIndex();
+            container.RemoveChild(starCheck);
 
-            Rect2 frame = fixedParent is Control frameControl
-                ? frameControl.GetGlobalRect()
-                : new Rect2(Vector2.Zero, viewport);
-            Vector2 checkPos = starCheck != null && GodotObject.IsInstanceValid(starCheck)
-                ? starCheck.GetGlobalRect().Position
-                : new Vector2(0, 145);
+            var pageRow = new HBoxContainer
+            {
+                Name = "BetterAstrologyMinimapRow",
+                Alignment = BoxContainer.AlignmentMode.Center
+            };
+            pageRow.AddThemeConstantOverride("separation", 10);
+            pageRow.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            container.AddChild(pageRow);
+            container.MoveChild(pageRow, index);
 
-            float x = frame.End.X - 145 - 58;
-            float y = checkPos.Y + 18f;
+            // Keep the checkbox in the same centred spot; add the controls to its right.
+            pageRow.AddChild(new Control { CustomMinimumSize = new Vector2(58, 0) });
+            pageRow.AddChild(starCheck);
 
-            var overlay = new Control
+            var controls = new Control
             {
                 Name = "BetterAstrologyHeaderControls",
                 MouseFilter = Control.MouseFilterEnum.Stop,
-                TopLevel = true,
-                Position = new Vector2(x, y),
+                CustomMinimumSize = new Vector2(58, 22),
                 Size = new Vector2(58, 22)
             };
-            fixedParent!.AddChild(overlay);
-            overlay.GlobalPosition = new Vector2(x, y);
+            pageRow.AddChild(controls);
 
             var row = new HBoxContainer
             {
                 MouseFilter = Control.MouseFilterEnum.Stop,
                 Alignment = BoxContainer.AlignmentMode.End
             };
-            row.AddThemeConstantOverride("separation", 4);
             row.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-            overlay.AddChild(row);
-            _headerRoot = overlay;
-            _headerCheck = starCheck;
-            _headerFrame = fixedParent as Control;
-            _headerAligned = false;
-            _ctx.Log($"Astrology header controls viewport {viewport.X:0}x{viewport.Y:0} " +
-                     $"fixedParent={fixedParent.Name}/{fixedParent.GetType().Name} " +
-                     $"pos={x:0},{y:0}.");
+            row.AddThemeConstantOverride("separation", 4);
+            controls.AddChild(row);
+            _headerRoot = controls;
+            _headerCheck = null;
+            _headerFrame = null;
+            _headerAligned = true;
+            _ctx.Log($"Astrology header controls tied to the Show Star Minimaps row " +
+                     $"({container.Name}/{container.GetType().Name}).");
 
             _headerColour = new Button
             {
