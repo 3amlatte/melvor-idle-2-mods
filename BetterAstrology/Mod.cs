@@ -333,10 +333,13 @@ public sealed class BetterAstrologyMod : IMod
             Vector2 viewport = _ctx.Tree.Root.Size;
 
             CheckBox? starCheck = FindCheckBox(view, "Show Star Minimaps");
-            Node? fixedParent = starCheck;
-            while (fixedParent != null && fixedParent is not ScrollContainer)
-                fixedParent = fixedParent.GetParent();
-            fixedParent = fixedParent?.GetParent() ?? view;
+            Node? topScroll = null;
+            for (Node? n = starCheck; n != null; n = n.GetParent())
+            {
+                if (n is ScrollContainer) topScroll = n;
+            }
+
+            Node? fixedParent = topScroll?.GetParent() ?? view;
             while (fixedParent is Container && fixedParent.GetParent() != null)
                 fixedParent = fixedParent.GetParent();
 
@@ -348,7 +351,7 @@ public sealed class BetterAstrologyMod : IMod
                 : new Vector2(0, 145);
 
             float x = frame.End.X - 145 - 58;
-            float y = checkPos.Y - 3;
+            float y = checkPos.Y + 18f;
 
             var overlay = new Control
             {
@@ -629,7 +632,7 @@ public sealed class BetterAstrologyMod : IMod
             if (checkY > frameTop + 30f)
             {
                 _headerRoot.GlobalPosition =
-                    new Vector2(_headerRoot.GlobalPosition.X, checkY - 3f);
+                    new Vector2(_headerRoot.GlobalPosition.X, checkY + 18f);
                 _headerAligned = true;
             }
         }
