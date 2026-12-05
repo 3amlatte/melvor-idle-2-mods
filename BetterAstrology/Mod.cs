@@ -88,8 +88,8 @@ public sealed class BetterAstrologyMod : IMod
         ctx.Frame += OnFrame;
         ctx.Frame += SubscribeSaveLoaded;
         ctx.Log(_modViewerInstalled
-            ? "Loaded. Settings are available in Mod Viewer."
-            : "Loaded. Use the cog in the Astrology menu for settings.");
+            ? "Loaded. Settings are in Mod Viewer, or use the gear next to Show Star Minimaps."
+            : "Loaded. Use the gear next to Show Star Minimaps or the bottom-right cog for settings.");
     }
 
     void OnNodeAdded(Node node)
