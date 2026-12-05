@@ -292,31 +292,41 @@ public sealed class BetterAstrologyMod : IMod
 
         try
         {
-            Rect2 viewRect = view.GetGlobalRect();
             CheckBox? checkbox = FindMinimapCheckBox(view) ?? FindMinimapCheckBox(_ctx.Tree.Root);
-            float top = checkbox != null
-                ? checkbox.GetGlobalRect().Position.Y
-                : viewRect.Position.Y + 72;
-
-            var root = new Control
+            if (checkbox?.GetParent() is not Container parent)
             {
-                Name = "BetterAstrologyHeaderControls",
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-                TopLevel = true,
-                Position = new Vector2(viewRect.Position.X + viewRect.Size.X - 79, top - 2),
-                Size = new Vector2(64, 16)
-            };
-            view.AddChild(root);
-            _headerRoot = root;
+                _ctx.Log("Astrology header controls: Show Star Minimaps row was not found.");
+                return;
+            }
 
             var row = new HBoxContainer
             {
+                Name = "BetterAstrologyHeaderControls",
                 MouseFilter = Control.MouseFilterEnum.Stop,
-                Alignment = BoxContainer.AlignmentMode.End
+                Alignment = BoxContainer.AlignmentMode.End,
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
             };
-            row.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             row.AddThemeConstantOverride("separation", 4);
-            root.AddChild(row);
+            _headerRoot = row;
+
+            if (parent is HBoxContainer headerRow)
+            {
+                headerRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+                headerRow.AddChild(row);
+            }
+            else
+            {
+                int index = checkbox.GetIndex();
+                parent.RemoveChild(checkbox);
+                var newRow = new HBoxContainer { Name = "BetterAstrologyHeaderRow" };
+                newRow.AddThemeConstantOverride("separation", 8);
+                newRow.AddChild(checkbox);
+                newRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+                newRow.AddChild(row);
+                parent.AddChild(newRow);
+                parent.MoveChild(newRow, index);
+            }
+            _ctx.Log($"Astrology header controls attached to {parent.Name} ({parent.GetType().Name}).");
 
             _headerColour = new Button
             {
