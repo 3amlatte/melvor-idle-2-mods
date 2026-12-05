@@ -60,7 +60,7 @@ public sealed class BetterAstrologyMod : IMod
 
     SettingsWindow? _window;
     Button? _headerColour;
-    PopupMenu? _headerColourMenu;
+    PopupPanel? _headerColourMenu;
     Button? _headerSettings;
     Control? _headerRoot;
     Texture2D? _exclamation;
@@ -333,41 +333,51 @@ public sealed class BetterAstrologyMod : IMod
             {
                 if (_headerColourMenu == null) return;
                 Vector2 pos = _headerColour.GetGlobalRect().Position +
-                              new Vector2(0, _headerColour.Size.Y);
+                              new Vector2(0, _headerColour.Size.Y + 1);
                 _headerColourMenu.Popup(new Rect2I((Vector2I)pos, new Vector2I(1, 1)));
             };
             _headerColour.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
             row.AddChild(_headerColour);
 
-            _headerColourMenu = new PopupMenu();
+            _headerColourMenu = new PopupPanel();
             var popupStyle = new StyleBoxFlat
             {
-                BgColor = new Color(0.05f, 0.06f, 0.08f, 0.95f),
-                BorderColor = new Color(1, 1, 1, 0.12f)
+                BgColor = new Color(0.07f, 0.08f, 0.10f, 0.98f),
+                BorderColor = new Color(1, 1, 1, 0.16f)
             };
-            popupStyle.SetBorderWidthAll(0);
-            popupStyle.SetContentMarginAll(0);
+            popupStyle.SetBorderWidthAll(1);
+            popupStyle.SetCornerRadiusAll(6);
+            popupStyle.SetContentMarginAll(5);
             _headerColourMenu.AddThemeStyleboxOverride("panel", popupStyle);
-            _headerColourMenu.AddThemeStyleboxOverride("separator", new StyleBoxEmpty());
-            _headerColourMenu.AddThemeConstantOverride("item_start_padding", 0);
-            _headerColourMenu.AddThemeConstantOverride("item_end_padding", 0);
-            _headerColourMenu.AddThemeConstantOverride("v_separation", 0);
-            _headerColourMenu.AddThemeConstantOverride("h_separation", 0);
-            _headerColourMenu.MinSize = new Vector2I(38, 0);
-            _headerColourMenu.MaxSize = new Vector2I(38, 10000);
-            for (int i = 0; i < SettingsWindow.Colours.Length; i++)
+
+            var swatchColumn = new VBoxContainer();
+            swatchColumn.AddThemeConstantOverride("separation", 0);
+            _headerColourMenu.AddChild(swatchColumn);
+
+            foreach (string colour in SettingsWindow.Colours)
             {
-                _headerColourMenu.AddIconItem(
-                    ColourSwatch(ConstellationTint(SettingsWindow.Colours[i])), "", i);
-                _headerColourMenu.SetItemIconMaxWidth(i, 38);
+                string selectedColour = colour;
+                Color tint = ConstellationTint(colour);
+                var swatch = new Button
+                {
+                    CustomMinimumSize = new Vector2(38, 18),
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                    FocusMode = Control.FocusModeEnum.None,
+                    MouseDefaultCursorShape = Control.CursorShape.PointingHand
+                };
+                swatch.AddThemeStyleboxOverride("normal", SwatchBox(tint, 0));
+                swatch.AddThemeStyleboxOverride("hover", SwatchBox(tint.Lightened(0.12f), 0));
+                swatch.AddThemeStyleboxOverride("pressed", SwatchBox(tint.Lightened(0.18f), 0));
+                swatch.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+                swatch.Pressed += () =>
+                {
+                    Settings settings = _settings;
+                    settings.ConstellationColour = selectedColour;
+                    SaveSettings(settings);
+                    _headerColourMenu?.Hide();
+                };
+                swatchColumn.AddChild(swatch);
             }
-            _headerColourMenu.IdPressed += id =>
-            {
-                if (id < 0 || id >= SettingsWindow.Colours.Length) return;
-                Settings settings = _settings;
-                settings.ConstellationColour = SettingsWindow.Colours[(int)id];
-                SaveSettings(settings);
-            };
             view.AddChild(_headerColourMenu);
 
             _headerSettings = new Button
@@ -425,19 +435,12 @@ public sealed class BetterAstrologyMod : IMod
         _headerColour.AddThemeStyleboxOverride("pressed", SwatchBox(tint.Lightened(0.18f)));
     }
 
-    static Texture2D ColourSwatch(Color color)
-    {
-        Image image = Image.CreateEmpty(38, 14, false, Image.Format.Rgba8);
-        image.Fill(color);
-        return ImageTexture.CreateFromImage(image);
-    }
-
-    static StyleBoxFlat SwatchBox(Color color)
+    static StyleBoxFlat SwatchBox(Color color, int radius = 4)
     {
         var box = new StyleBoxFlat { BgColor = color };
         box.SetBorderWidthAll(0);
         box.SetContentMarginAll(0);
-        box.SetCornerRadiusAll(4);
+        box.SetCornerRadiusAll(radius);
         return box;
     }
 
