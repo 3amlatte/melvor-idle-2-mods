@@ -1,5 +1,12 @@
-﻿BETTER ASTROLOGY 0.1.1
+﻿BETTER ASTROLOGY 0.1.2
 for Melvor Idle 2 (tested on 0.11.8-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.2
+  - Shooty uses the custom owl portrait in the Pets tab, with or without More Pets.
+  - Shooty grants +20% Astrology knowledge and 20% faster studying once obtained.
+  - The settings popup uses the constellation theme and opens under its gear.
+  - The colour picker and gear are part of the Show Star Minimaps row.
+  - Upgrade markers now require the constellation and node requirements.
 
 Quality-of-life additions for Astrology:
 
@@ -39,7 +46,8 @@ SETTINGS
 
   Multipliers are clamped to 1x-10x. Set them back to 1 to remove the bonus.
   Mod Viewer shows the multipliers as dropdowns with both the multiplier and the
-  percent, e.g. 3.5x (350%), plus checkboxes for gold drops and the custom pet icon.
+  percent, e.g. 3.5x (350%), plus checkboxes for gold drops, the custom pet icon
+  and the Shooty bonus.
 
 INSTALL
   Extract this zip into the Melvor Idle 2 game folder, so the file ends up as
