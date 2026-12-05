@@ -287,6 +287,23 @@ internal sealed class SettingsWindow
         _content.Visible = !_content.Visible;
     }
 
+    public void ToggleUnder(Rect2 anchor, Vector2 viewport)
+    {
+        if (_content.Visible)
+        {
+            _content.Visible = false;
+            return;
+        }
+
+        int top = Math.Max(0, Math.Min((int)Math.Ceiling(anchor.End.Y) + 6,
+            (int)viewport.Y - 380));
+        int right = Math.Max(12, (int)Math.Ceiling(viewport.X - anchor.End.X));
+        _content.AddThemeConstantOverride("margin_top", top);
+        _content.AddThemeConstantOverride("margin_right", right);
+        Sync();
+        _content.Visible = true;
+    }
+
     public void Hide() => _content.Visible = false;
 
     static void SelectValue(OptionButton picker, List<double> values, double value)

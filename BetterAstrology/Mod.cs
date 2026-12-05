@@ -487,7 +487,12 @@ public sealed class BetterAstrologyMod : IMod
             {
                 _headerSettings.Text = "⚙";
             }
-            _headerSettings.Pressed += () => _window?.Toggle();
+            _headerSettings.Pressed += () =>
+            {
+                if (_window == null || _headerSettings == null) return;
+                _window.ToggleUnder(_headerSettings.GetGlobalRect(),
+                    _headerSettings.GetViewportRect().Size);
+            };
             row.AddChild(_headerSettings);
 
             SyncHeaderColour();
