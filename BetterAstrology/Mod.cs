@@ -305,12 +305,12 @@ public sealed class BetterAstrologyMod : IMod
                 Name = "BetterAstrologyHeaderControls",
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 TopLevel = true,
-                Position = new Vector2(
-                    rowRect.Position.X + rowRect.Size.X - 64 - 5,
-                    rowRect.Position.Y + (rowRect.Size.Y - 16) / 2),
                 Size = new Vector2(64, 16)
             };
             view.AddChild(root);
+            root.GlobalPosition = new Vector2(
+                rowRect.Position.X + rowRect.Size.X - 64 - 5,
+                rowRect.Position.Y + (rowRect.Size.Y - 16) / 2);
             _headerRoot = root;
 
             var row = new HBoxContainer
