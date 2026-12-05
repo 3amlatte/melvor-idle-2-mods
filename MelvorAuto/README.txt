@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.1
+﻿MELVOR AUTO 0.3.2
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.2
+  - The Auto Sorter button now uses the bank's own button style, matching
+    "This Tab Only" and "All Tabs".
 
 WHAT'S NEW IN 0.3.1
   - Auto Mill keeps your selected recipe. If its ingredients run out, it waits

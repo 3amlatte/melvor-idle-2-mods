@@ -159,11 +159,19 @@ public sealed class MelvorAutoMod : IMod
         if (sortAll == null) sortAll = FindButtonByText(view, "All Tabs");
         if (sortAll == null) return;   // retried from OnFrame once the bank scene is ready
 
-        var button = new Button
-        {
-            Text = "Auto Sorter",
-            TooltipText = "Open the Melvor Auto bank sorter"
-        };
+        // Clone the game's own sort button so the theme, size and hover style
+        // match "All Tabs" and "This Tab Only" exactly. Flags 0 avoids copying
+        // the original button's signal connections.
+        Button button = sortAll.Duplicate(0) as Button ?? new Button();
+        button.Name = "MelvorAutoSorterButton";
+        button.Text = "Auto Sorter";
+        button.TooltipText = "Open the Melvor Auto bank sorter";
+        button.Icon = null;
+        button.ExpandIcon = false;
+        button.ToggleMode = false;
+        button.ButtonPressed = false;
+        button.Shortcut = null;
+        button.Disabled = false;
         button.Pressed += ToggleAutoSorter;
 
         Node? parent = sortAll.GetParent();
