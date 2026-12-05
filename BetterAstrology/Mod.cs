@@ -57,6 +57,8 @@ public sealed class BetterAstrologyMod : IMod
     Button? _headerColour;
     PopupMenu? _headerColourMenu;
     Button? _headerSettings;
+    Control? _headerRoot;
+    Control? _headerHost;
     Texture2D? _exclamation;
     Texture2D? _petIcon;
     TextureRect? _panelPet;
@@ -276,28 +278,44 @@ public sealed class BetterAstrologyMod : IMod
     void AttachHeaderControls(AstrologyActiveView view)
     {
         if (!GodotObject.IsInstanceValid(view)) return;
-        if (_headerColour != null && GodotObject.IsInstanceValid(_headerColour)) return;
+        if (_headerRoot != null && GodotObject.IsInstanceValid(_headerRoot) &&
+            _headerColour != null && GodotObject.IsInstanceValid(_headerColour))
+        {
+            return;
+        }
 
+        if (_headerRoot != null && GodotObject.IsInstanceValid(_headerRoot))
+            _headerRoot.QueueFree();
+        _headerRoot = null;
+        _headerHost = null;
         _headerColour = null;
         _headerColourMenu = null;
         _headerSettings = null;
-        if (view.HasMeta("better_astrology_header_controls"))
-            view.RemoveMeta("better_astrology_header_controls");
 
         try
         {
+            Control? host = FindStableHost(view);
+            if (host == null) return;
+
+            Rect2 viewRect = view.GetGlobalRect();
+            Rect2 hostRect = host.GetGlobalRect();
+            float rightInset = hostRect.Position.X + hostRect.Size.X -
+                               (viewRect.Position.X + viewRect.Size.X) + 15;
+            float topInset = viewRect.Position.Y - hostRect.Position.Y + 72;
+
             var root = new Control
             {
                 Name = "BetterAstrologyHeaderControls",
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
-            root.AnchorLeft = 0.885f;
-            root.AnchorRight = 0.885f;
-            root.OffsetLeft = -65;
-            root.OffsetRight = 0;
-            root.OffsetTop = 72;
-            root.OffsetBottom = 88;
-            view.AddChild(root);
+            root.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+            root.OffsetLeft = -rightInset - 64;
+            root.OffsetRight = -rightInset;
+            root.OffsetTop = topInset;
+            root.OffsetBottom = topInset + 16;
+            host.AddChild(root);
+            _headerRoot = root;
+            _headerHost = host;
 
             var row = new HBoxContainer
             {
@@ -377,6 +395,23 @@ public sealed class BetterAstrologyMod : IMod
         }
     }
 
+    static Control? FindStableHost(Node view)
+    {
+        Node? node = view.GetParent();
+        while (node != null)
+        {
+            if (node is ScrollContainer scroll)
+            {
+                Node? parent = scroll.GetParent();
+                while (parent != null && parent is not Control)
+                    parent = parent.GetParent();
+                return parent as Control;
+            }
+            node = node.GetParent();
+        }
+        return view as Control;
+    }
+
     void SyncHeaderColour()
     {
         if (_headerColour == null || !GodotObject.IsInstanceValid(_headerColour)) return;
@@ -417,6 +452,19 @@ public sealed class BetterAstrologyMod : IMod
         bool astrologyVisible = _game is { IsSaveLoaded: true }
                                 && _astrologyView != null
                                 && _astrologyView.IsVisibleInTree();
+
+        if (_headerRoot != null)
+        {
+            if (!GodotObject.IsInstanceValid(_headerRoot))
+            {
+                _headerRoot = null;
+                _headerHost = null;
+            }
+            else
+            {
+                _headerRoot.Visible = astrologyVisible;
+            }
+        }
 
         if (!astrologyVisible) return;
 
