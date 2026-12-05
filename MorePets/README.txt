@@ -1,5 +1,10 @@
-MORE PETS 0.1.4
+MORE PETS 0.1.5
 for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.5
+  - New flat art for Prayer (temple goat), Defence (walrus guard),
+    Ranged (squirrel archer), Slayer (grim reaper) and Hitpoints (piglet nurse).
+  - Refreshed silhouettes for all seven custom skill pets.
 
 WHAT'S NEW IN 0.1.4
   - Astrology (Shooty) art added. When Better Astrology is enabled, it owns
