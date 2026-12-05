@@ -1,16 +1,13 @@
-using Godot;
+﻿using Godot;
 using MelvorModLoader;
+using ThreeAm.Ui;
 
 namespace BetterAstrology;
 
 /// <summary>Small settings window used when Mod Viewer is not installed.</summary>
 internal sealed class SettingsWindow
 {
-    static readonly Color Accent = new(0.929f, 0.749f, 0.349f);
-    static readonly Color Panel = new(0.071f, 0.078f, 0.110f);
-    static readonly Color Muted = new(0.690f, 0.690f, 0.690f);
-
-    static readonly string[] Colours = { "Gold", "Blue", "Purple", "Green", "Red", "White", "Original" };
+    internal static readonly string[] Colours = { "Gold", "Blue", "Purple", "Green", "Red", "White", "Original" };
 
     readonly CanvasLayer _layer;
     readonly LineEdit _knowledge;
@@ -23,8 +20,10 @@ internal sealed class SettingsWindow
     readonly Action<Settings> _save;
     readonly Action<string> _log;
 
-    public SettingsWindow(ModContext ctx, Func<Settings> settings, Action<Settings> save, Action<string> log)
+    public SettingsWindow(ModContext ctx, string modsFolder,
+        Func<Settings> settings, Action<Settings> save, Action<string> log)
     {
+        UiPalette palette = UiTheme.Load(modsFolder);
         _settings = settings;
         _save = save;
         _log = log;
@@ -54,11 +53,8 @@ internal sealed class SettingsWindow
         bottom.AddChild(right);
 
         var panel = new PanelContainer { CustomMinimumSize = new Vector2(380, 0) };
-        var style = new StyleBoxFlat { BgColor = Panel, BorderColor = Accent };
-        style.SetBorderWidthAll(1);
-        style.SetCornerRadiusAll(6);
-        style.SetContentMarginAll(14);
-        panel.AddThemeStyleboxOverride("panel", style);
+        panel.Theme = UiTheme.BuildControls(palette);
+        panel.AddThemeStyleboxOverride("panel", UiTheme.PanelBox(palette));
         right.AddChild(panel);
 
         var column = new VBoxContainer();
@@ -67,7 +63,7 @@ internal sealed class SettingsWindow
 
         var title = new Label { Text = "Better Astrology" };
         title.AddThemeFontSizeOverride("font_size", 18);
-        title.AddThemeColorOverride("font_color", Accent);
+        title.AddThemeColorOverride("font_color", palette.Accent);
         column.AddChild(title);
 
         column.AddChild(new Label { Text = "Knowledge multiplier" });
@@ -101,12 +97,12 @@ internal sealed class SettingsWindow
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         hint.AddThemeFontSizeOverride("font_size", 10);
-        hint.AddThemeColorOverride("font_color", Muted);
+        hint.AddThemeColorOverride("font_color", palette.Muted);
         column.AddChild(hint);
 
         _status = new Label { Text = "Changes are saved to settings.json." };
         _status.AddThemeFontSizeOverride("font_size", 10);
-        _status.AddThemeColorOverride("font_color", Muted);
+        _status.AddThemeColorOverride("font_color", palette.Muted);
         column.AddChild(_status);
 
         var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
@@ -172,3 +168,4 @@ internal sealed class SettingsWindow
         _log($"Settings saved: knowledge x{settings.KnowledgeMultiplier:0.##}, XP x{settings.XpMultiplier:0.##}, sighting x{settings.SightingMultiplier:0.##}.");
     }
 }
+

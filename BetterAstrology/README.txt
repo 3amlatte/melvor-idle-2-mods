@@ -19,7 +19,8 @@ Quality-of-life additions for Astrology:
     node's level requirements are already met. Uses the same marker as Farming.
   - Multipliers are applied before load-time offline progress, so offline study uses them.
   - If Mod Viewer is installed, settings are also in Mod Viewer.
-  - A settings cog appears at the bottom-right of the Astrology page.
+  - A colour picker and settings gear appear next to "Show Star Minimaps".
+  - The same settings gear also appears at the bottom-right of the Astrology page.
 
 SETTINGS
   settings.json next to the DLL:

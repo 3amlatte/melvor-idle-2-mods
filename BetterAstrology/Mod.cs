@@ -56,6 +56,8 @@ public sealed class BetterAstrologyMod : IMod
     SettingsWindow? _window;
     CanvasLayer? _cogLayer;
     Button? _astrologyCog;
+    OptionButton? _headerColour;
+    Button? _headerSettings;
     Texture2D? _exclamation;
     Texture2D? _petIcon;
     TextureRect? _panelPet;
@@ -79,7 +81,7 @@ public sealed class BetterAstrologyMod : IMod
         if (_exclamation == null)
             _ctx.Log("The Farming needs-attention icon could not be loaded; constellation markers are off.");
 
-        _window = new SettingsWindow(ctx, () => _settings, SaveSettings, ctx.Log);
+        _window = new SettingsWindow(ctx, modsFolder, () => _settings, SaveSettings, ctx.Log);
         BuildAstrologyCog(ctx);
 
         ctx.Tree.NodeAdded += OnNodeAdded;
@@ -94,7 +96,10 @@ public sealed class BetterAstrologyMod : IMod
     {
         if (node is GameView) TryBind();
         if (node is AstrologyActiveView astrologyView)
+        {
             _astrologyView = astrologyView;
+            Callable.From(() => AddHeaderControls(astrologyView)).CallDeferred();
+        }
         if (node is SelectConstellationView view)
             Callable.From(() => AddBadge(view)).CallDeferred();
         if (node is CurrentConstellationView current)
@@ -297,6 +302,105 @@ public sealed class BetterAstrologyMod : IMod
         ctx.Tree.Root.AddChild(_cogLayer);
     }
 
+    void AddHeaderControls(AstrologyActiveView view)
+    {
+        if (!GodotObject.IsInstanceValid(view)) return;
+        if (_headerColour != null && GodotObject.IsInstanceValid(_headerColour)) return;
+
+        try
+        {
+            Node? checkbox = view.FindChild("ShowMiniMapCheckBox", true, false);
+            Node? parent = checkbox?.GetParent();
+            if (checkbox == null || parent == null) return;
+
+            HBoxContainer row;
+            if (parent is HBoxContainer existingRow)
+            {
+                row = existingRow;
+            }
+            else if (parent is Container container)
+            {
+                int index = checkbox.GetIndex();
+                container.RemoveChild(checkbox);
+
+                row = new HBoxContainer { Name = "BetterAstrologyHeaderRow" };
+                row.AddThemeConstantOverride("separation", 8);
+                row.AddChild(checkbox);
+                container.AddChild(row);
+                container.MoveChild(row, index);
+            }
+            else
+            {
+                return;
+            }
+
+            row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+
+            _headerColour = new OptionButton
+            {
+                CustomMinimumSize = new Vector2(110, 0),
+                TooltipText = "Constellation colour",
+                FocusMode = Control.FocusModeEnum.None
+            };
+            foreach (string colour in SettingsWindow.Colours)
+                _headerColour.AddItem(colour);
+            _headerColour.ItemSelected += index =>
+            {
+                if (index < 0 || index >= SettingsWindow.Colours.Length) return;
+                Settings settings = _settings;
+                settings.ConstellationColour = SettingsWindow.Colours[index];
+                SaveSettings(settings);
+            };
+            row.AddChild(_headerColour);
+
+            _headerSettings = new Button
+            {
+                TooltipText = "Better Astrology settings",
+                Flat = true,
+                CustomMinimumSize = new Vector2(30, 30),
+                FocusMode = Control.FocusModeEnum.None
+            };
+            try
+            {
+                Texture2D? icon = GD.Load<Texture2D>("res://Assets/Icons/Settings_64.png");
+                if (icon != null) _headerSettings.Icon = icon;
+                else _headerSettings.Text = "Settings";
+            }
+            catch
+            {
+                _headerSettings.Text = "Settings";
+            }
+            _headerSettings.Pressed += () => _window?.Toggle();
+            row.AddChild(_headerSettings);
+
+            SyncHeaderColour();
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not add the Astrology colour picker: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    void EnsureHeaderControls()
+    {
+        if (_astrologyView == null || !GodotObject.IsInstanceValid(_astrologyView)) return;
+        if (_headerColour != null && GodotObject.IsInstanceValid(_headerColour)) return;
+
+        _headerColour = null;
+        _headerSettings = null;
+        AddHeaderControls(_astrologyView);
+    }
+
+    void SyncHeaderColour()
+    {
+        if (_headerColour == null || !GodotObject.IsInstanceValid(_headerColour)) return;
+
+        int index = Array.FindIndex(SettingsWindow.Colours, colour =>
+            colour.Equals(_settings.ConstellationColour, StringComparison.OrdinalIgnoreCase));
+        if (index >= 0 && _headerColour.Selected != index)
+            _headerColour.Select(index);
+    }
+
     void OnFrame()
     {
         // Never touch the Astrology UI while the game is calculating offline progress.
@@ -317,6 +421,7 @@ public sealed class BetterAstrologyMod : IMod
 
         if (!astrologyVisible) return;
 
+        EnsureHeaderControls();
         UpdateBadges();
         UpdateSharedKnowledgeLabels();
         UpdatePanelEta();
@@ -607,6 +712,7 @@ public sealed class BetterAstrologyMod : IMod
             ApplyModifiers();
             ApplySightingMultiplier();
             ApplyAllConstellationColours();
+            SyncHeaderColour();
             _window?.Sync();
         }
         catch (Exception e)
@@ -623,6 +729,7 @@ public sealed class BetterAstrologyMod : IMod
         ApplyModifiers();
         ApplySightingMultiplier();
         ApplyAllConstellationColours();
+        SyncHeaderColour();
     }
 
     void ApplyModifiers()

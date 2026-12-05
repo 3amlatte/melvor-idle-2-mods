@@ -48,6 +48,7 @@ public sealed class MelvorAutoMod : IMod
     AutoFarmerWindow? _window;
     BankOrganizerWindow? _bankWindow;
     BankOrganizer? _bankOrganizer;
+    BankInventoryComponentView? _bankView;
     string _settingsPath = "";
     string _availablePath = "";
     DateTime _settingsStamp;
@@ -90,20 +91,10 @@ public sealed class MelvorAutoMod : IMod
         _bankOrganizer = new BankOrganizer(() => _settings, ctx.Log, modsFolder);
         _bankWindow = new BankOrganizerWindow(
             ctx,
+            modsFolder,
             () => _settings,
             SaveSettings,
             _bankOrganizer);
-
-        try
-        {
-            // The bank organizer is separate from the Auto Farmer window, so it is
-            // available with or without Mod Viewer.
-            ctx.AddWindow("Melvor Auto Bank", ToggleBankOrganizer, Key.F8);
-        }
-        catch (Exception e)
-        {
-            ctx.Log($"Bank window registration failed ({e.GetType().Name}); F8 is unavailable.");
-        }
 
         if (!modViewerInstalled)
         {
@@ -124,8 +115,8 @@ public sealed class MelvorAutoMod : IMod
         ctx.Tree.NodeAdded += OnNodeAdded;
         ctx.Frame += OnFrame;
         ctx.Log(modViewerInstalled
-            ? "Loaded. Mod Viewer is installed; edit settings there. F8 opens the Bank Organizer."
-            : "Loaded. Press F3 for Auto Farmer settings; F8 opens the Bank Organizer.");
+            ? "Loaded. Mod Viewer is installed; edit settings there. Open the bank and click Auto Sorter."
+            : "Loaded. Press F3 for Auto Farmer settings; open the bank and click Auto Sorter.");
     }
 
     void Toggle()
@@ -133,7 +124,7 @@ public sealed class MelvorAutoMod : IMod
         _window?.Toggle();
     }
 
-    void ToggleBankOrganizer()
+    void ToggleAutoSorter()
     {
         _bankWindow?.Toggle();
     }
@@ -152,6 +143,41 @@ public sealed class MelvorAutoMod : IMod
     {
         // Before load-time offline progress, so bones/chests from offline drops are handled too.
         if (node is GamesByMalcs.Melvor2.GameMenus.GameView) TryBind();
+        if (node is BankInventoryComponentView bankView)
+        {
+            _bankView = bankView;
+            Callable.From(() => SetupAutoSorterButton(bankView)).CallDeferred();
+        }
+    }
+
+    void SetupAutoSorterButton(BankInventoryComponentView view)
+    {
+        if (!GodotObject.IsInstanceValid(view)) return;
+        if (view.HasMeta("melvor_auto_sorter_button")) return;
+
+        Node? sortAll = view.FindChild("SortAllButton", true, false);
+        if (sortAll == null) return;   // retried from OnFrame once the bank scene is ready
+
+        var button = new Button
+        {
+            Text = "Auto Sorter",
+            TooltipText = "Open the Melvor Auto bank sorter"
+        };
+        button.Pressed += ToggleAutoSorter;
+
+        Node? parent = sortAll.GetParent();
+        if (parent is Container container)
+        {
+            container.AddChild(button);
+            int index = sortAll.GetIndex();
+            if (index >= 0) container.MoveChild(button, index + 1);
+        }
+        else
+        {
+            view.AddChild(button);
+        }
+
+        view.SetMeta("melvor_auto_sorter_button", true);
     }
 
     void OnFrame()
@@ -162,6 +188,12 @@ public sealed class MelvorAutoMod : IMod
         HideFreeAutomationCost();
         SweepOpenables();
         _bankOrganizer?.Tick();
+
+        if (_bankView != null)
+        {
+            if (!GodotObject.IsInstanceValid(_bankView)) _bankView = null;
+            else if (!_bankView.HasMeta("melvor_auto_sorter_button")) SetupAutoSorterButton(_bankView);
+        }
 
         // The farming flags are applied once when a character opens. Plots bought later are
         // picked up on the next launch, as requested. The mill is checked against a real

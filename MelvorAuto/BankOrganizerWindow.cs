@@ -1,18 +1,19 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Godot;
 using MelvorModLoader;
+using ThreeAm.Ui;
 
 namespace MelvorAuto;
 
 /// <summary>
-/// F8 window for the bank organizer: settings, preview, apply and undo.
+/// Auto Sorter window: settings, preview, apply and undo.
 /// </summary>
 internal sealed class BankOrganizerWindow
 {
     static readonly (string Key, string Label, string Hint)[] Options =
     {
-        ("BankOrganizerEnabled", "Enable bank organizer",
+        ("BankOrganizerEnabled", "Enable Auto Sorter",
             "Allow the bank organizer to build tabs and move stacks."),
         ("BankAutoRoute", "Auto-route new items",
             "Move new items from Inbox to their tab automatically."),
@@ -26,10 +27,6 @@ internal sealed class BankOrganizerWindow
             "Leave chests and nests in Inbox so Auto Opener can process them.")
     };
 
-    static readonly Color Accent = new(0.929f, 0.749f, 0.349f);
-    static readonly Color Panel = new(0.071f, 0.078f, 0.110f);
-    static readonly Color Muted = new(0.690f, 0.690f, 0.690f);
-
     readonly CanvasLayer _layer;
     readonly Label _status;
     readonly Label _summary;
@@ -40,15 +37,19 @@ internal sealed class BankOrganizerWindow
     readonly Func<Settings> _settings;
     readonly Action<Settings> _save;
     readonly BankOrganizer _organizer;
+    readonly UiPalette _palette;
 
     BankPlan? _plan;
 
     public BankOrganizerWindow(
         ModContext ctx,
+        string modsFolder,
         Func<Settings> settings,
         Action<Settings> save,
         BankOrganizer organizer)
     {
+        UiPalette palette = UiTheme.Load(modsFolder);
+        _palette = palette;
         _settings = settings;
         _save = save;
         _organizer = organizer;
@@ -71,24 +72,22 @@ internal sealed class BankOrganizerWindow
             CustomMinimumSize = new Vector2(760, 600),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
-        var panelStyle = new StyleBoxFlat { BgColor = Panel, BorderColor = Accent };
-        panelStyle.SetBorderWidthAll(1);
-        panelStyle.SetCornerRadiusAll(6);
-        panelStyle.SetContentMarginAll(16);
-        panel.AddThemeStyleboxOverride("panel", panelStyle);
+        panel.Theme = UiTheme.BuildControls(palette);
+        panel.AddThemeStyleboxOverride("panel", UiTheme.PanelBox(palette));
         center.AddChild(panel);
 
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 8);
         panel.AddChild(column);
 
-        var title = new Label { Text = "Melvor Auto" };
+        var title = new Label { Text = "Auto Sorter" };
         title.AddThemeFontSizeOverride("font_size", 20);
-        title.AddThemeColorOverride("font_color", Accent);
+        title.AddThemeColorOverride("font_color", _palette.Accent);
         column.AddChild(title);
 
-        var subtitle = new Label { Text = "Bank Organizer" };
+        var subtitle = new Label { Text = "Melvor Auto bank sorter" };
         subtitle.AddThemeFontSizeOverride("font_size", 14);
+        subtitle.AddThemeColorOverride("font_color", _palette.Text);
         column.AddChild(subtitle);
 
         var hint = new Label
@@ -98,7 +97,7 @@ internal sealed class BankOrganizerWindow
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         hint.AddThemeFontSizeOverride("font_size", 10);
-        hint.AddThemeColorOverride("font_color", Muted);
+        hint.AddThemeColorOverride("font_color", _palette.Muted);
         column.AddChild(hint);
 
         foreach (var (key, label, tooltip) in Options)
@@ -138,12 +137,12 @@ internal sealed class BankOrganizerWindow
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         _status.AddThemeFontSizeOverride("font_size", 11);
-        _status.AddThemeColorOverride("font_color", Muted);
+        _status.AddThemeColorOverride("font_color", _palette.Muted);
         column.AddChild(_status);
 
         _summary = new Label { Text = "" };
         _summary.AddThemeFontSizeOverride("font_size", 12);
-        _summary.AddThemeColorOverride("font_color", Accent);
+        _summary.AddThemeColorOverride("font_color", _palette.Accent);
         column.AddChild(_summary);
 
         var scroll = new ScrollContainer
@@ -198,7 +197,7 @@ internal sealed class BankOrganizerWindow
 
         if (!_settings().BankOrganizerEnabled)
         {
-            _status.Text = "Enable Bank Organizer, then preview the plan.";
+            _status.Text = "Enable Auto Sorter, then preview the plan.";
             _summary.Text = "";
             _apply.Disabled = true;
             _undo.Disabled = !_organizer.HasUndo;
@@ -225,7 +224,7 @@ internal sealed class BankOrganizerWindow
         }
 
         _status.Text = "Preview only. Nothing has been moved yet.";
-        _summary.Text = $"{_plan.Moves} moves  •  {_plan.NewTabs} new tabs  •  " +
+        _summary.Text = $"{_plan.Moves} moves  â€¢  {_plan.NewTabs} new tabs  â€¢  " +
                          $"{_plan.LockedSkipped} locked left in place";
         _apply.Disabled = false;
         _undo.Disabled = !_organizer.HasUndo;
@@ -235,11 +234,11 @@ internal sealed class BankOrganizerWindow
             var row = new HBoxContainer();
             var name = new Label { Text = tab.Label + (tab.IsNew ? "  (new)" : "") };
             name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            name.AddThemeColorOverride("font_color", tab.IsNew ? Accent : new Color(0.86f, 0.86f, 0.86f));
+            name.AddThemeColorOverride("font_color", tab.IsNew ? _palette.Accent : _palette.Text);
             row.AddChild(name);
 
             var count = new Label { Text = $"{tab.Count} stacks" };
-            count.AddThemeColorOverride("font_color", Muted);
+            count.AddThemeColorOverride("font_color", _palette.Muted);
             row.AddChild(count);
             _tabList.AddChild(row);
         }
@@ -248,14 +247,14 @@ internal sealed class BankOrganizerWindow
         {
             _tabList.AddChild(new HSeparator());
             var sampleTitle = new Label { Text = "Example moves" };
-            sampleTitle.AddThemeColorOverride("font_color", Muted);
+            sampleTitle.AddThemeColorOverride("font_color", _palette.Muted);
             _tabList.AddChild(sampleTitle);
 
             foreach (string sample in _plan.Samples)
             {
                 var label = new Label { Text = sample, AutowrapMode = TextServer.AutowrapMode.WordSmart };
                 label.AddThemeFontSizeOverride("font_size", 10);
-                label.AddThemeColorOverride("font_color", Muted);
+                label.AddThemeColorOverride("font_color", _palette.Muted);
                 _tabList.AddChild(label);
             }
         }
@@ -302,7 +301,7 @@ internal sealed class BankOrganizerWindow
         ReadChecksIntoSettings();
         Settings settings = _settings();
         _save(settings);
-        _status.Text = "Bank Organizer settings saved.";
+        _status.Text = "Auto Sorter settings saved.";
         BuildPreview();
     }
 
@@ -346,3 +345,6 @@ internal sealed class BankOrganizerWindow
         }
     }
 }
+
+
+

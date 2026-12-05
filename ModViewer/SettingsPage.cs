@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -77,7 +77,7 @@ internal static class SettingsPage
         title.AddThemeColorOverride("font_color", ViewerTheme.Current.Accent);
         column.AddChild(title);
 
-        var intro = TextLabel("Multipliers apply live, including offline study. 1× is normal, 2× is double.");
+        var intro = TextLabel("Multipliers apply live, including offline study. 1Ã— is normal, 2Ã— is double.");
         intro.AddThemeFontSizeOverride("font_size", 12);
         intro.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
         column.AddChild(intro);
@@ -91,7 +91,7 @@ internal static class SettingsPage
         var sighting = AddMultiplierRow(column, "Sighting gain multiplier", settings,
             "Astrology Sighting Multiplier");
 
-        var note = TextLabel("1× = 100% (normal). 3.5× = 350% of normal.");
+        var note = TextLabel("1Ã— = 100% (normal). 3.5Ã— = 350% of normal.");
         note.AddThemeFontSizeOverride("font_size", 11);
         note.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
         column.AddChild(note);
@@ -206,7 +206,7 @@ internal static class SettingsPage
     static string MultiplierLabel(double value)
     {
         string text = value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
-        return $"{text}× ({value * 100:0}%)";
+        return $"{text}Ã— ({value * 100:0}%)";
     }
 
     static double Number(JsonObject obj, string key, double fallback) =>
@@ -305,7 +305,7 @@ internal static class SettingsPage
 
         var bankBody = new VBoxContainer();
         bankBody.AddThemeConstantOverride("separation", 6);
-        AddSectionHeader(column, "Bank Organizer", bankBody,
+        AddSectionHeader(column, "Auto Sorter", bankBody,
             "Show or hide the bank sorting options.");
         AddToggle(bankBody, toggles, settings, "BankOrganizerEnabled", false);
         AddToggle(bankBody, toggles, settings, "BankAutoRoute", true);
@@ -313,7 +313,7 @@ internal static class SettingsPage
         AddToggle(bankBody, toggles, settings, "BankSortOwnTabs", false);
         AddToggle(bankBody, toggles, settings, "BankMoveLockedItems", false);
         AddToggle(bankBody, toggles, settings, "BankKeepOpenablesInInbox", true);
-        bankBody.AddChild(TextLabel("Open the organizer with F8 or the Melvor Auto Bank entry in the Mods menu."));
+        bankBody.AddChild(TextLabel("Open the bank and click the Auto Sorter button next to the All Tabs sort control."));
 
         column.AddChild(new HSeparator());
         column.AddChild(TextLabel("Do not bury"));
@@ -414,7 +414,7 @@ internal static class SettingsPage
     {
         var header = new Button
         {
-            Text = "▼  " + title,
+            Text = "â–¼  " + title,
             Flat = true,
             Alignment = HorizontalAlignment.Left,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
@@ -427,7 +427,7 @@ internal static class SettingsPage
         header.Pressed += () =>
         {
             body.Visible = !body.Visible;
-            header.Text = (body.Visible ? "▼  " : "▶  ") + title;
+            header.Text = (body.Visible ? "â–¼  " : "â–¶  ") + title;
         };
 
         column.AddChild(header);
@@ -446,7 +446,7 @@ internal static class SettingsPage
         "AutoMill" => "Grain mill stocking",
         "AutoRanchMaintenance" => "Repair all enclosures",
         "AutoRanchPets" => "Pet all animals",
-        "BankOrganizerEnabled" => "Enable bank organizer",
+        "BankOrganizerEnabled" => "Enable Auto Sorter",
         "BankAutoRoute" => "Auto-route new items",
         "BankSplitGearByStyle" => "Split combat gear by style",
         "BankSortOwnTabs" => "Sort items in my own tabs",
@@ -586,3 +586,6 @@ internal static class SettingsPage
         return array;
     }
 }
+
+
+

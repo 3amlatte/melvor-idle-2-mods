@@ -1,10 +1,10 @@
-MELVOR AUTO 0.3.0
+﻿MELVOR AUTO 0.3.0
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
 
 WHAT'S NEW IN 0.3.0
-  - Bank Organizer: one-click category tabs, preview, apply and undo, plus optional
-    auto-routing for new items. Open it with F8 or the Melvor Auto Bank entry in the
-    Mods menu. Off by default.
+  - Auto Sorter: one-click category tabs, preview, apply and undo, plus optional
+    auto-routing for new items. Open the Bank and click Auto Sorter next to the
+    All Tabs sort control. Off by default.
 
 WHAT'S NEW IN 0.2.0
   - Auto Farmer's four per-action toggles are replaced by one "Automations" setting,
@@ -83,8 +83,8 @@ AUTO RANCHING
       Whenever an animal wants petting, all animals that accept pets are petted through the
       game's own Pet all animals action. Petting waits until offline progress has finished.
 
-BANK ORGANIZER
-  Off by default. Open it with F8 or the Melvor Auto Bank entry in the Mods menu.
+AUTO SORTER
+  Off by default. Open the Bank and click Auto Sorter next to All Tabs.
 
   It builds category tabs and sorts your stacks into them:
     Inbox, Combat Gear (or Melee/Ranged/Magic Gear), Skill Tools, Ores & Bars,
@@ -107,7 +107,7 @@ BANK ORGANIZER
 
 SETTINGS
   settings.json next to the DLL. The Mod Viewer edits the same file. Without Mod Viewer, press
-  F3 for the Auto Farmer settings window and F8 for the Bank Organizer. Bone/open changes
+  F3 for the Auto Farmer settings window; open the Bank and click Auto Sorter. Bone/open changes
   apply while the game runs; the farming automation flags are read when a character opens.
   Defaults:
     AutoBuryBones=true, AutoOpenItems=true,
@@ -133,3 +133,4 @@ Unofficial, fan-made. Not affiliated with Games by Malcs or Jagex.
 
 LICENSE
   MIT: free to use, change and share. See the repository's LICENSE file.
+
