@@ -301,7 +301,7 @@ public sealed class BetterAstrologyMod : IMod
                 Size = new Vector2(64, 16)
             };
             view.AddChild(root);
-            root.GlobalPosition = new Vector2(viewport.X - 75 - 64, 95);
+            root.GlobalPosition = new Vector2(viewport.X - 150 - 64, 145);
             _headerRoot = root;
             _ctx.Log($"Astrology header controls at ({root.GlobalPosition.X:0},{root.GlobalPosition.Y:0}) viewport {viewport.X:0}x{viewport.Y:0}.");
 
@@ -332,7 +332,10 @@ public sealed class BetterAstrologyMod : IMod
 
             _headerColourMenu = new PopupMenu();
             for (int i = 0; i < SettingsWindow.Colours.Length; i++)
-                _headerColourMenu.AddItem(SettingsWindow.Colours[i], i);
+            {
+                _headerColourMenu.AddIconItem(
+                    ColourSwatch(ConstellationTint(SettingsWindow.Colours[i])), "", i);
+            }
             _headerColourMenu.IdPressed += id =>
             {
                 if (id < 0 || id >= SettingsWindow.Colours.Length) return;
@@ -395,6 +398,13 @@ public sealed class BetterAstrologyMod : IMod
         _headerColour.AddThemeStyleboxOverride("normal", SwatchBox(tint));
         _headerColour.AddThemeStyleboxOverride("hover", SwatchBox(tint.Lightened(0.12f)));
         _headerColour.AddThemeStyleboxOverride("pressed", SwatchBox(tint.Lightened(0.18f)));
+    }
+
+    static Texture2D ColourSwatch(Color color)
+    {
+        Image image = Image.CreateEmpty(18, 18, false, Image.Format.Rgba8);
+        image.Fill(color);
+        return ImageTexture.CreateFromImage(image);
     }
 
     static StyleBoxFlat SwatchBox(Color color)
