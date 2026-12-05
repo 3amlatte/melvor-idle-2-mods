@@ -340,7 +340,7 @@ public sealed class BetterAstrologyMod : IMod
             _headerColour.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
             row.AddChild(_headerColour);
 
-            _headerColourMenu = new PopupPanel { WrapControls = true };
+            _headerColourMenu = new PopupPanel { WrapControls = true, Transparent = true };
             var popupStyle = new StyleBoxFlat
             {
                 BgColor = new Color(0, 0, 0, 0f)
