@@ -10,11 +10,11 @@ internal sealed class SettingsWindow
     internal static readonly string[] Colours = { "Gold", "Blue", "Purple", "Green", "Red", "White", "Original" };
 
     static readonly UiPalette ConstellationPalette = new(
-        "Constellation",
-        UiTheme.Hex("#0A1424"),
+        "ConstellationPurple",
+        UiTheme.Hex("#160F2A"),
         UiTheme.Hex("#D8B65A"),
         UiTheme.Hex("#F3EAD2"),
-        UiTheme.Hex("#8FA3BF"));
+        UiTheme.Hex("#A99BC4"));
 
     readonly CanvasLayer _layer;
     readonly OptionButton _knowledge;
@@ -214,6 +214,7 @@ internal sealed class SettingsWindow
             if (texture == null) return null;
 
             var box = new StyleBoxTexture { Texture = texture };
+            box.ModulateColor = new Color(0.82f, 0.62f, 1.0f);
             box.SetTextureMarginAll(16);
             box.SetContentMarginAll(18);
             return box;
