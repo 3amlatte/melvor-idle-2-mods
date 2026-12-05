@@ -1195,6 +1195,11 @@ public sealed class BetterAstrologyMod : IMod
     {
         if (active == null) return false;
 
+        // Only mark a constellation when it is actually unlocked: both its primary
+        // Astrology level and its secondary skill requirements must be met.
+        if (!active.Constellation.Requirements.AreMet) return false;
+        if (!active.Constellation.SecondaryRequirements.AreMet) return false;
+
         bool hasPoints =
             active.AvailableMinorNodeCount > active.MinorNodeUnlockCount ||
             active.AvailableMajorNodeCount > active.MajorNodeUnlockCount;
