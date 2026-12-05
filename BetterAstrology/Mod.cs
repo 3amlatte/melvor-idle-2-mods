@@ -1182,7 +1182,15 @@ public sealed class BetterAstrologyMod : IMod
 
             try
             {
-                badge.Visible = HasUpgrade(Accessors.ConstellationOf(view));
+                ActiveAstrologyConstellation? active = Accessors.ConstellationOf(view);
+                AstrologyNode? upgrade = FindUpgrade(active);
+                bool visible = upgrade != null;
+                if (visible != badge.Visible && active != null)
+                {
+                    _ctx.Log($"{active.Constellation.DisplayName.Text} upgrade marker " +
+                             (visible ? $"shown for {upgrade!.LocalId}." : "hidden."));
+                }
+                badge.Visible = visible;
             }
             catch
             {
@@ -1191,33 +1199,34 @@ public sealed class BetterAstrologyMod : IMod
         }
     }
 
-    static bool HasUpgrade(ActiveAstrologyConstellation? active)
+    static AstrologyNode? FindUpgrade(ActiveAstrologyConstellation? active)
     {
-        if (active == null) return false;
+        if (active == null) return null;
 
         // Only mark a constellation when it is actually unlocked: both its primary
         // Astrology level and its secondary skill requirements must be met.
-        if (!active.Constellation.Requirements.AreMet) return false;
-        if (!active.Constellation.SecondaryRequirements.AreMet) return false;
+        if (!active.Constellation.Requirements.AreMet) return null;
+        if (!active.Constellation.SecondaryRequirements.AreMet) return null;
 
-        bool hasPoints =
-            active.AvailableMinorNodeCount > active.MinorNodeUnlockCount ||
-            active.AvailableMajorNodeCount > active.MajorNodeUnlockCount;
-        if (!hasPoints) return false;
-
-        foreach (AstrologyNode node in active.Constellation.MinorNodes)
+        if (active.AvailableMinorNodeCount > active.MinorNodeUnlockCount)
         {
-            if (!active.IsMinorNodeUnlocked(node) && node.UnlockRequirements.AreMet)
-                return true;
+            foreach (AstrologyNode node in active.Constellation.MinorNodes)
+            {
+                if (!active.IsMinorNodeUnlocked(node) && node.UnlockRequirements.AreMet)
+                    return node;
+            }
         }
 
-        foreach (AstrologyNode node in active.Constellation.MajorNodes)
+        if (active.AvailableMajorNodeCount > active.MajorNodeUnlockCount)
         {
-            if (!active.IsMajorNodeUnlocked(node) && node.UnlockRequirements.AreMet)
-                return true;
+            foreach (AstrologyNode node in active.Constellation.MajorNodes)
+            {
+                if (!active.IsMajorNodeUnlocked(node) && node.UnlockRequirements.AreMet)
+                    return node;
+            }
         }
 
-        return false;
+        return null;
     }
 
     static string Duration(double seconds)
