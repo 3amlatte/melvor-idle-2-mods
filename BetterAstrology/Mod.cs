@@ -300,6 +300,16 @@ public sealed class BetterAstrologyMod : IMod
 
         try
         {
+            foreach (Node stale in _ctx.Tree.Root.FindChildren(
+                         "BetterAstrologyHeaderControls", "", true, false))
+            {
+                stale.QueueFree();
+            }
+        }
+        catch { }
+
+        try
+        {
             Vector2 viewport = _ctx.Tree.Root.Size;
 
             var overlay = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -462,8 +472,20 @@ public sealed class BetterAstrologyMod : IMod
 
         try
         {
-            _ctx.Log($"Header overlay: row={_headerRoot.GetGlobalRect()} " +
-                     $"screen={_headerRoot.GetScreenTransform().Origin} " +
+            int count = 0;
+            try
+            {
+                count = _ctx.Tree.Root.FindChildren(
+                    "BetterAstrologyHeaderControls", "", true, false).Count;
+            }
+            catch { }
+
+            string colour = _headerColour != null && GodotObject.IsInstanceValid(_headerColour)
+                ? $"{_headerColour.GetGlobalRect()} / {_headerColour.GetScreenTransform().Origin}"
+                : "n/a";
+
+            _ctx.Log($"Header overlay: count={count} row={_headerRoot.GetGlobalRect()} " +
+                     $"screen={_headerRoot.GetScreenTransform().Origin} colour={colour} " +
                      $"parent={_headerRoot.GetParent()?.GetType().Name} " +
                      $"canvas={_headerRoot.GetViewport()?.CanvasTransform}. " +
                      $"Settings overlay: {_window?.LayerDebug}");
