@@ -508,6 +508,71 @@ internal sealed class BankOrganizer
         return plan;
     }
 
+    /// <summary>
+    /// Adds an empty bank tab at the end of the tab bar. The player can then give
+    /// it a type from the Auto Sorter window.
+    /// </summary>
+    public bool AddTab(out string label, out string message)
+    {
+        label = "";
+        message = "";
+        if (_bank == null)
+        {
+            message = "Load a character first.";
+            return false;
+        }
+        if (Conflict)
+        {
+            message = "Disable Easy Bank Setup or Bank Organizer first.";
+            return false;
+        }
+
+        BankConfiguration before = _bank.ExportConfiguration("Melvor Auto undo");
+        BankConfiguration target = _bank.ExportConfiguration("Melvor Auto new tab");
+        label = NextTabLabel(target);
+        target.BankTabsInOrder.Add(new BankConfiguration.BankTab { Label = label });
+
+        _busy = true;
+        try
+        {
+            _undo = before;
+            _undoAfterLabels = target.BankTabsInOrder.Select(t => t.Label).ToList();
+            _bank.ImportConfiguration(target);
+            _bank.IsConfigurationLocked = false;
+            message = $"Added bank tab \"{label}\".";
+            _log(message);
+            return true;
+        }
+        catch (Exception e)
+        {
+            try
+            {
+                _bank.ImportConfiguration(before);
+                _bank.IsConfigurationLocked = false;
+            }
+            catch { }
+            _undo = null;
+            _undoAfterLabels = null;
+            message = "Could not add a bank tab: " + e.Message;
+            _log(message);
+            return false;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    static string NextTabLabel(BankConfiguration config)
+    {
+        var used = new HashSet<string>(
+            config.BankTabsInOrder.Select(t => t.Label),
+            StringComparer.OrdinalIgnoreCase);
+        int number = config.BankTabsInOrder.Count + 1;
+        while (used.Contains($"Tab {number}")) number++;
+        return $"Tab {number}";
+    }
+
     public bool Apply(BankPlan plan, out string message)
     {
         if (_bank == null)

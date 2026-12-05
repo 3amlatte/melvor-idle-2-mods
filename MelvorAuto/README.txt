@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.3
+﻿MELVOR AUTO 0.3.4
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.4
+  - Auto Sorter now shows your bank tabs as a list instead of a dropdown,
+    with a separate "+ Add tab" button for creating new category tabs.
 
 WHAT'S NEW IN 0.3.3
   - Auto Sorter has a new two-step menu: pick a bank tab, then pick what that
@@ -103,8 +107,7 @@ AUTO SORTER
     Inbox (first tab only), Combat Gear (or Melee/Ranged/Magic Gear), Skill Tools,
     Ores & Bars, Wood & Seeds, Fish & Food, Craft & Fletch, Farm & Herbs,
     Potions & Magic, Hunting & Ranching, Monster Drops and Collectables.
-  Choose "+ New tab..." in the tab list to create a category tab without leaving
-  the window.
+  Click "+ Add tab" to create an empty tab, then pick a type for it.
 
   Preview shows how many stacks move in, how many return to Inbox and how many
   locked stacks stay. Nothing moves until Apply. Other tabs keep their contents and

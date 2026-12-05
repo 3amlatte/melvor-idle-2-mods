@@ -47,7 +47,8 @@ internal sealed class BankOrganizerWindow
 
     readonly CanvasLayer _layer;
     readonly CheckBox _enable;
-    readonly OptionButton _tabPicker;
+    readonly VBoxContainer _tabList;
+    readonly Button _addTab;
     readonly OptionButton _typePicker;
     readonly Label _summary;
     readonly VBoxContainer _samples;
@@ -55,8 +56,9 @@ internal sealed class BankOrganizerWindow
     readonly Button _undo;
     readonly Label _status;
     readonly List<(string Key, CheckBox Box)> _boxes = new();
-    readonly List<int> _tabValues = new();
+    readonly List<Button> _tabButtons = new();
     readonly List<BankCategory> _typeValues = new();
+    int _selectedTab;
     readonly Func<Settings> _settings;
     readonly Action<Settings> _save;
     readonly BankOrganizer _organizer;
@@ -93,7 +95,7 @@ internal sealed class BankOrganizerWindow
 
         var panel = new PanelContainer
         {
-            CustomMinimumSize = new Vector2(840, 660),
+            CustomMinimumSize = new Vector2(840, 720),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
         panel.Theme = UiTheme.BuildControls(palette);
@@ -130,13 +132,30 @@ internal sealed class BankOrganizerWindow
 
         column.AddChild(new HSeparator());
 
-        _tabPicker = new OptionButton
+        var tabHeader = new HBoxContainer();
+        tabHeader.AddThemeConstantOverride("separation", 8);
+        var tabHeaderLabel = new Label
         {
-            CustomMinimumSize = new Vector2(0, 28),
+            Text = "1. Bank tabs",
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
-        _tabPicker.ItemSelected += _ => OnTabChanged();
-        column.AddChild(Row("1. Bank tab", _tabPicker));
+        tabHeader.AddChild(tabHeaderLabel);
+
+        _addTab = new Button { Text = "+ Add tab" };
+        _addTab.Pressed += AddBankTab;
+        tabHeader.AddChild(_addTab);
+        column.AddChild(tabHeader);
+
+        var tabScroll = new ScrollContainer
+        {
+            CustomMinimumSize = new Vector2(0, 120),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        column.AddChild(tabScroll);
+
+        _tabList = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _tabList.AddThemeConstantOverride("separation", 3);
+        tabScroll.AddChild(_tabList);
 
         _typePicker = new OptionButton
         {
@@ -157,7 +176,7 @@ internal sealed class BankOrganizerWindow
 
         var scroll = new ScrollContainer
         {
-            CustomMinimumSize = new Vector2(0, 150),
+            CustomMinimumSize = new Vector2(0, 110),
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
@@ -257,11 +276,34 @@ internal sealed class BankOrganizerWindow
 
     public void Hide() => _layer.Visible = false;
 
-    void OnTabChanged()
+    void SelectTab(int index)
     {
-        if (_syncing) return;
+        _selectedTab = index;
+        UpdateTabSelection();
         RefreshTypes();
         RefreshPreview();
+    }
+
+    void UpdateTabSelection()
+    {
+        for (int i = 0; i < _tabButtons.Count; i++)
+        {
+            _tabButtons[i].AddThemeColorOverride("font_color",
+                i == _selectedTab ? _palette.Accent : _palette.Text);
+        }
+    }
+
+    void AddBankTab()
+    {
+        if (_organizer.AddTab(out string label, out string message))
+        {
+            Refresh(label);
+            _status.Text = message;
+        }
+        else
+        {
+            _status.Text = message;
+        }
     }
 
     void OnTypeChanged()
@@ -295,9 +337,8 @@ internal sealed class BankOrganizerWindow
 
     int SelectedTabIndex()
     {
-        int selected = _tabPicker.Selected;
-        if (selected < 0 || selected >= _tabValues.Count) return -1;
-        return _tabValues[selected];
+        if (_organizer.Bank == null || _organizer.Bank.InventoryTabs.Count == 0) return -1;
+        return Math.Clamp(_selectedTab, 0, _organizer.Bank.InventoryTabs.Count - 1);
     }
 
     BankCategory SelectedCategory()
@@ -315,31 +356,37 @@ internal sealed class BankOrganizerWindow
             ? _organizer.Bank.InventoryTabs[previous].Label
             : null;
 
-        _syncing = true;
-        _tabPicker.Clear();
-        _tabValues.Clear();
-
-        if (_organizer.Bank != null)
+        foreach (Node child in _tabList.GetChildren())
         {
-            for (int i = 0; i < _organizer.Bank.InventoryTabs.Count; i++)
-            {
-                var tab = _organizer.Bank.InventoryTabs[i];
-                int count = tab.Stacks.Count;
-                _tabPicker.AddItem($"{tab.Label}  ({count} stacks)");
-                _tabValues.Add(i);
-            }
+            _tabList.RemoveChild(child);
+            child.QueueFree();
         }
+        _tabButtons.Clear();
 
-        _tabPicker.AddItem("+ New tab...");
-        _tabValues.Add(-1);
+        int count = _organizer.Bank?.InventoryTabs.Count ?? 0;
+        for (int i = 0; i < count; i++)
+        {
+            int index = i;
+            var tab = _organizer.Bank!.InventoryTabs[i];
+            var button = new Button
+            {
+                Text = $"{tab.Label}  -  {tab.Stacks.Count} stacks",
+                Alignment = HorizontalAlignment.Left,
+                CustomMinimumSize = new Vector2(0, 24),
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+            };
+            button.Pressed += () => SelectTab(index);
+            _tabList.AddChild(button);
+            _tabButtons.Add(button);
+        }
 
         int choice = 0;
         string? wanted = selectLabel ?? previousLabel;
-        if (!string.IsNullOrEmpty(wanted) && _organizer.Bank != null)
+        if (!string.IsNullOrEmpty(wanted))
         {
-            for (int i = 0; i < _organizer.Bank.InventoryTabs.Count; i++)
+            for (int i = 0; i < count; i++)
             {
-                if (string.Equals(_organizer.Bank.InventoryTabs[i].Label, wanted,
+                if (string.Equals(_organizer.Bank!.InventoryTabs[i].Label, wanted,
                         StringComparison.OrdinalIgnoreCase))
                 {
                     choice = i;
@@ -347,13 +394,13 @@ internal sealed class BankOrganizerWindow
                 }
             }
         }
-        else if (previous < 0)
+        else if (previous >= 0 && previous < count)
         {
-            choice = _tabValues.Count - 1;
+            choice = previous;
         }
 
-        _tabPicker.Selected = Math.Clamp(choice, 0, Math.Max(0, _tabValues.Count - 1));
-        _syncing = false;
+        _selectedTab = count == 0 ? -1 : Math.Clamp(choice, 0, count - 1);
+        UpdateTabSelection();
     }
 
     void RefreshTypes(string? preferredLabel = null)
@@ -432,6 +479,7 @@ internal sealed class BankOrganizerWindow
         ClearSamples();
         _apply.Disabled = true;
         _undo.Disabled = !_organizer.HasUndo;
+        _addTab.Disabled = _organizer.Bank == null || _organizer.Conflict;
 
         if (_organizer.Conflict)
         {
