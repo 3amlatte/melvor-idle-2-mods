@@ -113,7 +113,7 @@ internal static class SettingsPage
         {
             Text = "Use custom pet icon",
             ButtonPressed = Bool(settings, "Astrology Custom Pet Icon", true),
-            TooltipText = "Use the included owl art in the ETA row when Shooty's graphic is missing."
+            TooltipText = "Use the included owl art for Shooty in the Pets tab and the ETA row."
         };
         column.AddChild(customPet);
 

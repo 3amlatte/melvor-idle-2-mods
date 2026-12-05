@@ -86,7 +86,7 @@ internal sealed class SettingsWindow
         _customPet = new CheckBox
         {
             Text = "Use custom pet icon",
-            TooltipText = "Use the included owl art in the ETA row when Shooty's graphic is missing."
+            TooltipText = "Use the included owl art for Shooty in the Pets tab and the ETA row."
         };
         column.AddChild(_customPet);
 

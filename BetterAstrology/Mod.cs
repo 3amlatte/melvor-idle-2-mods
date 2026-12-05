@@ -3,6 +3,7 @@ using System.Text.Json;
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.CombatEffects;
 using GamesByMalcs.Melvor2.Components.Pets;
+using GamesByMalcs.Melvor2.Components.PetsCompletion;
 using GamesByMalcs.Melvor2.Data;
 using GamesByMalcs.Melvor2.Data.Currencies;
 using GamesByMalcs.Melvor2.Entities;
@@ -60,6 +61,9 @@ public sealed class BetterAstrologyMod : IMod
     Control? _headerRoot;
     Texture2D? _exclamation;
     Texture2D? _petIcon;
+    Texture2D? _customPetTexture;
+    Texture2D? _shootyDefaultIcon;
+    Pet? _shootyPet;
     TextureRect? _panelPet;
     Label? _panelEta;
     CurrentConstellationView? _panelView;
@@ -519,6 +523,7 @@ public sealed class BetterAstrologyMod : IMod
         }
 
         _astrology = astrology;
+        _petIconLoaded = false;
         LoadPetIcon(astrology);
         SubscribeAstrologyEvents(astrology.Action);
 
@@ -693,39 +698,25 @@ public sealed class BetterAstrologyMod : IMod
         {
             Pet? shooty = astrology.Pets.Config.Pets.FirstOrDefault(pet => pet.LocalId == "Shooty");
 
-            Texture2D? icon = null;
+            Texture2D? gameIcon = null;
             bool shootyGraphic = false;
             if (ResourceLoader.Exists("res://Assets/Pets/Shooty.png"))
             {
                 try
                 {
-                    icon = ResourceLoader.Load<Texture2D>("res://Assets/Pets/Shooty.png");
-                    shootyGraphic = icon != null;
+                    gameIcon = ResourceLoader.Load<Texture2D>("res://Assets/Pets/Shooty.png");
+                    shootyGraphic = gameIcon != null;
                 }
-                catch { icon = null; }
+                catch { gameIcon = null; }
             }
 
-            if (icon == null && _settings.CustomPetIcon)
-            {
-                string customPath = Path.Combine(_ctx.Directory, "pet.png");
-                if (File.Exists(customPath))
-                {
-                    try
-                    {
-                        Image image = Image.LoadFromFile(customPath);
-                        if (!image.IsEmpty())
-                        {
-                            icon = ImageTexture.CreateFromImage(image);
-                            _ctx.Log("Using custom pet.png for the Astrology ETA icon.");
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        _ctx.Log($"Custom pet.png could not be used: {e.GetType().Name}: {e.Message}");
-                    }
-                }
-            }
+            _customPetTexture = LoadCustomPetTexture();
+            bool useCustom = _settings.CustomPetIcon && _customPetTexture != null;
 
+            if (shooty != null)
+                ApplyPetIconOverride(shooty, useCustom);
+
+            Texture2D? icon = useCustom ? _customPetTexture : gameIcon;
             if (icon == null && ResourceLoader.Exists("res://Assets/Icons/Astrology.png"))
             {
                 try { icon = ResourceLoader.Load<Texture2D>("res://Assets/Icons/Astrology.png"); }
@@ -749,6 +740,83 @@ public sealed class BetterAstrologyMod : IMod
         catch (Exception e)
         {
             _ctx.Log($"Could not read the Astrology pet icon yet: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    Texture2D? LoadCustomPetTexture()
+    {
+        string customPath = Path.Combine(_ctx.Directory, "pet.png");
+        if (!File.Exists(customPath)) return null;
+
+        try
+        {
+            Image image = Image.LoadFromFile(customPath);
+            if (image.IsEmpty()) return null;
+            _ctx.Log("Loaded pet.png for the Astrology pet icon.");
+            return ImageTexture.CreateFromImage(image);
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Custom pet.png could not be used: {e.GetType().Name}: {e.Message}");
+            return null;
+        }
+    }
+
+    void ApplyPetIconOverride(Pet pet, bool useCustom)
+    {
+        if (!ReferenceEquals(_shootyPet, pet))
+        {
+            _shootyPet = pet;
+            _shootyDefaultIcon = pet.Icon;
+        }
+
+        Texture2D? target = useCustom ? _customPetTexture : _shootyDefaultIcon;
+        if (target == null || ReferenceEquals(pet.Icon, target)) return;
+
+        try
+        {
+            Accessors.SetPetIcon(pet, target);
+            Callable.From(RefreshPetViews).CallDeferred();
+            _ctx.Log(useCustom
+                ? "Custom pet.png applied to Shooty in the Pets tab."
+                : "Restored the game's Shooty icon in the Pets tab.");
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not update the Shooty icon: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    void RefreshPetViews()
+    {
+        try
+        {
+            Node? root = _ctx.Tree.Root;
+            if (root != null) RefreshPetViews(root);
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not refresh the Pets tab: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    void RefreshPetViews(Node node)
+    {
+        foreach (Node child in node.GetChildren())
+        {
+            if (child is PetsCompletionBreakdownView view)
+            {
+                try
+                {
+                    PetsComponent? pets = Accessors.PetsOf(view);
+                    PetsCompletionComponent? completion = Accessors.PetsCompletionOf(view);
+                    if (pets != null && completion != null)
+                        view.Bind(pets, completion);
+                }
+                catch { }
+            }
+
+            RefreshPetViews(child);
         }
     }
 

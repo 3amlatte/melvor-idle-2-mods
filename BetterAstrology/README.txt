@@ -15,6 +15,8 @@ Quality-of-life additions for Astrology:
     line in the Minor Nodes bubble.
   - Constellation colour setting: recolours the stars and lines on the single
     constellation and the overview cards.
+  - Custom Shooty portrait in the Pets tab and the ETA row, with or without
+    More Pets installed.
   - An exclamation mark on constellation cards when an upgrade is available and the
     node's level requirements are already met. Uses the same marker as Farming.
   - Multipliers are applied before load-time offline progress, so offline study uses them.
@@ -49,12 +51,12 @@ UNINSTALL
 
 NOTES
   Shooty is in the Astrology pet data, but the Shooty pet graphic is missing from the
-  current game build. The ETA line uses the Astrology icon as a placeholder and will
-  switch to Shooty automatically if the graphic is added later.
-  A custom owl astrologer pet is included as pet.png and is used in the ETA line
-  until the game supplies Shooty. Turn off "Use custom pet icon" in settings to
-  use the game's Astrology icon instead. Replace mods\BetterAstrology\pet.png
-  with your own transparent PNG (112x112 recommended) if you prefer different art.
+  current game build. The included owl astrologer art (pet.png) is used for Shooty in
+  the Pets tab and the ETA line, with or without More Pets installed. Turn off
+  "Use custom pet icon" in settings to use the game's own icon instead (currently
+  shown as missing artwork until the game supplies Shooty).
+  Replace mods\BetterAstrology\pet.png with your own transparent PNG (square,
+  512x512 or larger recommended) if you prefer different art.
   Remove any older Astrology knowledge multiplier mod before enabling this one, or both
   will change the same stat.
   Unofficial, fan-made. Not affiliated with Games by Malcs or Jagex.
