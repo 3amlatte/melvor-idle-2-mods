@@ -19,14 +19,30 @@ DIM = (150, 142, 130)
 BORDER = (94, 69, 40)
 PANEL = (18, 15, 11)
 
+SKILL_DIR = ROOT / "MorePets" / "skillpets"
+ICON_DIR = ROOT / "MorePets" / "icons"
+
 PETS = [
-    ("Shooty", "Astrology", "astrologypet.png"),
-    ("Jinx", "Magic", "magicpet.png"),
-    ("Pip", "Prayer", "prayerpet.png"),
-    ("Aaron", "Defence", "defencepet.png"),
-    ("Sparrow", "Ranged", "rangedpet.png"),
-    ("Arya", "Slayer", "slayerpet.png"),
-    ("Toby", "Hitpoints", "hitpointspet.png"),
+    ("Shooty", "Astrology", SKILL_DIR / "astrologypet.png"),
+    ("Jinx", "Magic", SKILL_DIR / "magicpet.png"),
+    ("Pip", "Prayer", SKILL_DIR / "prayerpet.png"),
+    ("Aaron", "Defence", SKILL_DIR / "defencepet.png"),
+    ("Sparrow", "Ranged", SKILL_DIR / "rangedpet.png"),
+    ("Arya", "Slayer", SKILL_DIR / "slayerpet.png"),
+    ("Toby", "Hitpoints", SKILL_DIR / "hitpointspet.png"),
+]
+
+# Mixed line-up for the Nexus thumbnail and header: four skill pets and four
+# dungeon boss pets, alternating so both sides of the mod are represented.
+FEATURED = [
+    ("Shooty", "Astrology", SKILL_DIR / "astrologypet.png"),
+    ("Eraxi", "Dungeon Boss", ICON_DIR / "Eraxi.png"),
+    ("Jinx", "Magic", SKILL_DIR / "magicpet.png"),
+    ("KBD", "Dungeon Boss", ICON_DIR / "KingBlackDragon.png"),
+    ("Pip", "Prayer", SKILL_DIR / "prayerpet.png"),
+    ("Morgis", "Dungeon Boss", ICON_DIR / "Morgis.png"),
+    ("Toby", "Hitpoints", SKILL_DIR / "hitpointspet.png"),
+    ("Kraken", "Dungeon Boss", ICON_DIR / "Kraken.png"),
 ]
 
 
@@ -99,8 +115,8 @@ def overline(d, cx, y, size, text):
         d.line([x1, line_y, x2, line_y], fill=(105, 80, 48), width=max(1, size // 14))
 
 
-def load_pet(name):
-    im = Image.open(ROOT / "MorePets" / "skillpets" / name).convert("RGBA")
+def load_pet(path):
+    im = Image.open(path).convert("RGBA")
     bbox = im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
     return im.crop(bbox) if bbox else im
 
@@ -146,13 +162,13 @@ def build_card(w, h, labels=False, path=None):
     d.text((w / 2, int(150 * s)), "Dungeon boss pets and custom art for the missing skill pets.",
            font=font(FONT_SEMI, int(24 * s)), fill=MUTED, anchor="ma")
 
-    dsize = int(150 * s)
+    dsize = int(140 * s)
     cy = int(330 * s)
     margin = max(int(70 * s), int(dsize / 2 + 26 * s))
-    spacing = (w - margin * 2) / (len(PETS) - 1)
-    for i, (name, skill, file) in enumerate(PETS):
+    spacing = (w - margin * 2) / (len(FEATURED) - 1)
+    for i, (name, skill, pet_path) in enumerate(FEATURED):
         cx = margin + spacing * i
-        medallion(im, load_pet(file), cx, cy, dsize)
+        medallion(im, load_pet(pet_path), cx, cy, dsize)
         if labels:
             d.text((cx, cy + dsize * 0.66), name, font=font(FONT_BOLD, int(20 * s)),
                    fill=CREAM, anchor="ma")
@@ -183,9 +199,9 @@ def build_header(w=2800, h=800, path=None):
     dsize = 280
     cy = 580
     margin = 220
-    spacing = (w - margin * 2) / (len(PETS) - 1)
-    for i, (_, _, file) in enumerate(PETS):
-        medallion(im, load_pet(file), margin + spacing * i, cy, dsize)
+    spacing = (w - margin * 2) / (len(FEATURED) - 1)
+    for i, (_, _, pet_path) in enumerate(FEATURED):
+        medallion(im, load_pet(pet_path), margin + spacing * i, cy, dsize)
 
     if path:
         im.convert("RGB").save(path, quality=95)
