@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.0
+﻿MELVOR AUTO 0.3.1
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.1
+  - Auto Mill keeps your selected recipe. If its ingredients run out, it waits
+    instead of switching to another mill recipe.
 
 WHAT'S NEW IN 0.3.0
   - Auto Sorter: one-click category tabs, preview, apply and undo, plus optional

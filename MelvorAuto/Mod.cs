@@ -817,17 +817,11 @@ public sealed class MelvorAutoMod : IMod
 
             // Only ever start the mill. If it is already running, leave it running: calling
             // ToggleGrainMillTimer(true) while active would restart its timer, and passing false
-            // would stop it.
+            // would stop it. Never change the selected recipe: if its ingredients run out, leave
+            // the mill stopped and wait rather than hopping to another recipe.
             bool started = false;
             if (!_mill.IsActive)
             {
-                if (_mill.SelectedRecipe == null || !_mill.CanCreateRecipe(_mill.SelectedRecipe))
-                {
-                    ActiveGrainMillRecipe? pick = _mill.ActiveRecipes.Values
-                        .FirstOrDefault(r => _mill.CanCreateRecipe(r));
-                    if (pick != null) _mill.SelectRecipe(pick);
-                }
-
                 if (_mill.SelectedRecipe != null && _mill.CanCreateRecipe(_mill.SelectedRecipe))
                     started = _mill.ToggleGrainMillTimer(true);
             }
@@ -853,7 +847,10 @@ public sealed class MelvorAutoMod : IMod
             else if (!_millFailureLogged)
             {
                 _millFailureLogged = true;
-                _ctx.Log($"Grain mill could not be started for {character}; no affordable mill recipe.");
+                _ctx.Log(_mill.SelectedRecipe == null
+                    ? $"Grain mill could not be started for {character}; select a mill recipe."
+                    : $"Grain mill is waiting for ingredients for " +
+                      $"{_mill.SelectedRecipe.Recipe.DisplayName.Text} for {character}.");
             }
         }
         catch (Exception e)
