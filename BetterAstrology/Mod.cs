@@ -64,6 +64,9 @@ public sealed class BetterAstrologyMod : IMod
     PopupPanel? _headerColourMenu;
     Button? _headerSettings;
     Control? _headerRoot;
+    CheckBox? _headerCheck;
+    Control? _headerFrame;
+    bool _headerAligned;
     Texture2D? _exclamation;
     Texture2D? _petIcon;
     Texture2D? _customPetTexture;
@@ -367,6 +370,9 @@ public sealed class BetterAstrologyMod : IMod
             row.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             overlay.AddChild(row);
             _headerRoot = overlay;
+            _headerCheck = starCheck;
+            _headerFrame = fixedParent as Control;
+            _headerAligned = false;
             _ctx.Log($"Astrology header controls viewport {viewport.X:0}x{viewport.Y:0} " +
                      $"fixedParent={fixedParent.Name}/{fixedParent.GetType().Name} " +
                      $"pos={x:0},{y:0}.");
@@ -607,6 +613,24 @@ public sealed class BetterAstrologyMod : IMod
                 GodotObject.IsInstanceValid(_headerColourMenu))
             {
                 _headerColourMenu.Hide();
+            }
+        }
+
+        if (!_headerAligned &&
+            _headerRoot != null && GodotObject.IsInstanceValid(_headerRoot) &&
+            _headerCheck != null && GodotObject.IsInstanceValid(_headerCheck) &&
+            _astrologyView != null && GodotObject.IsInstanceValid(_astrologyView) &&
+            _astrologyView.IsVisibleInTree())
+        {
+            float frameTop = _headerFrame != null && GodotObject.IsInstanceValid(_headerFrame)
+                ? _headerFrame.GetGlobalRect().Position.Y
+                : 0f;
+            float checkY = _headerCheck.GetGlobalRect().Position.Y;
+            if (checkY > frameTop + 30f)
+            {
+                _headerRoot.GlobalPosition =
+                    new Vector2(_headerRoot.GlobalPosition.X, checkY - 3f);
+                _headerAligned = true;
             }
         }
 
