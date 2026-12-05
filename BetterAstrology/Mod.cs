@@ -307,21 +307,26 @@ public sealed class BetterAstrologyMod : IMod
             Vector2 viewport = _ctx.Tree.Root.Size;
             _headerLayer = new CanvasLayer { Layer = 111 };
 
-            var margin = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-            margin.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-            margin.AddThemeConstantOverride("margin_top", 145);
-            margin.AddThemeConstantOverride("margin_right", 145);
-            _headerLayer.AddChild(margin);
+            var overlay = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+            overlay.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+            _headerLayer.AddChild(overlay);
             _ctx.Tree.Root.AddChild(_headerLayer);
 
             var row = new HBoxContainer
             {
                 Name = "BetterAstrologyHeaderControls",
                 MouseFilter = Control.MouseFilterEnum.Stop,
-                Alignment = BoxContainer.AlignmentMode.End
+                Alignment = BoxContainer.AlignmentMode.End,
+                CustomMinimumSize = new Vector2(58, 16),
+                Size = new Vector2(58, 16)
             };
             row.AddThemeConstantOverride("separation", 4);
-            margin.AddChild(row);
+            row.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+            row.OffsetLeft = -203;
+            row.OffsetTop = 145;
+            row.OffsetRight = -145;
+            row.OffsetBottom = 161;
+            overlay.AddChild(row);
             _headerRoot = row;
             _ctx.Log($"Astrology header controls viewport {viewport.X:0}x{viewport.Y:0}.");
 
