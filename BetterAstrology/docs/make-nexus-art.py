@@ -382,18 +382,19 @@ def build_banner(size, path):
     draw_overline(im, int(96 * s), s)
     draw_title(im, int(148 * s), int(150 * s), s)
     draw_subtitle(im, int(334 * s),
-                  "One knowledge pool. Shared unlock points. Every constellation in sight.",
+                  "One knowledge pool. Shared unlock points. GP drops, ETAs and a custom pet.",
                   int(32 * s), s)
     draw_section_label(im, int(438 * s), s)
     draw_card(im, int(470 * s), s)
     chips = [
         ("Combined knowledge", "star"),
+        ("Random GP drops", "check"),
+        ("Custom pet icon", "check"),
         ("Sighting x1-10", "star"),
-        ("GP while studying", "check"),
         ("Constellation colours", "star"),
     ]
-    gap = int(330 * s)
-    start = w / 2 - gap * 1.5
+    gap = int(300 * s)
+    start = w / 2 - gap * 2
     for i, (txt, ic) in enumerate(chips):
         draw_chip(im, start + i * gap, int(858 * s), txt, ic, s)
     footer(im, s)
@@ -407,7 +408,9 @@ def build_header(path):
     draw_border(im, 14)
     draw_overline(im, 34, 0.88)
     draw_title(im, 54, 78, 0.92)
-    draw_subtitle(im, 151, "One knowledge pool. Shared unlocks. Every constellation in sight.", 20, 0.9)
+    draw_subtitle(im, 151,
+                  "One knowledge pool. Shared unlocks. GP drops, ETAs and a custom pet.",
+                  20, 0.9)
 
     d = ImageDraw.Draw(im)
     card_w, card_h = 1040, 105
@@ -434,6 +437,10 @@ def build_header(path):
     sub = "next unlock"
     sw = d.textlength(sub, font=f2)
     d.text((x0 + card_w - 28 - sw, y0 + 72), sub, font=f2, fill=DIM)
+
+    draw_subtitle(im, 318,
+                  "RANDOM GP DROPS  ·  CUSTOM PET ICON  ·  CONSTELLATION COLOURS",
+                  13, 0.9, GOLD_SOFT)
 
     footer(im, 0.8)
     im.convert("RGB").save(path, quality=95)
