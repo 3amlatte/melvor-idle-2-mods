@@ -3,7 +3,7 @@ for Melvor Idle 2 (tested on 0.11.8-alpha), needs Melvor Mod Loader 0.2.0+
 
 WHAT'S NEW IN 0.1.3
   - Shooty's custom owl art now defaults to the flatter default-pet style.
-  - The original detailed owl is still included as the "Storybook" pet art option.
+  - The more detailed painterly owl is still included as the "Storybook" pet art option.
 
 WHAT'S NEW IN 0.1.2
   - Shooty uses the custom owl portrait in the Pets tab, with or without More Pets.
@@ -27,7 +27,7 @@ Quality-of-life additions for Astrology:
   - Constellation colour setting: recolours the stars and lines on the single
     constellation and the overview cards.
   - Pet art setting: Flat (default, matches the game's pet style), Storybook
-    (the original detailed owl), or Game icon. Applies to the Pets tab and the
+    (the more detailed painterly owl), or Game icon. Applies to the Pets tab and the
     ETA row.
   - Shooty's permanent bonus once obtained: +20% Astrology knowledge and 20%
     faster studying. Can be turned off in settings.
@@ -70,7 +70,7 @@ NOTES
   Shooty is in the Astrology pet data, but the Shooty pet graphic is missing from the
   current game build. The flat owl art (pet.png) is used by default for Shooty in the
   Pets tab and the ETA line, with or without More Pets installed.
-  Set "Pet art" to Storybook in settings to use the original detailed owl
+  Set "Pet art" to Storybook in settings to use the more detailed painterly owl
   (pet-storybook.png), or Game icon to use the game's own icon (currently shown as
   missing artwork until the game supplies Shooty).
   Replace mods\BetterAstrology\pet.png (Flat) or pet-storybook.png (Storybook) with

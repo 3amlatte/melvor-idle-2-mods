@@ -80,7 +80,7 @@ d.text((x, 110), "Choose either one in the Pet art setting.", font=font(FONT_SEM
 
 bullets = [
     ("Flat", "Default. Matches the game's pet style."),
-    ("Storybook", "The original detailed owl art."),
+    ("Storybook", "A more detailed painterly owl."),
     ("Game icon", "Use the game's own icon instead."),
 ]
 y = 166
