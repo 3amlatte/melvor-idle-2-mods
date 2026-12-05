@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using MelvorModLoader;
 using ThreeAm.Ui;
@@ -7,18 +8,16 @@ using ThreeAm.Ui;
 namespace MelvorAuto;
 
 /// <summary>
-/// Auto Sorter window: settings, preview, apply and undo.
+/// Auto Sorter window: pick a bank tab, choose what it should hold, preview and apply.
 /// </summary>
 internal sealed class BankOrganizerWindow
 {
     static readonly (string Key, string Label, string Hint)[] Options =
     {
-        ("BankOrganizerEnabled", "Enable Auto Sorter",
-            "Allow the bank organizer to build tabs and move stacks."),
         ("BankAutoRoute", "Auto-route new items",
             "Move new items from Inbox to their tab automatically."),
         ("BankSplitGearByStyle", "Split combat gear by style",
-            "Create separate Melee, Ranged and Magic Gear tabs."),
+            "Allow separate Melee, Ranged and Magic Gear tabs."),
         ("BankSortOwnTabs", "Sort items in my own tabs",
             "Move items that belong in a managed tab out of your own tabs."),
         ("BankMoveLockedItems", "Move locked stacks",
@@ -27,19 +26,44 @@ internal sealed class BankOrganizerWindow
             "Leave chests and nests in Inbox so Auto Opener can process them.")
     };
 
+    static readonly BankCategory[] AllCategories =
+    {
+        BankCategory.Inbox,
+        BankCategory.CombatGear,
+        BankCategory.MeleeGear,
+        BankCategory.RangedGear,
+        BankCategory.MagicGear,
+        BankCategory.SkillTools,
+        BankCategory.OresBars,
+        BankCategory.WoodSeeds,
+        BankCategory.FishFood,
+        BankCategory.CraftFletch,
+        BankCategory.FarmHerbs,
+        BankCategory.PotionsMagic,
+        BankCategory.HuntingRanching,
+        BankCategory.MonsterDrops,
+        BankCategory.Collectables
+    };
+
     readonly CanvasLayer _layer;
-    readonly Label _status;
+    readonly CheckBox _enable;
+    readonly OptionButton _tabPicker;
+    readonly OptionButton _typePicker;
     readonly Label _summary;
-    readonly VBoxContainer _tabList;
+    readonly VBoxContainer _samples;
     readonly Button _apply;
     readonly Button _undo;
+    readonly Label _status;
     readonly List<(string Key, CheckBox Box)> _boxes = new();
+    readonly List<int> _tabValues = new();
+    readonly List<BankCategory> _typeValues = new();
     readonly Func<Settings> _settings;
     readonly Action<Settings> _save;
     readonly BankOrganizer _organizer;
     readonly UiPalette _palette;
 
     BankPlan? _plan;
+    bool _syncing;
 
     public BankOrganizerWindow(
         ModContext ctx,
@@ -69,7 +93,7 @@ internal sealed class BankOrganizerWindow
 
         var panel = new PanelContainer
         {
-            CustomMinimumSize = new Vector2(760, 600),
+            CustomMinimumSize = new Vector2(840, 660),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
         panel.Theme = UiTheme.BuildControls(palette);
@@ -85,41 +109,69 @@ internal sealed class BankOrganizerWindow
         title.AddThemeColorOverride("font_color", _palette.Accent);
         column.AddChild(title);
 
-        var subtitle = new Label { Text = "Melvor Auto bank sorter" };
+        var subtitle = new Label { Text = "Pick a bank tab, then choose what it should hold." };
         subtitle.AddThemeFontSizeOverride("font_size", 14);
         subtitle.AddThemeColorOverride("font_color", _palette.Text);
         column.AddChild(subtitle);
 
         var hint = new Label
         {
-            Text = "Preview the plan first. Apply only moves stacks; it never sells or deletes anything. " +
-                   "Undo is available until the game restarts.",
+            Text = "Matching stacks move into the tab and everything else moves back to the Inbox. " +
+                   "Preview first; Apply only moves stacks, and Undo lasts until the game restarts.",
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         hint.AddThemeFontSizeOverride("font_size", 10);
         hint.AddThemeColorOverride("font_color", _palette.Muted);
         column.AddChild(hint);
 
-        foreach (var (key, label, tooltip) in Options)
+        _enable = new CheckBox { Text = "Enable Auto Sorter" };
+        _enable.Toggled += _ => OnSettingChanged();
+        column.AddChild(_enable);
+
+        column.AddChild(new HSeparator());
+
+        _tabPicker = new OptionButton
         {
-            var check = new CheckBox { Text = label, TooltipText = tooltip };
-            _boxes.Add((key, check));
-            column.AddChild(check);
-        }
+            CustomMinimumSize = new Vector2(0, 28),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        _tabPicker.ItemSelected += _ => OnTabChanged();
+        column.AddChild(Row("1. Bank tab", _tabPicker));
+
+        _typePicker = new OptionButton
+        {
+            CustomMinimumSize = new Vector2(0, 28),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        _typePicker.ItemSelected += _ => OnTypeChanged();
+        column.AddChild(Row("2. Tab type", _typePicker));
+
+        _summary = new Label
+        {
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            Text = ""
+        };
+        _summary.AddThemeFontSizeOverride("font_size", 13);
+        _summary.AddThemeColorOverride("font_color", _palette.Accent);
+        column.AddChild(_summary);
+
+        var scroll = new ScrollContainer
+        {
+            CustomMinimumSize = new Vector2(0, 150),
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        column.AddChild(scroll);
+
+        _samples = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _samples.AddThemeConstantOverride("separation", 2);
+        scroll.AddChild(_samples);
 
         var buttons = new HBoxContainer();
         buttons.AddThemeConstantOverride("separation", 8);
         column.AddChild(buttons);
 
-        var saveButton = new Button { Text = "Save settings" };
-        saveButton.Pressed += Save;
-        buttons.AddChild(saveButton);
-
-        var preview = new Button { Text = "Preview" };
-        preview.Pressed += BuildPreview;
-        buttons.AddChild(preview);
-
-        _apply = new Button { Text = "Apply" };
+        _apply = new Button { Text = "Sort this tab" };
         _apply.Pressed += Apply;
         buttons.AddChild(_apply);
 
@@ -131,34 +183,68 @@ internal sealed class BankOrganizerWindow
         close.Pressed += Hide;
         buttons.AddChild(close);
 
+        column.AddChild(new HSeparator());
+
+        var advanced = new Label { Text = "Advanced" };
+        advanced.AddThemeFontSizeOverride("font_size", 13);
+        advanced.AddThemeColorOverride("font_color", _palette.Accent);
+        column.AddChild(advanced);
+
+        var grid = new GridContainer { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        grid.AddThemeConstantOverride("h_separation", 16);
+        grid.AddThemeConstantOverride("v_separation", 4);
+        column.AddChild(grid);
+
+        foreach (var (key, label, tooltip) in Options)
+        {
+            var check = new CheckBox
+            {
+                Text = label,
+                TooltipText = tooltip,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+            };
+            check.Toggled += _ => OnAdvancedToggled(key);
+            _boxes.Add((key, check));
+            grid.AddChild(check);
+        }
+
+        var footer = new HBoxContainer();
+        footer.AddThemeConstantOverride("separation", 8);
+        column.AddChild(footer);
+
+        var saveButton = new Button { Text = "Save settings" };
+        saveButton.Pressed += Save;
+        footer.AddChild(saveButton);
+
         _status = new Label
         {
             Text = "Load a character first.",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
         _status.AddThemeFontSizeOverride("font_size", 11);
         _status.AddThemeColorOverride("font_color", _palette.Muted);
-        column.AddChild(_status);
-
-        _summary = new Label { Text = "" };
-        _summary.AddThemeFontSizeOverride("font_size", 12);
-        _summary.AddThemeColorOverride("font_color", _palette.Accent);
-        column.AddChild(_summary);
-
-        var scroll = new ScrollContainer
-        {
-            CustomMinimumSize = new Vector2(0, 300),
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
-        };
-        column.AddChild(scroll);
-
-        _tabList = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        _tabList.AddThemeConstantOverride("separation", 4);
-        scroll.AddChild(_tabList);
+        footer.AddChild(_status);
 
         ctx.Tree.Root.AddChild(_layer);
         SyncFromSettings();
+    }
+
+    static HBoxContainer Row(string text, Control field)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 10);
+
+        var label = new Label
+        {
+            Text = text,
+            CustomMinimumSize = new Vector2(140, 0)
+        };
+        row.AddChild(label);
+
+        field.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        row.AddChild(field);
+        return row;
     }
 
     public bool Visible => _layer.Visible;
@@ -171,110 +257,275 @@ internal sealed class BankOrganizerWindow
 
     public void Hide() => _layer.Visible = false;
 
-    void Refresh()
+    void OnTabChanged()
+    {
+        if (_syncing) return;
+        RefreshTypes();
+        RefreshPreview();
+    }
+
+    void OnTypeChanged()
+    {
+        if (_syncing) return;
+        RefreshPreview();
+    }
+
+    void OnSettingChanged()
+    {
+        if (_syncing) return;
+        _settings().BankOrganizerEnabled = _enable.ButtonPressed;
+        RefreshPreview();
+    }
+
+    void OnAdvancedToggled(string key)
+    {
+        if (_syncing) return;
+        ReadSettings();
+        if (key == "BankSplitGearByStyle") RefreshTypes();
+        RefreshPreview();
+    }
+
+    void Refresh(string? selectLabel = null)
     {
         SyncFromSettings();
+        RefreshTabs(selectLabel);
+        RefreshTypes();
+        RefreshPreview();
+    }
+
+    int SelectedTabIndex()
+    {
+        int selected = _tabPicker.Selected;
+        if (selected < 0 || selected >= _tabValues.Count) return -1;
+        return _tabValues[selected];
+    }
+
+    BankCategory SelectedCategory()
+    {
+        int selected = _typePicker.Selected;
+        if (selected < 0 || selected >= _typeValues.Count) return BankCategory.Inbox;
+        return _typeValues[selected];
+    }
+
+    void RefreshTabs(string? selectLabel)
+    {
+        int previous = SelectedTabIndex();
+        string? previousLabel = _organizer.Bank != null && previous >= 0 &&
+                                previous < _organizer.Bank.InventoryTabs.Count
+            ? _organizer.Bank.InventoryTabs[previous].Label
+            : null;
+
+        _syncing = true;
+        _tabPicker.Clear();
+        _tabValues.Clear();
+
+        if (_organizer.Bank != null)
+        {
+            for (int i = 0; i < _organizer.Bank.InventoryTabs.Count; i++)
+            {
+                var tab = _organizer.Bank.InventoryTabs[i];
+                int count = tab.Stacks.Count;
+                _tabPicker.AddItem($"{tab.Label}  ({count} stacks)");
+                _tabValues.Add(i);
+            }
+        }
+
+        _tabPicker.AddItem("+ New tab...");
+        _tabValues.Add(-1);
+
+        int choice = 0;
+        string? wanted = selectLabel ?? previousLabel;
+        if (!string.IsNullOrEmpty(wanted) && _organizer.Bank != null)
+        {
+            for (int i = 0; i < _organizer.Bank.InventoryTabs.Count; i++)
+            {
+                if (string.Equals(_organizer.Bank.InventoryTabs[i].Label, wanted,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    choice = i;
+                    break;
+                }
+            }
+        }
+        else if (previous < 0)
+        {
+            choice = _tabValues.Count - 1;
+        }
+
+        _tabPicker.Selected = Math.Clamp(choice, 0, Math.Max(0, _tabValues.Count - 1));
+        _syncing = false;
+    }
+
+    void RefreshTypes(string? preferredLabel = null)
+    {
+        Settings settings = _settings();
+        int tabIndex = SelectedTabIndex();
+        BankCategory? preferred = null;
+
+        if (preferredLabel != null)
+            preferred = MatchCategory(preferredLabel, settings);
+        else if (tabIndex >= 0 && _organizer.Bank != null &&
+                 tabIndex < _organizer.Bank.InventoryTabs.Count)
+            preferred = MatchCategory(_organizer.Bank.InventoryTabs[tabIndex].Label, settings);
+
+        _syncing = true;
+        _typePicker.Clear();
+        _typeValues.Clear();
+
+        if (tabIndex == 0)
+        {
+            AddType(BankCategory.Inbox, settings);
+            _typePicker.Disabled = true;
+        }
+        else
+        {
+            AddType(BankCategory.CombatGear, settings);
+            if (settings.BankSplitGearByStyle)
+            {
+                AddType(BankCategory.MeleeGear, settings);
+                AddType(BankCategory.RangedGear, settings);
+                AddType(BankCategory.MagicGear, settings);
+            }
+            foreach (BankCategory category in AllCategories)
+            {
+                if (category == BankCategory.Inbox ||
+                    category == BankCategory.CombatGear ||
+                    category == BankCategory.MeleeGear ||
+                    category == BankCategory.RangedGear ||
+                    category == BankCategory.MagicGear)
+                    continue;
+                AddType(category, settings);
+            }
+            _typePicker.Disabled = false;
+        }
+
+        int choice = 0;
+        if (preferred != null)
+        {
+            int found = _typeValues.IndexOf(preferred.Value);
+            if (found >= 0) choice = found;
+        }
+        _typePicker.Selected = Math.Clamp(choice, 0, Math.Max(0, _typeValues.Count - 1));
+        _syncing = false;
+    }
+
+    void AddType(BankCategory category, Settings settings)
+    {
+        _typePicker.AddItem(BankOrganizer.Label(category, settings));
+        _typeValues.Add(category);
+    }
+
+    BankCategory? MatchCategory(string label, Settings settings)
+    {
+        foreach (BankCategory category in AllCategories)
+        {
+            if (string.Equals(BankOrganizer.Label(category, settings), label,
+                    StringComparison.OrdinalIgnoreCase))
+                return category;
+        }
+        return null;
+    }
+
+    void RefreshPreview()
+    {
+        _plan = null;
+        ClearSamples();
+        _apply.Disabled = true;
+        _undo.Disabled = !_organizer.HasUndo;
 
         if (_organizer.Conflict)
         {
-            _status.Text = "Easy Bank Setup or Bank Organizer is installed. Disable one before using this.";
             _summary.Text = "";
-            _apply.Disabled = true;
-            _undo.Disabled = !_organizer.HasUndo;
-            ClearTabs();
+            _status.Text = "Easy Bank Setup or Bank Organizer is installed. Disable one before using this.";
             return;
         }
-
         if (_organizer.Bank == null)
         {
+            _summary.Text = "";
             _status.Text = "Load a character first.";
-            _summary.Text = "";
-            _apply.Disabled = true;
-            _undo.Disabled = !_organizer.HasUndo;
-            ClearTabs();
             return;
         }
 
-        if (!_settings().BankOrganizerEnabled)
+        Settings settings = _settings();
+        if (!settings.BankOrganizerEnabled)
         {
-            _status.Text = "Enable Auto Sorter, then preview the plan.";
             _summary.Text = "";
-            _apply.Disabled = true;
-            _undo.Disabled = !_organizer.HasUndo;
-            ClearTabs();
+            _status.Text = "Enable Auto Sorter, then pick a tab and a type.";
             return;
         }
 
-        BuildPreview();
-    }
-
-    void BuildPreview()
-    {
-        ReadChecksIntoSettings();
-        _plan = _organizer.BuildPlan(out string error);
-        ClearTabs();
+        int tabIndex = SelectedTabIndex();
+        BankCategory category = SelectedCategory();
+        _plan = _organizer.BuildPlanForTab(tabIndex, category, out string error);
 
         if (_plan == null)
         {
-            _status.Text = error;
             _summary.Text = "";
-            _apply.Disabled = true;
-            _undo.Disabled = !_organizer.HasUndo;
+            _status.Text = error;
             return;
         }
 
-        _status.Text = "Preview only. Nothing has been moved yet.";
-        _summary.Text = $"{_plan.Moves} moves  â€¢  {_plan.NewTabs} new tabs  â€¢  " +
-                         $"{_plan.LockedSkipped} locked left in place";
+        string target = _plan.RenameTo ?? BankOrganizer.Label(category, settings);
+        _summary.Text = tabIndex < 0
+            ? $"Create a new \"{target}\" tab."
+            : $"Turn \"{_plan.RenameFrom}\" into \"{target}\".";
+        _summary.Text += $"\n{_plan.MovedIn} stack(s) move in, {_plan.MovedOut} move to Inbox, " +
+                         $"{_plan.LockedSkipped} locked left in place.";
+
+        _apply.Text = tabIndex < 0 ? "Create tab and sort" : "Sort this tab";
         _apply.Disabled = false;
         _undo.Disabled = !_organizer.HasUndo;
+        _status.Text = "Preview only. Nothing has been moved yet.";
 
-        foreach (BankPlanTab tab in _plan.Tabs)
+        if (_plan.Samples.Count == 0)
         {
-            var row = new HBoxContainer();
-            var name = new Label { Text = tab.Label + (tab.IsNew ? "  (new)" : "") };
-            name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            name.AddThemeColorOverride("font_color", tab.IsNew ? _palette.Accent : _palette.Text);
-            row.AddChild(name);
-
-            var count = new Label { Text = $"{tab.Count} stacks" };
-            count.AddThemeColorOverride("font_color", _palette.Muted);
-            row.AddChild(count);
-            _tabList.AddChild(row);
+            var none = new Label { Text = "No stacks need to move." };
+            none.AddThemeFontSizeOverride("font_size", 10);
+            none.AddThemeColorOverride("font_color", _palette.Muted);
+            _samples.AddChild(none);
+            return;
         }
 
-        if (_plan.Samples.Count > 0)
+        foreach (string sample in _plan.Samples)
         {
-            _tabList.AddChild(new HSeparator());
-            var sampleTitle = new Label { Text = "Example moves" };
-            sampleTitle.AddThemeColorOverride("font_color", _palette.Muted);
-            _tabList.AddChild(sampleTitle);
-
-            foreach (string sample in _plan.Samples)
+            var row = new Label
             {
-                var label = new Label { Text = sample, AutowrapMode = TextServer.AutowrapMode.WordSmart };
-                label.AddThemeFontSizeOverride("font_size", 10);
-                label.AddThemeColorOverride("font_color", _palette.Muted);
-                _tabList.AddChild(label);
-            }
+                Text = sample,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart
+            };
+            row.AddThemeFontSizeOverride("font_size", 10);
+            row.AddThemeColorOverride("font_color", _palette.Muted);
+            _samples.AddChild(row);
+        }
+    }
+
+    void ClearSamples()
+    {
+        foreach (Node child in _samples.GetChildren())
+        {
+            _samples.RemoveChild(child);
+            child.QueueFree();
         }
     }
 
     void Apply()
     {
-        ReadChecksIntoSettings();
-        _plan = _organizer.BuildPlan(out string error);
-        if (_plan == null)
+        if (_organizer.Bank == null) return;
+
+        int tabIndex = SelectedTabIndex();
+        BankCategory category = SelectedCategory();
+        BankPlan? plan = _organizer.BuildPlanForTab(tabIndex, category, out string error);
+        if (plan == null)
         {
             _status.Text = error;
             return;
         }
 
-        if (_organizer.Apply(_plan, out string message))
+        if (_organizer.Apply(plan, out string message))
         {
             _status.Text = message;
-            _plan = null;
-            BuildPreview();
+            Refresh(plan.RenameTo);
+            _status.Text = message;
         }
         else
         {
@@ -286,44 +537,38 @@ internal sealed class BankOrganizerWindow
     {
         _organizer.Undo(out string message);
         _status.Text = message;
-        BuildPreview();
+        Refresh();
+        _status.Text = message;
     }
 
-    void ReadChecksIntoSettings()
+    void ReadSettings()
     {
         Settings settings = _settings();
+        settings.BankOrganizerEnabled = _enable.ButtonPressed;
         foreach (var (key, box) in _boxes)
             Apply(settings, key, box.ButtonPressed);
     }
 
     void Save()
     {
-        ReadChecksIntoSettings();
-        Settings settings = _settings();
-        _save(settings);
+        ReadSettings();
+        _save(_settings());
+        RefreshPreview();
         _status.Text = "Auto Sorter settings saved.";
-        BuildPreview();
     }
 
     void SyncFromSettings()
     {
         Settings settings = _settings();
+        _syncing = true;
+        _enable.ButtonPressed = settings.BankOrganizerEnabled;
         foreach (var (key, box) in _boxes)
             box.ButtonPressed = Read(settings, key);
-    }
-
-    void ClearTabs()
-    {
-        foreach (Node child in _tabList.GetChildren())
-        {
-            _tabList.RemoveChild(child);
-            child.QueueFree();
-        }
+        _syncing = false;
     }
 
     static bool Read(Settings settings, string key) => key switch
     {
-        "BankOrganizerEnabled" => settings.BankOrganizerEnabled,
         "BankAutoRoute" => settings.BankAutoRoute,
         "BankSplitGearByStyle" => settings.BankSplitGearByStyle,
         "BankSortOwnTabs" => settings.BankSortOwnTabs,
@@ -336,7 +581,6 @@ internal sealed class BankOrganizerWindow
     {
         switch (key)
         {
-            case "BankOrganizerEnabled": settings.BankOrganizerEnabled = value; break;
             case "BankAutoRoute": settings.BankAutoRoute = value; break;
             case "BankSplitGearByStyle": settings.BankSplitGearByStyle = value; break;
             case "BankSortOwnTabs": settings.BankSortOwnTabs = value; break;
@@ -345,6 +589,3 @@ internal sealed class BankOrganizerWindow
         }
     }
 }
-
-
-

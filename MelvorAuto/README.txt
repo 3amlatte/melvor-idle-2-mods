@@ -1,5 +1,10 @@
-﻿MELVOR AUTO 0.3.2
+﻿MELVOR AUTO 0.3.3
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.3
+  - Auto Sorter has a new two-step menu: pick a bank tab, then pick what that
+    tab should hold. Matching items move in, everything else returns to Inbox.
+  - The menu can create a new category tab without leaving the window.
 
 WHAT'S NEW IN 0.3.2
   - The Auto Sorter button now uses the bank's own button style, matching
@@ -94,21 +99,29 @@ AUTO RANCHING
 AUTO SORTER
   Off by default. Open the Bank and click Auto Sorter next to All Tabs.
 
-  It builds category tabs and sorts your stacks into them:
-    Inbox, Combat Gear (or Melee/Ranged/Magic Gear), Skill Tools, Ores & Bars,
-    Wood & Seeds, Fish & Food, Craft & Fletch, Farm & Herbs, Potions & Magic,
-    Hunting & Ranching, Monster Drops and Collectables.
+  Pick the tab you want to sort, then choose what that tab should hold:
+    Inbox (first tab only), Combat Gear (or Melee/Ranged/Magic Gear), Skill Tools,
+    Ores & Bars, Wood & Seeds, Fish & Food, Craft & Fletch, Farm & Herbs,
+    Potions & Magic, Hunting & Ranching, Monster Drops and Collectables.
+  Choose "+ New tab..." in the tab list to create a category tab without leaving
+  the window.
 
-  Preview shows every planned move and every tab that will be created. Nothing moves
-  until Apply. Undo Last Setup restores the previous layout until the game restarts.
+  Preview shows how many stacks move in, how many return to Inbox and how many
+  locked stacks stay. Nothing moves until Apply. Other tabs keep their contents and
+  order; only the selected tab is rebuilt.
 
-  Auto-route (default on) moves new stacks from Inbox to their tab, then sorts that tab.
-  It waits for offline progress to finish and does not fight Auto Burial or Auto Opener.
-  Openables stay in Inbox while Auto Opener is on; their loot is routed after opening.
+  Stacks that match the chosen type are pulled in from the rest of the bank.
+  Stacks already in the selected tab that do not match move back to Inbox.
+  Locked stacks stay where they are unless "Move locked stacks" is enabled.
+  The organizer only moves stacks; it never sells, deletes or changes quantities.
 
-  Existing player tabs are never renamed or deleted. Locked stacks are left where they
-  are unless "Move locked stacks" is enabled. The organizer only moves stacks; it never
-  sells, deletes or changes quantities.
+  Undo restores the previous layout until the game restarts. It refuses if tabs
+  changed after Apply, so it cannot delete new tabs.
+
+  Auto-route (default on) moves new Inbox stacks to an existing tab with the
+  matching type name, then sorts that tab. It waits for offline progress to finish
+  and does not fight Auto Burial or Auto Opener. Openables stay in Inbox while Auto
+  Opener is on; their loot is routed after opening.
 
   Do not run Easy Bank Setup or Bank Organizer at the same time. Melvor Auto detects
   either folder and keeps its own organizer disabled until one is removed.

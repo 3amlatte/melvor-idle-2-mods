@@ -48,6 +48,10 @@ internal sealed class BankPlan
     public int Moves;
     public int NewTabs;
     public int LockedSkipped;
+    public int MovedIn;
+    public int MovedOut;
+    public string? RenameFrom;
+    public string? RenameTo;
     public List<BankPlanTab> Tabs = new();
     public List<string> Samples = new();
 }
@@ -313,6 +317,197 @@ internal sealed class BankOrganizer
         return plan;
     }
 
+    /// <summary>
+    /// Turns one tab into the chosen category. Matching stacks are pulled in from
+    /// the rest of the bank and non-matching stacks are moved back to the Inbox.
+    /// A negative tab index creates a new tab instead.
+    /// </summary>
+    public BankPlan? BuildPlanForTab(int tabIndex, BankCategory category, out string error)
+    {
+        error = "";
+
+        Settings settings = _settings();
+        if (Conflict)
+        {
+            error = "Disable Easy Bank Setup or Bank Organizer before using this.";
+            return null;
+        }
+        if (!settings.BankOrganizerEnabled)
+        {
+            error = "Enable Auto Sorter first.";
+            return null;
+        }
+        if (_bank == null)
+        {
+            error = "Load a character first.";
+            return null;
+        }
+
+        bool createNew = tabIndex < 0;
+        BankConfiguration before = _bank.ExportConfiguration("Melvor Auto undo");
+        BankConfiguration target = _bank.ExportConfiguration("Melvor Auto tab sort");
+
+        if (target.BankTabsInOrder.Count == 0)
+        {
+            error = "The bank has no tabs.";
+            return null;
+        }
+        if (!createNew && tabIndex >= target.BankTabsInOrder.Count)
+        {
+            error = "That tab no longer exists.";
+            return null;
+        }
+        if (!createNew && tabIndex == 0 && category != BankCategory.Inbox)
+        {
+            error = "The first tab is always the Inbox. Pick another tab or create a new one.";
+            return null;
+        }
+        if (createNew && category == BankCategory.Inbox)
+        {
+            error = "The Inbox tab already exists.";
+            return null;
+        }
+
+        string label = Label(category, settings);
+        for (int i = 0; i < target.BankTabsInOrder.Count; i++)
+        {
+            if (createNew || i != tabIndex)
+            {
+                if (string.Equals(target.BankTabsInOrder[i].Label, label, StringComparison.OrdinalIgnoreCase))
+                {
+                    error = $"Another tab is already called \"{label}\".";
+                    return null;
+                }
+            }
+        }
+
+        int destTab;
+        string? renameFrom = null;
+        if (createNew)
+        {
+            destTab = target.BankTabsInOrder.Count;
+            target.BankTabsInOrder.Add(new BankConfiguration.BankTab { Label = label });
+        }
+        else
+        {
+            destTab = tabIndex;
+            renameFrom = target.BankTabsInOrder[tabIndex].Label;
+            target.BankTabsInOrder[tabIndex].Label = label;
+        }
+
+        var beforeLabels = before.BankTabsInOrder.Select(t => t.Label).ToList();
+        var targetLabels = target.BankTabsInOrder.Select(t => t.Label).ToList();
+        var beforeLabelSet = new HashSet<string>(beforeLabels, StringComparer.OrdinalIgnoreCase);
+
+        var stacks = new Dictionary<Item, (IReadonlyItemStack Stack, int Tab)>();
+        for (int i = 0; i < _bank.InventoryTabs.Count; i++)
+        {
+            foreach (IReadonlyItemStack stack in _bank.InventoryTabs[i].Stacks)
+                stacks[stack.Item] = (stack, i);
+        }
+
+        var rows = new List<PlanRow>();
+        int originalIndex = 0;
+        foreach (BankConfiguration.BankItem itemRow in target.ItemsInOrder)
+        {
+            int rowIndex = originalIndex++;
+            if (!_bank.ItemRegistry.TryGetObjectById(itemRow.Id, out Item? item) || item == null) continue;
+            if (!stacks.TryGetValue(item, out var current)) continue;
+
+            int oldTab = current.Tab;
+            int destination = oldTab;
+            bool inSelectedTab = !createNew && oldTab == destTab;
+            bool movable = !current.Stack.IsPlaceholder &&
+                           (!current.Stack.IsLocked || settings.BankMoveLockedItems);
+            bool autoHandled = IsAutoBuried(item, settings) || IsAutoOpened(item, settings);
+            bool matches = MatchesCategory(item, category, settings);
+
+            if (movable)
+            {
+                if (autoHandled) destination = 0;
+                else if (matches) destination = destTab;
+                else if (inSelectedTab) destination = 0;
+            }
+
+            int subRank = destination == destTab ? SubRank(category, SearchText(item)) : 0;
+            int gameOrder = destination == destTab
+                ? (_bank.DefaultSortOrder.TryGetValue(item, out int order) ? order : int.MaxValue)
+                : rowIndex;
+
+            itemRow.BankTabIndex = destination;
+            itemRow.IsLocked = current.Stack.IsLocked;
+            itemRow.IsPlaceholder = current.Stack.IsPlaceholder;
+
+            rows.Add(new PlanRow
+            {
+                Row = itemRow,
+                Item = item,
+                OldTab = oldTab,
+                DestTab = destination,
+                SubRank = subRank,
+                GameOrder = gameOrder,
+                OriginalIndex = rowIndex,
+                StackValue = current.Stack.StackValue,
+                OldLabel = beforeLabels.ElementAtOrDefault(oldTab) ?? "Inbox",
+                NewLabel = targetLabels.ElementAtOrDefault(destination) ?? "Inbox",
+                Locked = current.Stack.IsLocked
+            });
+        }
+
+        rows.Sort((a, b) =>
+        {
+            int compare = a.DestTab.CompareTo(b.DestTab);
+            if (compare != 0) return compare;
+
+            if (a.DestTab == destTab)
+            {
+                compare = a.SubRank.CompareTo(b.SubRank);
+                if (compare != 0) return compare;
+                compare = a.GameOrder.CompareTo(b.GameOrder);
+                if (compare != 0) return compare;
+                compare = b.StackValue.CompareTo(a.StackValue);
+                if (compare != 0) return compare;
+                return string.Compare(a.Item.Id, b.Item.Id, StringComparison.OrdinalIgnoreCase);
+            }
+
+            return a.OriginalIndex.CompareTo(b.OriginalIndex);
+        });
+
+        target.ItemsInOrder = rows.Select(r => r.Row).ToList();
+        target.ItemSortingType = ItemSortingType.Custom;
+        target.AutoSort = before.AutoSort;
+        target.AutomaticItemPlaceholder = before.AutomaticItemPlaceholder;
+
+        var plan = new BankPlan
+        {
+            Before = before,
+            Target = target,
+            Moves = rows.Count(r => r.OldTab != r.DestTab),
+            NewTabs = createNew ? 1 : 0,
+            LockedSkipped = rows.Count(r => r.Locked && !settings.BankMoveLockedItems),
+            MovedIn = rows.Count(r => r.DestTab == destTab && r.OldTab != destTab),
+            MovedOut = createNew ? 0 : rows.Count(r => r.OldTab == destTab && r.DestTab != destTab),
+            RenameFrom = renameFrom,
+            RenameTo = label
+        };
+
+        for (int i = 0; i < target.BankTabsInOrder.Count; i++)
+        {
+            string tabLabel = target.BankTabsInOrder[i].Label;
+            plan.Tabs.Add(new BankPlanTab
+            {
+                Label = tabLabel,
+                Count = rows.Count(r => r.DestTab == i),
+                IsNew = i >= before.BankTabsInOrder.Count || !beforeLabelSet.Contains(tabLabel)
+            });
+        }
+
+        foreach (PlanRow row in rows.Where(r => r.OldTab != r.DestTab).Take(12))
+            plan.Samples.Add($"{row.Item.DisplayName.GetPluralText(1)}: {row.OldLabel} -> {row.NewLabel}");
+
+        return plan;
+    }
+
     public bool Apply(BankPlan plan, out string message)
     {
         if (_bank == null)
@@ -515,7 +710,7 @@ internal sealed class BankOrganizer
         yield return "Collectables";
     }
 
-    static string Label(BankCategory category, Settings settings) => category switch
+    internal static string Label(BankCategory category, Settings settings) => category switch
     {
         BankCategory.Inbox => "Inbox",
         BankCategory.CombatGear => "Combat Gear",
@@ -643,6 +838,19 @@ internal sealed class BankOrganizer
     static bool Has(string text, params string[] words) =>
         words.Any(word => text.Contains(word, StringComparison.OrdinalIgnoreCase));
 
+    static bool MatchesCategory(Item item, BankCategory category, Settings settings)
+    {
+        BankCategory actual = Classify(item, settings);
+        if (category == BankCategory.CombatGear)
+        {
+            return actual == BankCategory.CombatGear ||
+                   actual == BankCategory.MeleeGear ||
+                   actual == BankCategory.RangedGear ||
+                   actual == BankCategory.MagicGear;
+        }
+        return actual == category;
+    }
+
     static bool IsAutoBuried(Item item, Settings settings)
     {
         if (!settings.AutoBuryBones) return false;
@@ -670,6 +878,7 @@ internal sealed class BankOrganizer
         public int DestTab;
         public int SubRank;
         public int GameOrder;
+        public int OriginalIndex;
         public long StackValue;
         public string OldLabel = "";
         public string NewLabel = "";
