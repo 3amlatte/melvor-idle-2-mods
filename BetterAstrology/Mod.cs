@@ -71,6 +71,7 @@ public sealed class BetterAstrologyMod : IMod
         _settingsPath = Path.Combine(ctx.Directory, "settings.json");
         _settings = Settings.Load(_settingsPath, ctx.Log);
         _settingsStamp = File.GetLastWriteTimeUtc(_settingsPath);
+        ctx.Log($"Settings loaded (constellation colour {_settings.ConstellationColour}).");
 
         string modsFolder = Directory.GetParent(ctx.Directory)?.FullName ?? "";
         _modViewerInstalled = File.Exists(Path.Combine(modsFolder, "ModViewer", "ModViewer.dll"));
@@ -290,11 +291,12 @@ public sealed class BetterAstrologyMod : IMod
                 Name = "BetterAstrologyHeaderControls",
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
-            root.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-            root.OffsetLeft = -145;
-            root.OffsetRight = -80;
-            root.OffsetTop = 68;
-            root.OffsetBottom = 84;
+            root.AnchorLeft = 0.885f;
+            root.AnchorRight = 0.885f;
+            root.OffsetLeft = -65;
+            root.OffsetRight = 0;
+            root.OffsetTop = 72;
+            root.OffsetBottom = 88;
             view.AddChild(root);
 
             var row = new HBoxContainer
@@ -735,6 +737,7 @@ public sealed class BetterAstrologyMod : IMod
         _settings = settings;
         _settings.Save(_settingsPath, _ctx.Log);
         _settingsStamp = File.GetLastWriteTimeUtc(_settingsPath);
+        _ctx.Log($"Settings saved (constellation colour {_settings.ConstellationColour}).");
         ApplyModifiers();
         ApplySightingMultiplier();
         ApplyAllConstellationColours();
