@@ -291,10 +291,10 @@ public sealed class BetterAstrologyMod : IMod
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
             root.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-            root.OffsetLeft = -76;
-            root.OffsetRight = -16;
-            root.OffsetTop = 66;
-            root.OffsetBottom = 100;
+            root.OffsetLeft = -145;
+            root.OffsetRight = -80;
+            root.OffsetTop = 68;
+            root.OffsetBottom = 84;
             view.AddChild(root);
 
             var row = new HBoxContainer
@@ -308,8 +308,9 @@ public sealed class BetterAstrologyMod : IMod
 
             _headerColour = new Button
             {
-                CustomMinimumSize = new Vector2(28, 28),
-                TooltipText = "Constellation colour",
+                CustomMinimumSize = new Vector2(38, 14),
+                SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
                 FocusMode = Control.FocusModeEnum.None
             };
             _headerColour.Pressed += () =>
@@ -337,14 +338,25 @@ public sealed class BetterAstrologyMod : IMod
             {
                 TooltipText = "Better Astrology settings",
                 Flat = true,
-                CustomMinimumSize = new Vector2(28, 28),
+                CustomMinimumSize = new Vector2(16, 16),
+                SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
                 FocusMode = Control.FocusModeEnum.None,
                 Modulate = new Color(1, 1, 1, 0.9f)
             };
             try
             {
                 Texture2D? icon = GD.Load<Texture2D>("res://Assets/Icons/Settings_64.png");
-                if (icon != null) _headerSettings.Icon = icon;
+                if (icon != null)
+                {
+                    Image image = icon.GetImage();
+                    if (!image.IsEmpty())
+                    {
+                        image.Resize(14, 14, Image.Interpolation.Lanczos);
+                        _headerSettings.Icon = ImageTexture.CreateFromImage(image);
+                    }
+                    else _headerSettings.Text = "⚙";
+                }
                 else _headerSettings.Text = "⚙";
             }
             catch
