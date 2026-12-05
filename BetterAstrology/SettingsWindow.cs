@@ -111,15 +111,6 @@ internal sealed class SettingsWindow
         colourRow.AddChild(_colour);
         column.AddChild(colourRow);
 
-        var hint = new Label
-        {
-            Text = "1 = normal. 2 = double. Applies immediately, including offline progress.",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart
-        };
-        hint.AddThemeFontSizeOverride("font_size", 10);
-        hint.AddThemeColorOverride("font_color", palette.Muted);
-        column.AddChild(hint);
-
         _status = new Label { Text = "Changes are saved to settings.json." };
         _status.AddThemeFontSizeOverride("font_size", 10);
         _status.AddThemeColorOverride("font_color", palette.Muted);
