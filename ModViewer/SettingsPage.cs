@@ -112,8 +112,7 @@ internal static class SettingsPage
         var customPet = new CheckBox
         {
             Text = "Use custom pet icon",
-            ButtonPressed = Bool(settings, "Astrology Custom Pet Icon", true),
-            TooltipText = "Use the included owl art for Shooty in the Pets tab and the ETA row."
+            ButtonPressed = Bool(settings, "Astrology Custom Pet Icon", true)
         };
         column.AddChild(customPet);
 
