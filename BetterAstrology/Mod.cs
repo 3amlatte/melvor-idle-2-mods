@@ -54,8 +54,6 @@ public sealed class BetterAstrologyMod : IMod
     bool _petIconLoaded;
 
     SettingsWindow? _window;
-    CanvasLayer? _cogLayer;
-    Button? _astrologyCog;
     OptionButton? _headerColour;
     Button? _headerSettings;
     Texture2D? _exclamation;
@@ -82,14 +80,13 @@ public sealed class BetterAstrologyMod : IMod
             _ctx.Log("The Farming needs-attention icon could not be loaded; constellation markers are off.");
 
         _window = new SettingsWindow(ctx, modsFolder, () => _settings, SaveSettings, ctx.Log);
-        BuildAstrologyCog(ctx);
 
         ctx.Tree.NodeAdded += OnNodeAdded;
         ctx.Frame += OnFrame;
         ctx.Frame += SubscribeSaveLoaded;
         ctx.Log(_modViewerInstalled
             ? "Loaded. Settings are in Mod Viewer, or use the gear next to Show Star Minimaps."
-            : "Loaded. Use the gear next to Show Star Minimaps or the bottom-right cog for settings.");
+            : "Loaded. Use the gear next to Show Star Minimaps for settings.");
     }
 
     void OnNodeAdded(Node node)
@@ -98,7 +95,7 @@ public sealed class BetterAstrologyMod : IMod
         if (node is AstrologyActiveView astrologyView)
         {
             _astrologyView = astrologyView;
-            Callable.From(() => AddHeaderControls(astrologyView)).CallDeferred();
+            Callable.From(() => AttachHeaderControls(astrologyView)).CallDeferred();
         }
         if (node is SelectConstellationView view)
             Callable.From(() => AddBadge(view)).CallDeferred();
@@ -274,71 +271,50 @@ public sealed class BetterAstrologyMod : IMod
         TryBind();
     }
 
-    void BuildAstrologyCog(ModContext ctx)
-    {
-        _cogLayer = new CanvasLayer { Layer = 111, Visible = false };
-
-        _astrologyCog = new Button
-        {
-            Icon = GD.Load<Texture2D>("res://Assets/Icons/Settings_64.png"),
-            Flat = true,
-            CustomMinimumSize = new Vector2(40, 40),
-            FocusMode = Control.FocusModeEnum.None,
-            TooltipText = "Better Astrology settings",
-            Modulate = new Color(1, 1, 1, 0.82f),
-        };
-        _astrologyCog.SetAnchorsPreset(Control.LayoutPreset.BottomRight);
-        _astrologyCog.OffsetLeft = -70;
-        _astrologyCog.OffsetRight = -30;
-        _astrologyCog.OffsetTop = -130;
-        _astrologyCog.OffsetBottom = -90;
-        _astrologyCog.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
-        _astrologyCog.AddThemeStyleboxOverride("hover", new StyleBoxEmpty());
-        _astrologyCog.AddThemeStyleboxOverride("pressed", new StyleBoxEmpty());
-        _astrologyCog.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
-        _astrologyCog.Pressed += () => _window?.Toggle();
-
-        _cogLayer.AddChild(_astrologyCog);
-        ctx.Tree.Root.AddChild(_cogLayer);
-    }
-
-    void AddHeaderControls(AstrologyActiveView view)
+    void AttachHeaderControls(AstrologyActiveView view)
     {
         if (!GodotObject.IsInstanceValid(view)) return;
         if (_headerColour != null && GodotObject.IsInstanceValid(_headerColour)) return;
 
+        _headerColour = null;
+        _headerSettings = null;
+        if (view.HasMeta("better_astrology_header_controls"))
+            view.RemoveMeta("better_astrology_header_controls");
+
         try
         {
-            Node? checkbox = view.FindChild("ShowMiniMapCheckBox", true, false);
-            Node? parent = checkbox?.GetParent();
-            if (checkbox == null || parent == null) return;
-
-            HBoxContainer row;
-            if (parent is HBoxContainer existingRow)
+            var root = new Control
             {
-                row = existingRow;
-            }
-            else if (parent is Container container)
-            {
-                int index = checkbox.GetIndex();
-                container.RemoveChild(checkbox);
+                Name = "BetterAstrologyHeaderControls",
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            root.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+            root.OffsetLeft = -300;
+            root.OffsetRight = -80;
+            root.OffsetTop = 62;
+            root.OffsetBottom = 104;
+            view.AddChild(root);
 
-                row = new HBoxContainer { Name = "BetterAstrologyHeaderRow" };
-                row.AddThemeConstantOverride("separation", 8);
-                row.AddChild(checkbox);
-                container.AddChild(row);
-                container.MoveChild(row, index);
-            }
-            else
+            var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop };
+            panel.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+            var style = new StyleBoxFlat
             {
-                return;
-            }
+                BgColor = new Color(0.05f, 0.06f, 0.08f, 0.86f),
+                BorderColor = new Color(1, 1, 1, 0.12f)
+            };
+            style.SetBorderWidthAll(1);
+            style.SetCornerRadiusAll(6);
+            style.SetContentMarginAll(7);
+            panel.AddThemeStyleboxOverride("panel", style);
+            root.AddChild(panel);
 
-            row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+            var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Stop };
+            row.AddThemeConstantOverride("separation", 8);
+            panel.AddChild(row);
 
             _headerColour = new OptionButton
             {
-                CustomMinimumSize = new Vector2(110, 0),
+                CustomMinimumSize = new Vector2(120, 0),
                 TooltipText = "Constellation colour",
                 FocusMode = Control.FocusModeEnum.None
             };
@@ -357,8 +333,9 @@ public sealed class BetterAstrologyMod : IMod
             {
                 TooltipText = "Better Astrology settings",
                 Flat = true,
-                CustomMinimumSize = new Vector2(30, 30),
-                FocusMode = Control.FocusModeEnum.None
+                CustomMinimumSize = new Vector2(32, 32),
+                FocusMode = Control.FocusModeEnum.None,
+                Modulate = new Color(1, 1, 1, 0.9f)
             };
             try
             {
@@ -373,22 +350,13 @@ public sealed class BetterAstrologyMod : IMod
             _headerSettings.Pressed += () => _window?.Toggle();
             row.AddChild(_headerSettings);
 
+            view.SetMeta("better_astrology_header_controls", true);
             SyncHeaderColour();
         }
         catch (Exception e)
         {
             _ctx.Log($"Could not add the Astrology colour picker: {e.GetType().Name}: {e.Message}");
         }
-    }
-
-    void EnsureHeaderControls()
-    {
-        if (_astrologyView == null || !GodotObject.IsInstanceValid(_astrologyView)) return;
-        if (_headerColour != null && GodotObject.IsInstanceValid(_headerColour)) return;
-
-        _headerColour = null;
-        _headerSettings = null;
-        AddHeaderControls(_astrologyView);
     }
 
     void SyncHeaderColour()
@@ -416,12 +384,8 @@ public sealed class BetterAstrologyMod : IMod
                                 && _astrologyView != null
                                 && _astrologyView.IsVisibleInTree();
 
-        if (_cogLayer != null)
-            _cogLayer.Visible = astrologyVisible;
-
         if (!astrologyVisible) return;
 
-        EnsureHeaderControls();
         UpdateBadges();
         UpdateSharedKnowledgeLabels();
         UpdatePanelEta();

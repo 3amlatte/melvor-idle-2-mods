@@ -20,7 +20,6 @@ Quality-of-life additions for Astrology:
   - Multipliers are applied before load-time offline progress, so offline study uses them.
   - If Mod Viewer is installed, settings are also in Mod Viewer.
   - A colour picker and settings gear appear next to "Show Star Minimaps".
-  - The same settings gear also appears at the bottom-right of the Astrology page.
 
 SETTINGS
   settings.json next to the DLL:
