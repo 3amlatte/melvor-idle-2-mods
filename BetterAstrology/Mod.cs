@@ -92,7 +92,6 @@ public sealed class BetterAstrologyMod : IMod
             _ctx.Log("The Farming needs-attention icon could not be loaded; constellation markers are off.");
 
         _window = new SettingsWindow(ctx, modsFolder, () => _settings, SaveSettings, ctx.Log);
-        BuildHeaderOverlay();
 
         ctx.Tree.NodeAdded += OnNodeAdded;
         ctx.Frame += OnFrame;
@@ -108,6 +107,7 @@ public sealed class BetterAstrologyMod : IMod
         if (node is AstrologyActiveView astrologyView)
         {
             _astrologyView = astrologyView;
+            Callable.From(() => AttachHeaderControls(astrologyView)).CallDeferred();
         }
         if (node is SelectConstellationView view)
             Callable.From(() => AddBadge(view)).CallDeferred();
@@ -283,8 +283,22 @@ public sealed class BetterAstrologyMod : IMod
         TryBind();
     }
 
-    void BuildHeaderOverlay()
+    static CheckBox? FindCheckBox(Node node, string text)
     {
+        if (node is CheckBox check && check.Text.Contains(text)) return check;
+
+        foreach (Node child in node.GetChildren())
+        {
+            CheckBox? found = FindCheckBox(child, text);
+            if (found != null) return found;
+        }
+
+        return null;
+    }
+
+    void AttachHeaderControls(AstrologyActiveView view)
+    {
+        if (!GodotObject.IsInstanceValid(view)) return;
         if (_headerRoot != null && GodotObject.IsInstanceValid(_headerRoot) &&
             _headerColour != null && GodotObject.IsInstanceValid(_headerColour))
         {
@@ -315,27 +329,47 @@ public sealed class BetterAstrologyMod : IMod
         {
             Vector2 viewport = _ctx.Tree.Root.Size;
 
-            var overlay = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
-            overlay.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-            _window!.AddOverlay(overlay);
+            CheckBox? starCheck = FindCheckBox(view, "Show Star Minimaps");
+            Node? fixedParent = starCheck;
+            while (fixedParent != null && fixedParent is not ScrollContainer)
+                fixedParent = fixedParent.GetParent();
+            fixedParent = fixedParent?.GetParent() ?? view;
+            while (fixedParent is Container && fixedParent.GetParent() != null)
+                fixedParent = fixedParent.GetParent();
 
-            var row = new HBoxContainer
+            Rect2 frame = fixedParent is Control frameControl
+                ? frameControl.GetGlobalRect()
+                : new Rect2(Vector2.Zero, viewport);
+            Vector2 checkPos = starCheck != null && GodotObject.IsInstanceValid(starCheck)
+                ? starCheck.GetGlobalRect().Position
+                : new Vector2(0, 145);
+
+            float x = frame.End.X - 145 - 58;
+            float y = checkPos.Y - 3;
+
+            var overlay = new Control
             {
                 Name = "BetterAstrologyHeaderControls",
                 MouseFilter = Control.MouseFilterEnum.Stop,
-                Alignment = BoxContainer.AlignmentMode.End,
-                CustomMinimumSize = new Vector2(58, 16),
-                Size = new Vector2(58, 16)
+                TopLevel = true,
+                Position = new Vector2(x, y),
+                Size = new Vector2(58, 22)
+            };
+            fixedParent!.AddChild(overlay);
+            overlay.GlobalPosition = new Vector2(x, y);
+
+            var row = new HBoxContainer
+            {
+                MouseFilter = Control.MouseFilterEnum.Stop,
+                Alignment = BoxContainer.AlignmentMode.End
             };
             row.AddThemeConstantOverride("separation", 4);
-            row.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-            row.OffsetLeft = -203;
-            row.OffsetTop = 145;
-            row.OffsetRight = -145;
-            row.OffsetBottom = 161;
+            row.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             overlay.AddChild(row);
-            _headerRoot = row;
-            _ctx.Log($"Astrology header controls viewport {viewport.X:0}x{viewport.Y:0}.");
+            _headerRoot = overlay;
+            _ctx.Log($"Astrology header controls viewport {viewport.X:0}x{viewport.Y:0} " +
+                     $"fixedParent={fixedParent.Name}/{fixedParent.GetType().Name} " +
+                     $"pos={x:0},{y:0}.");
 
             _headerColour = new Button
             {
@@ -574,14 +608,6 @@ public sealed class BetterAstrologyMod : IMod
             {
                 _headerColourMenu.Hide();
             }
-        }
-
-        if (_game is { IsSaveLoaded: true } &&
-            _astrologyView != null &&
-            GodotObject.IsInstanceValid(_astrologyView) &&
-            _astrologyView.IsVisibleInTree())
-        {
-            PinHeaderRow();
         }
 
         if (++_frame % 30 != 0) return;   // twice a second
