@@ -390,7 +390,7 @@ def build_banner(size, path):
         ("Combined knowledge", "star"),
         ("Random GP drops", "check"),
         ("Custom pet icon", "check"),
-        ("Sighting x1-10", "star"),
+        ("Multipliers x1-10", "star"),
         ("Constellation colours", "star"),
     ]
     gap = int(300 * s)
