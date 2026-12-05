@@ -102,8 +102,7 @@ internal sealed class SettingsWindow
 
         _shootyBonus = new CheckBox
         {
-            Text = "Shooty bonus: +20% knowledge/speed",
-            TooltipText = "Once Shooty is obtained, grants +20% Astrology knowledge and 20% faster studying."
+            Text = "Shooty bonus: +20% knowledge/speed"
         };
         column.AddChild(_shootyBonus);
 

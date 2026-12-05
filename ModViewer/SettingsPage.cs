@@ -119,8 +119,7 @@ internal static class SettingsPage
         var shootyBonus = new CheckBox
         {
             Text = "Shooty bonus: +20% knowledge/speed",
-            ButtonPressed = Bool(settings, "Astrology Shooty Bonus", true),
-            TooltipText = "Once Shooty is obtained, grants +20% Astrology knowledge and 20% faster studying."
+            ButtonPressed = Bool(settings, "Astrology Shooty Bonus", true)
         };
         column.AddChild(shootyBonus);
 
