@@ -461,6 +461,16 @@ public sealed class BetterAstrologyMod : IMod
     {
         // Never touch the Astrology UI while the game is calculating offline progress.
         if (GameAccess.IsComputingOffline) return;
+
+        // Close the standalone settings window as soon as Astrology is no longer on screen.
+        if (_window is { Visible: true } &&
+            (_astrologyView == null ||
+             !GodotObject.IsInstanceValid(_astrologyView) ||
+             !_astrologyView.IsVisibleInTree()))
+        {
+            _window.Hide();
+        }
+
         if (++_frame % 30 != 0) return;   // twice a second
         TryBind();
         ReloadSettingsIfChanged();
