@@ -58,7 +58,6 @@ public sealed class BetterAstrologyMod : IMod
     PopupMenu? _headerColourMenu;
     Button? _headerSettings;
     Control? _headerRoot;
-    Control? _headerHost;
     Texture2D? _exclamation;
     Texture2D? _petIcon;
     TextureRect? _panelPet;
@@ -287,35 +286,28 @@ public sealed class BetterAstrologyMod : IMod
         if (_headerRoot != null && GodotObject.IsInstanceValid(_headerRoot))
             _headerRoot.QueueFree();
         _headerRoot = null;
-        _headerHost = null;
         _headerColour = null;
         _headerColourMenu = null;
         _headerSettings = null;
 
         try
         {
-            Control? host = FindStableHost(view);
-            if (host == null) return;
-
             Rect2 viewRect = view.GetGlobalRect();
-            Rect2 hostRect = host.GetGlobalRect();
-            float rightInset = hostRect.Position.X + hostRect.Size.X -
-                               (viewRect.Position.X + viewRect.Size.X) + 15;
-            float topInset = viewRect.Position.Y - hostRect.Position.Y + 72;
+            CheckBox? checkbox = FindMinimapCheckBox(view) ?? FindMinimapCheckBox(_ctx.Tree.Root);
+            float top = checkbox != null
+                ? checkbox.GetGlobalRect().Position.Y
+                : viewRect.Position.Y + 72;
 
             var root = new Control
             {
                 Name = "BetterAstrologyHeaderControls",
-                MouseFilter = Control.MouseFilterEnum.Ignore
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                TopLevel = true,
+                Position = new Vector2(viewRect.Position.X + viewRect.Size.X - 79, top - 2),
+                Size = new Vector2(64, 16)
             };
-            root.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-            root.OffsetLeft = -rightInset - 64;
-            root.OffsetRight = -rightInset;
-            root.OffsetTop = topInset;
-            root.OffsetBottom = topInset + 16;
-            host.AddChild(root);
+            view.AddChild(root);
             _headerRoot = root;
-            _headerHost = host;
 
             var row = new HBoxContainer
             {
@@ -395,21 +387,20 @@ public sealed class BetterAstrologyMod : IMod
         }
     }
 
-    static Control? FindStableHost(Node view)
+    static CheckBox? FindMinimapCheckBox(Node root)
     {
-        Node? node = view.GetParent();
-        while (node != null)
+        foreach (Node child in root.GetChildren())
         {
-            if (node is ScrollContainer scroll)
+            if (child is CheckBox check &&
+                check.Text.Contains("Minimap", StringComparison.OrdinalIgnoreCase))
             {
-                Node? parent = scroll.GetParent();
-                while (parent != null && parent is not Control)
-                    parent = parent.GetParent();
-                return parent as Control;
+                return check;
             }
-            node = node.GetParent();
+
+            CheckBox? found = FindMinimapCheckBox(child);
+            if (found != null) return found;
         }
-        return view as Control;
+        return null;
     }
 
     void SyncHeaderColour()
@@ -458,7 +449,6 @@ public sealed class BetterAstrologyMod : IMod
             if (!GodotObject.IsInstanceValid(_headerRoot))
             {
                 _headerRoot = null;
-                _headerHost = null;
             }
             else
             {
