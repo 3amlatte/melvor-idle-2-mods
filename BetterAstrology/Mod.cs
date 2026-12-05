@@ -305,27 +305,25 @@ public sealed class BetterAstrologyMod : IMod
         try
         {
             Vector2 viewport = view.GetViewportRect().Size;
-            var root = new Control
-            {
-                Name = "BetterAstrologyHeaderControls",
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-                Size = new Vector2(64, 16)
-            };
             _headerLayer = new CanvasLayer { Layer = 111 };
-            _headerLayer.AddChild(root);
+
+            var margin = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+            margin.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+            margin.AddThemeConstantOverride("margin_top", 145);
+            margin.AddThemeConstantOverride("margin_right", 145);
+            _headerLayer.AddChild(margin);
             _ctx.Tree.Root.AddChild(_headerLayer);
-            root.Position = new Vector2(viewport.X - 145 - 64, 145);
-            _headerRoot = root;
-            _ctx.Log($"Astrology header controls at ({root.Position.X:0},{root.Position.Y:0}) viewport {viewport.X:0}x{viewport.Y:0}.");
 
             var row = new HBoxContainer
             {
+                Name = "BetterAstrologyHeaderControls",
                 MouseFilter = Control.MouseFilterEnum.Stop,
                 Alignment = BoxContainer.AlignmentMode.End
             };
-            row.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             row.AddThemeConstantOverride("separation", 4);
-            root.AddChild(row);
+            margin.AddChild(row);
+            _headerRoot = row;
+            _ctx.Log($"Astrology header controls viewport {viewport.X:0}x{viewport.Y:0}.");
 
             _headerColour = new Button
             {
@@ -481,12 +479,12 @@ public sealed class BetterAstrologyMod : IMod
             _window.Hide();
         }
 
-        if (_headerRoot != null && GodotObject.IsInstanceValid(_headerRoot) &&
+        if (_headerLayer != null && GodotObject.IsInstanceValid(_headerLayer) &&
             (_astrologyView == null ||
              !GodotObject.IsInstanceValid(_astrologyView) ||
              !_astrologyView.IsVisibleInTree()))
         {
-            _headerRoot.Visible = false;
+            _headerLayer.Visible = false;
         }
 
         if (++_frame % 30 != 0) return;   // twice a second
@@ -506,14 +504,9 @@ public sealed class BetterAstrologyMod : IMod
             {
                 _headerRoot = null;
             }
-            else
+            else if (_headerLayer != null && GodotObject.IsInstanceValid(_headerLayer))
             {
-                _headerRoot.Visible = astrologyVisible;
-                if (astrologyVisible)
-                {
-                    Vector2 viewport = _headerRoot.GetViewportRect().Size;
-                    _headerRoot.Position = new Vector2(viewport.X - 145 - 64, 145);
-                }
+                _headerLayer.Visible = astrologyVisible;
             }
         }
 
