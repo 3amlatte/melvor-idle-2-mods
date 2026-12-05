@@ -63,6 +63,7 @@ public sealed class BetterAstrologyMod : IMod
     PopupPanel? _headerColourMenu;
     Button? _headerSettings;
     Control? _headerRoot;
+    CanvasLayer? _headerLayer;
     Texture2D? _exclamation;
     Texture2D? _petIcon;
     Texture2D? _customPetTexture;
@@ -293,6 +294,9 @@ public sealed class BetterAstrologyMod : IMod
 
         if (_headerRoot != null && GodotObject.IsInstanceValid(_headerRoot))
             _headerRoot.QueueFree();
+        if (_headerLayer != null && GodotObject.IsInstanceValid(_headerLayer))
+            _headerLayer.QueueFree();
+        _headerLayer = null;
         _headerRoot = null;
         _headerColour = null;
         _headerColourMenu = null;
@@ -305,13 +309,14 @@ public sealed class BetterAstrologyMod : IMod
             {
                 Name = "BetterAstrologyHeaderControls",
                 MouseFilter = Control.MouseFilterEnum.Ignore,
-                TopLevel = true,
                 Size = new Vector2(64, 16)
             };
-            view.AddChild(root);
-            root.GlobalPosition = new Vector2(viewport.X - 145 - 64, 145);
+            _headerLayer = new CanvasLayer { Layer = 111 };
+            _headerLayer.AddChild(root);
+            _ctx.Tree.Root.AddChild(_headerLayer);
+            root.Position = new Vector2(viewport.X - 145 - 64, 145);
             _headerRoot = root;
-            _ctx.Log($"Astrology header controls at ({root.GlobalPosition.X:0},{root.GlobalPosition.Y:0}) viewport {viewport.X:0}x{viewport.Y:0}.");
+            _ctx.Log($"Astrology header controls at ({root.Position.X:0},{root.Position.Y:0}) viewport {viewport.X:0}x{viewport.Y:0}.");
 
             var row = new HBoxContainer
             {
@@ -331,7 +336,8 @@ public sealed class BetterAstrologyMod : IMod
             };
             _headerColour.Pressed += () =>
             {
-                if (_headerColourMenu == null) return;
+                if (_headerColourMenu == null ||
+                    !GodotObject.IsInstanceValid(_headerColourMenu)) return;
                 Rect2 buttonRect = _headerColour.GetGlobalRect();
                 float x = buttonRect.Position.X +
                           (buttonRect.Size.X - _headerColourMenu.Size.X) * 0.5f;
@@ -375,11 +381,15 @@ public sealed class BetterAstrologyMod : IMod
                     Settings settings = _settings;
                     settings.ConstellationColour = selectedColour;
                     SaveSettings(settings);
-                    _headerColourMenu?.Hide();
+                    if (_headerColourMenu != null &&
+                        GodotObject.IsInstanceValid(_headerColourMenu))
+                    {
+                        _headerColourMenu.Hide();
+                    }
                 };
                 swatchColumn.AddChild(swatch);
             }
-            view.AddChild(_headerColourMenu);
+            _headerLayer?.AddChild(_headerColourMenu);
             Vector2 content = swatchColumn.GetCombinedMinimumSize();
             if (content.X > 0 && content.Y > 0)
             {
@@ -471,6 +481,14 @@ public sealed class BetterAstrologyMod : IMod
             _window.Hide();
         }
 
+        if (_headerRoot != null && GodotObject.IsInstanceValid(_headerRoot) &&
+            (_astrologyView == null ||
+             !GodotObject.IsInstanceValid(_astrologyView) ||
+             !_astrologyView.IsVisibleInTree()))
+        {
+            _headerRoot.Visible = false;
+        }
+
         if (++_frame % 30 != 0) return;   // twice a second
         TryBind();
         ReloadSettingsIfChanged();
@@ -491,6 +509,11 @@ public sealed class BetterAstrologyMod : IMod
             else
             {
                 _headerRoot.Visible = astrologyVisible;
+                if (astrologyVisible)
+                {
+                    Vector2 viewport = _headerRoot.GetViewportRect().Size;
+                    _headerRoot.Position = new Vector2(viewport.X - 145 - 64, 145);
+                }
             }
         }
 
