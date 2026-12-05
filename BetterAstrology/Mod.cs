@@ -441,6 +441,21 @@ public sealed class BetterAstrologyMod : IMod
         }
     }
 
+    void PinHeaderRow()
+    {
+        if (_headerRoot == null || !GodotObject.IsInstanceValid(_headerRoot)) return;
+
+        // The Astrology page scroll transform can leak into the overlay; correct the
+        // vertical offset every frame so the row stays at the same screen height.
+        Vector2 screen = _headerRoot.GetScreenTransform().Origin;
+        float dy = screen.Y - 145f;
+        if (Math.Abs(dy) > 0.5f)
+        {
+            _headerRoot.OffsetTop -= dy;
+            _headerRoot.OffsetBottom -= dy;
+        }
+    }
+
     void LogHeaderDiagnostics()
     {
         if (_headerRoot == null || !GodotObject.IsInstanceValid(_headerRoot)) return;
@@ -448,6 +463,7 @@ public sealed class BetterAstrologyMod : IMod
         try
         {
             _ctx.Log($"Header overlay: row={_headerRoot.GetGlobalRect()} " +
+                     $"screen={_headerRoot.GetScreenTransform().Origin} " +
                      $"parent={_headerRoot.GetParent()?.GetType().Name} " +
                      $"canvas={_headerRoot.GetViewport()?.CanvasTransform}. " +
                      $"Settings overlay: {_window?.LayerDebug}");
@@ -506,6 +522,14 @@ public sealed class BetterAstrologyMod : IMod
             {
                 _headerColourMenu.Hide();
             }
+        }
+
+        if (_game is { IsSaveLoaded: true } &&
+            _astrologyView != null &&
+            GodotObject.IsInstanceValid(_astrologyView) &&
+            _astrologyView.IsVisibleInTree())
+        {
+            PinHeaderRow();
         }
 
         if (++_frame % 30 != 0) return;   // twice a second
