@@ -156,6 +156,7 @@ public sealed class MelvorAutoMod : IMod
         if (view.HasMeta("melvor_auto_sorter_button")) return;
 
         Node? sortAll = view.FindChild("SortAllButton", true, false);
+        if (sortAll == null) sortAll = FindButtonByText(view, "All Tabs");
         if (sortAll == null) return;   // retried from OnFrame once the bank scene is ready
 
         var button = new Button
@@ -178,6 +179,20 @@ public sealed class MelvorAutoMod : IMod
         }
 
         view.SetMeta("melvor_auto_sorter_button", true);
+        _ctx.Log("Auto Sorter button added to the bank.");
+    }
+
+    static Node? FindButtonByText(Node root, string text)
+    {
+        if (root is Button button && button.Text.Contains(text, StringComparison.OrdinalIgnoreCase))
+            return button;
+
+        foreach (Node child in root.GetChildren())
+        {
+            Node? found = FindButtonByText(child, text);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     void OnFrame()
