@@ -332,8 +332,10 @@ public sealed class BetterAstrologyMod : IMod
             _headerColour.Pressed += () =>
             {
                 if (_headerColourMenu == null) return;
-                Vector2 pos = _headerColour.GetGlobalRect().Position +
-                              new Vector2(0, _headerColour.Size.Y + 1);
+                Rect2 buttonRect = _headerColour.GetGlobalRect();
+                float x = buttonRect.Position.X +
+                          (buttonRect.Size.X - _headerColourMenu.Size.X) * 0.5f;
+                Vector2 pos = new(x, buttonRect.Position.Y + buttonRect.Size.Y + 1);
                 _headerColourMenu.Popup(
                     new Rect2I((Vector2I)pos, _headerColourMenu.Size));
             };
