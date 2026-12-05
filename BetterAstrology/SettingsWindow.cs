@@ -13,6 +13,9 @@ internal sealed class SettingsWindow
     readonly LineEdit _knowledge;
     readonly LineEdit _xp;
     readonly LineEdit _sighting;
+    readonly Label _knowledgePreview;
+    readonly Label _xpPreview;
+    readonly Label _sightingPreview;
     readonly CheckBox _gold;
     readonly CheckBox _customPet;
     readonly OptionButton _colour;
@@ -34,26 +37,26 @@ internal sealed class SettingsWindow
         var margin = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         margin.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         margin.AddThemeConstantOverride("margin_left", 12);
-        margin.AddThemeConstantOverride("margin_top", 12);
+        margin.AddThemeConstantOverride("margin_top", 170);
         margin.AddThemeConstantOverride("margin_right", 12);
         margin.AddThemeConstantOverride("margin_bottom", 8);
         _layer.AddChild(margin);
 
-        var bottom = new VBoxContainer
+        var top = new VBoxContainer
         {
-            Alignment = BoxContainer.AlignmentMode.End,
+            Alignment = BoxContainer.AlignmentMode.Begin,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        margin.AddChild(bottom);
+        margin.AddChild(top);
 
         var right = new HBoxContainer
         {
             Alignment = BoxContainer.AlignmentMode.End,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        bottom.AddChild(right);
+        top.AddChild(right);
 
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(330, 0) };
+        var panel = new PanelContainer { CustomMinimumSize = new Vector2(360, 0) };
         panel.Theme = UiTheme.BuildControls(palette);
         panel.AddThemeStyleboxOverride("panel", UiTheme.PanelBox(palette));
         right.AddChild(panel);
@@ -67,9 +70,9 @@ internal sealed class SettingsWindow
         title.AddThemeColorOverride("font_color", palette.Accent);
         column.AddChild(title);
 
-        _knowledge = AddMultiplierRow(column, "Knowledge", "1");
-        _xp = AddMultiplierRow(column, "Astrology XP", "1");
-        _sighting = AddMultiplierRow(column, "Sighting gain", "1");
+        (_knowledge, _knowledgePreview) = AddMultiplierRow(column, "Knowledge", "1", palette.Muted);
+        (_xp, _xpPreview) = AddMultiplierRow(column, "Astrology XP", "1", palette.Muted);
+        (_sighting, _sightingPreview) = AddMultiplierRow(column, "Sighting gain", "1", palette.Muted);
 
         _gold = new CheckBox { Text = "Gold drops while studying", ButtonPressed = true };
         column.AddChild(_gold);
@@ -124,12 +127,13 @@ internal sealed class SettingsWindow
         Sync();
     }
 
-    static LineEdit AddMultiplierRow(VBoxContainer column, string labelText, string value)
+    static (LineEdit Edit, Label Preview) AddMultiplierRow(
+        VBoxContainer column, string labelText, string value, Color muted)
     {
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 6);
 
-        var label = new Label { Text = labelText, CustomMinimumSize = new Vector2(105, 0) };
+        var label = new Label { Text = labelText, CustomMinimumSize = new Vector2(95, 0) };
         row.AddChild(label);
 
         var edit = new LineEdit
@@ -139,8 +143,32 @@ internal sealed class SettingsWindow
             CustomMinimumSize = new Vector2(0, 24)
         };
         row.AddChild(edit);
+
+        var preview = new Label
+        {
+            Text = "1x (100%)",
+            CustomMinimumSize = new Vector2(78, 0),
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        preview.AddThemeFontSizeOverride("font_size", 10);
+        preview.AddThemeColorOverride("font_color", muted);
+        row.AddChild(preview);
+
+        edit.TextChanged += _ => UpdateMultiplierPreview(edit, preview);
         column.AddChild(row);
-        return edit;
+        return (edit, preview);
+    }
+
+    static void UpdateMultiplierPreview(LineEdit edit, Label preview)
+    {
+        if (!double.TryParse(edit.Text.Trim(), out double value))
+        {
+            preview.Text = "—";
+            return;
+        }
+
+        value = Math.Clamp(value, 1.0, 10.0);
+        preview.Text = $"{value:0.##}x ({value * 100:0}%)";
     }
 
     public bool Visible => _layer.Visible;
@@ -159,6 +187,9 @@ internal sealed class SettingsWindow
         _knowledge.Text = settings.KnowledgeMultiplier.ToString("0.##");
         _xp.Text = settings.XpMultiplier.ToString("0.##");
         _sighting.Text = settings.SightingMultiplier.ToString("0.##");
+        UpdateMultiplierPreview(_knowledge, _knowledgePreview);
+        UpdateMultiplierPreview(_xp, _xpPreview);
+        UpdateMultiplierPreview(_sighting, _sightingPreview);
         _gold.ButtonPressed = settings.GoldDrops;
         _customPet.ButtonPressed = settings.CustomPetIcon;
 

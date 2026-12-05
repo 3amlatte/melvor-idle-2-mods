@@ -328,9 +328,22 @@ public sealed class BetterAstrologyMod : IMod
                               new Vector2(0, _headerColour.Size.Y);
                 _headerColourMenu.Popup(new Rect2I((Vector2I)pos, new Vector2I(1, 1)));
             };
+            _headerColour.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
             row.AddChild(_headerColour);
 
             _headerColourMenu = new PopupMenu();
+            var popupStyle = new StyleBoxFlat
+            {
+                BgColor = new Color(0.05f, 0.06f, 0.08f, 0.95f),
+                BorderColor = new Color(1, 1, 1, 0.12f)
+            };
+            popupStyle.SetBorderWidthAll(0);
+            popupStyle.SetContentMarginAll(2);
+            _headerColourMenu.AddThemeStyleboxOverride("panel", popupStyle);
+            _headerColourMenu.AddThemeConstantOverride("item_start_padding", 2);
+            _headerColourMenu.AddThemeConstantOverride("item_end_padding", 2);
+            _headerColourMenu.AddThemeConstantOverride("v_separation", 2);
+            _headerColourMenu.AddThemeConstantOverride("h_separation", 2);
             for (int i = 0; i < SettingsWindow.Colours.Length; i++)
             {
                 _headerColourMenu.AddIconItem(
@@ -410,12 +423,9 @@ public sealed class BetterAstrologyMod : IMod
 
     static StyleBoxFlat SwatchBox(Color color)
     {
-        var box = new StyleBoxFlat
-        {
-            BgColor = color,
-            BorderColor = new Color(0, 0, 0, 0.45f)
-        };
-        box.SetBorderWidthAll(1);
+        var box = new StyleBoxFlat { BgColor = color };
+        box.SetBorderWidthAll(0);
+        box.SetContentMarginAll(0);
         box.SetCornerRadiusAll(4);
         return box;
     }
