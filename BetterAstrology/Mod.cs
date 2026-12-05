@@ -387,7 +387,6 @@ public sealed class BetterAstrologyMod : IMod
         _headerColour.AddThemeStyleboxOverride("normal", SwatchBox(tint));
         _headerColour.AddThemeStyleboxOverride("hover", SwatchBox(tint.Lightened(0.12f)));
         _headerColour.AddThemeStyleboxOverride("pressed", SwatchBox(tint.Lightened(0.18f)));
-        _headerColour.TooltipText = "Constellation colour: " + name;
     }
 
     static StyleBoxFlat SwatchBox(Color color)
