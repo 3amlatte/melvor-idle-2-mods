@@ -19,8 +19,8 @@ Quality-of-life additions for Astrology:
     More Pets installed.
   - Shooty's permanent bonus once obtained: +20% Astrology knowledge and 20%
     faster studying. Can be turned off in settings.
-  - An exclamation mark on constellation cards when an upgrade is available and the
-    node's level requirements are already met. Uses the same marker as Farming.
+  - An exclamation mark on constellation cards when the constellation is unlocked and
+    an upgrade's skill requirements are already met. Uses the same marker as Farming.
   - Multipliers are applied before load-time offline progress, so offline study uses them.
   - If Mod Viewer is installed, settings are also in Mod Viewer.
   - A colour picker and settings gear appear next to "Show Star Minimaps".
