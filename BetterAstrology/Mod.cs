@@ -338,12 +338,14 @@ public sealed class BetterAstrologyMod : IMod
                 BorderColor = new Color(1, 1, 1, 0.12f)
             };
             popupStyle.SetBorderWidthAll(0);
-            popupStyle.SetContentMarginAll(2);
+            popupStyle.SetContentMarginAll(0);
             _headerColourMenu.AddThemeStyleboxOverride("panel", popupStyle);
-            _headerColourMenu.AddThemeConstantOverride("item_start_padding", 2);
-            _headerColourMenu.AddThemeConstantOverride("item_end_padding", 2);
-            _headerColourMenu.AddThemeConstantOverride("v_separation", 2);
-            _headerColourMenu.AddThemeConstantOverride("h_separation", 2);
+            _headerColourMenu.AddThemeConstantOverride("item_start_padding", 0);
+            _headerColourMenu.AddThemeConstantOverride("item_end_padding", 0);
+            _headerColourMenu.AddThemeConstantOverride("v_separation", 1);
+            _headerColourMenu.AddThemeConstantOverride("h_separation", 0);
+            _headerColourMenu.MinSize = new Vector2I(38, 0);
+            _headerColourMenu.MaxSize = new Vector2I(38, 10000);
             for (int i = 0; i < SettingsWindow.Colours.Length; i++)
             {
                 _headerColourMenu.AddIconItem(
@@ -1038,4 +1040,5 @@ public sealed class BetterAstrologyMod : IMod
         return $"{total}s";
     }
 }
+
 

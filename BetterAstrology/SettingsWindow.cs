@@ -10,12 +10,15 @@ internal sealed class SettingsWindow
     internal static readonly string[] Colours = { "Gold", "Blue", "Purple", "Green", "Red", "White", "Original" };
 
     readonly CanvasLayer _layer;
-    readonly LineEdit _knowledge;
-    readonly LineEdit _xp;
-    readonly LineEdit _sighting;
+    readonly OptionButton _knowledge;
+    readonly OptionButton _xp;
+    readonly OptionButton _sighting;
     readonly Label _knowledgePreview;
     readonly Label _xpPreview;
     readonly Label _sightingPreview;
+    readonly List<double> _knowledgeValues;
+    readonly List<double> _xpValues;
+    readonly List<double> _sightingValues;
     readonly CheckBox _gold;
     readonly CheckBox _customPet;
     readonly OptionButton _colour;
@@ -70,9 +73,12 @@ internal sealed class SettingsWindow
         title.AddThemeColorOverride("font_color", palette.Accent);
         column.AddChild(title);
 
-        (_knowledge, _knowledgePreview) = AddMultiplierRow(column, "Knowledge", "1", palette.Muted);
-        (_xp, _xpPreview) = AddMultiplierRow(column, "Astrology XP", "1", palette.Muted);
-        (_sighting, _sightingPreview) = AddMultiplierRow(column, "Sighting gain", "1", palette.Muted);
+        (_knowledge, _knowledgePreview, _knowledgeValues) =
+            AddMultiplierRow(column, "Knowledge", 1.0, palette.Muted);
+        (_xp, _xpPreview, _xpValues) =
+            AddMultiplierRow(column, "Astrology XP", 1.0, palette.Muted);
+        (_sighting, _sightingPreview, _sightingValues) =
+            AddMultiplierRow(column, "Sighting gain", 1.0, palette.Muted);
 
         _gold = new CheckBox { Text = "Gold drops while studying", ButtonPressed = true };
         column.AddChild(_gold);
@@ -127,26 +133,42 @@ internal sealed class SettingsWindow
         Sync();
     }
 
-    static (LineEdit Edit, Label Preview) AddMultiplierRow(
-        VBoxContainer column, string labelText, string value, Color muted)
+    static readonly double[] Multipliers =
     {
+        1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0
+    };
+
+    static (OptionButton Picker, Label Preview, List<double> Values) AddMultiplierRow(
+        VBoxContainer column, string labelText, double current, Color muted)
+    {
+        var values = new List<double>(Multipliers);
+        if (!values.Any(value => Math.Abs(value - current) < 0.0001))
+            values.Add(current);
+        values.Sort();
+
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 6);
 
         var label = new Label { Text = labelText, CustomMinimumSize = new Vector2(95, 0) };
         row.AddChild(label);
 
-        var edit = new LineEdit
+        var picker = new OptionButton
         {
-            Text = value,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             CustomMinimumSize = new Vector2(0, 24)
         };
-        row.AddChild(edit);
+        int selected = 0;
+        for (int i = 0; i < values.Count; i++)
+        {
+            picker.AddItem($"{values[i]:0.#}x");
+            if (Math.Abs(values[i] - current) < 0.0001) selected = i;
+        }
+        picker.Selected = selected;
+        row.AddChild(picker);
 
         var preview = new Label
         {
-            Text = "1x (100%)",
+            Text = $"{current:0.##}x ({current * 100:0}%)",
             CustomMinimumSize = new Vector2(78, 0),
             HorizontalAlignment = HorizontalAlignment.Right
         };
@@ -154,20 +176,15 @@ internal sealed class SettingsWindow
         preview.AddThemeColorOverride("font_color", muted);
         row.AddChild(preview);
 
-        edit.TextChanged += _ => UpdateMultiplierPreview(edit, preview);
+        picker.ItemSelected += _ => UpdateMultiplierPreview(picker, preview, values);
         column.AddChild(row);
-        return (edit, preview);
+        return (picker, preview, values);
     }
 
-    static void UpdateMultiplierPreview(LineEdit edit, Label preview)
+    static void UpdateMultiplierPreview(OptionButton picker, Label preview, List<double> values)
     {
-        if (!double.TryParse(edit.Text.Trim(), out double value))
-        {
-            preview.Text = "—";
-            return;
-        }
-
-        value = Math.Clamp(value, 1.0, 10.0);
+        if (picker.Selected < 0 || picker.Selected >= values.Count) return;
+        double value = values[picker.Selected];
         preview.Text = $"{value:0.##}x ({value * 100:0}%)";
     }
 
@@ -181,15 +198,21 @@ internal sealed class SettingsWindow
 
     public void Hide() => _layer.Visible = false;
 
+    static void SelectValue(OptionButton picker, List<double> values, double value)
+    {
+        int index = values.FindIndex(candidate => Math.Abs(candidate - value) < 0.0001);
+        picker.Selected = index >= 0 ? index : 0;
+    }
+
     public void Sync()
     {
         Settings settings = _settings();
-        _knowledge.Text = settings.KnowledgeMultiplier.ToString("0.##");
-        _xp.Text = settings.XpMultiplier.ToString("0.##");
-        _sighting.Text = settings.SightingMultiplier.ToString("0.##");
-        UpdateMultiplierPreview(_knowledge, _knowledgePreview);
-        UpdateMultiplierPreview(_xp, _xpPreview);
-        UpdateMultiplierPreview(_sighting, _sightingPreview);
+        SelectValue(_knowledge, _knowledgeValues, settings.KnowledgeMultiplier);
+        SelectValue(_xp, _xpValues, settings.XpMultiplier);
+        SelectValue(_sighting, _sightingValues, settings.SightingMultiplier);
+        UpdateMultiplierPreview(_knowledge, _knowledgePreview, _knowledgeValues);
+        UpdateMultiplierPreview(_xp, _xpPreview, _xpValues);
+        UpdateMultiplierPreview(_sighting, _sightingPreview, _sightingValues);
         _gold.ButtonPressed = settings.GoldDrops;
         _customPet.ButtonPressed = settings.CustomPetIcon;
 
@@ -201,13 +224,9 @@ internal sealed class SettingsWindow
 
     void Save()
     {
-        if (!double.TryParse(_knowledge.Text.Trim(), out double knowledge) ||
-            !double.TryParse(_xp.Text.Trim(), out double xp) ||
-            !double.TryParse(_sighting.Text.Trim(), out double sighting))
-        {
-            _status.Text = "Enter three numbers.";
-            return;
-        }
+        double knowledge = _knowledgeValues[Math.Clamp(_knowledge.Selected, 0, _knowledgeValues.Count - 1)];
+        double xp = _xpValues[Math.Clamp(_xp.Selected, 0, _xpValues.Count - 1)];
+        double sighting = _sightingValues[Math.Clamp(_sighting.Selected, 0, _sightingValues.Count - 1)];
 
         Settings settings = _settings();
         settings.KnowledgeMultiplier = Math.Clamp(knowledge, 1.0, 10.0);
