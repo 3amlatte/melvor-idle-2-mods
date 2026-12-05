@@ -51,14 +51,16 @@ PERMANENT BUFFS
 
 CUSTOM SKILL PET ART
   The base-game skill pets whose official art is missing from the current build
-  use these custom images in the Pets tab:
-    Magic (Jinx)       magicpet.png
-    Prayer (Pip)       prayerpet.png
-    Defence (Aaron)    defencepet.png
-    Ranged (Sparrow)   rangedpet.png
-    Slayer (Arya)      slayerpet.png
-    Hitpoints (Toby)   hitpointspet.png
+  use these custom images from the skillpets folder:
+    Magic (Jinx)       skillpets\magicpet.png
+    Prayer (Pip)       skillpets\prayerpet.png
+    Defence (Aaron)    skillpets\defencepet.png
+    Ranged (Sparrow)   skillpets\rangedpet.png
+    Slayer (Arya)      skillpets\slayerpet.png
+    Hitpoints (Toby)   skillpets\hitpointspet.png
   Each image has a matching *-silhouette.png used for unowned-pet previews.
+  Add a new <skill>pet.png to skillpets and run make-silhouettes.py to create
+  its silhouette automatically.
 
 SETTINGS
   Open Mod Viewer (F2), click More Pets, and toggle any buff.

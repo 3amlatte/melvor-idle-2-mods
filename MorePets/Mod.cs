@@ -495,7 +495,7 @@ public sealed class MorePetsMod : IMod
         Texture2D? icon = null;
         try
         {
-            string path = Path.Combine(_dir, file);
+            string path = Path.Combine(_dir, "skillpets", file);
             if (File.Exists(path))
             {
                 Image? image = Image.LoadFromFile(path);

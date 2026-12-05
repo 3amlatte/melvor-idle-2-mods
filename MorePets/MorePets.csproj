@@ -11,8 +11,7 @@
 
   <ItemGroup>
     <Content Include="icons\**\*" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="*pet.png" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="*pet-silhouette.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="skillpets\**\*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="settings.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="README.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
