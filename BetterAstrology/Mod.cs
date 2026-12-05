@@ -334,12 +334,13 @@ public sealed class BetterAstrologyMod : IMod
                 if (_headerColourMenu == null) return;
                 Vector2 pos = _headerColour.GetGlobalRect().Position +
                               new Vector2(0, _headerColour.Size.Y + 1);
-                _headerColourMenu.Popup(new Rect2I((Vector2I)pos, new Vector2I(1, 1)));
+                _headerColourMenu.Popup(
+                    new Rect2I((Vector2I)pos, _headerColourMenu.Size));
             };
             _headerColour.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
             row.AddChild(_headerColour);
 
-            _headerColourMenu = new PopupPanel();
+            _headerColourMenu = new PopupPanel { WrapControls = true };
             var popupStyle = new StyleBoxFlat
             {
                 BgColor = new Color(0.07f, 0.08f, 0.10f, 0.98f),
@@ -347,12 +348,19 @@ public sealed class BetterAstrologyMod : IMod
             };
             popupStyle.SetBorderWidthAll(1);
             popupStyle.SetCornerRadiusAll(6);
-            popupStyle.SetContentMarginAll(5);
+            popupStyle.SetContentMarginAll(0);
             _headerColourMenu.AddThemeStyleboxOverride("panel", popupStyle);
+
+            var swatchMargin = new MarginContainer();
+            swatchMargin.AddThemeConstantOverride("margin_left", 5);
+            swatchMargin.AddThemeConstantOverride("margin_top", 5);
+            swatchMargin.AddThemeConstantOverride("margin_right", 5);
+            swatchMargin.AddThemeConstantOverride("margin_bottom", 5);
+            _headerColourMenu.AddChild(swatchMargin);
 
             var swatchColumn = new VBoxContainer();
             swatchColumn.AddThemeConstantOverride("separation", 0);
-            _headerColourMenu.AddChild(swatchColumn);
+            swatchMargin.AddChild(swatchColumn);
 
             foreach (string colour in SettingsWindow.Colours)
             {
@@ -379,6 +387,18 @@ public sealed class BetterAstrologyMod : IMod
                 swatchColumn.AddChild(swatch);
             }
             view.AddChild(_headerColourMenu);
+            Vector2 content = swatchColumn.GetCombinedMinimumSize();
+            if (content.X > 0 && content.Y > 0)
+            {
+                var popupSize = new Vector2I((int)content.X + 12, (int)content.Y + 12);
+                _headerColourMenu.MinSize = popupSize;
+                _headerColourMenu.MaxSize = popupSize;
+                _headerColourMenu.Size = popupSize;
+            }
+            else
+            {
+                _headerColourMenu.ResetSize();
+            }
 
             _headerSettings = new Button
             {
