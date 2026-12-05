@@ -64,7 +64,6 @@ public sealed class BetterAstrologyMod : IMod
     PopupPanel? _headerColourMenu;
     Button? _headerSettings;
     Control? _headerRoot;
-    CanvasLayer? _headerLayer;
     Texture2D? _exclamation;
     Texture2D? _petIcon;
     Texture2D? _customPetTexture;
@@ -294,9 +293,6 @@ public sealed class BetterAstrologyMod : IMod
 
         if (_headerRoot != null && GodotObject.IsInstanceValid(_headerRoot))
             _headerRoot.QueueFree();
-        if (_headerLayer != null && GodotObject.IsInstanceValid(_headerLayer))
-            _headerLayer.QueueFree();
-        _headerLayer = null;
         _headerRoot = null;
         _headerColour = null;
         _headerColourMenu = null;
@@ -305,12 +301,10 @@ public sealed class BetterAstrologyMod : IMod
         try
         {
             Vector2 viewport = _ctx.Tree.Root.Size;
-            _headerLayer = new CanvasLayer { Layer = 111 };
 
             var overlay = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
             overlay.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-            _headerLayer.AddChild(overlay);
-            _ctx.Tree.Root.AddChild(_headerLayer);
+            _window!.AddOverlay(overlay);
 
             var row = new HBoxContainer
             {
@@ -392,7 +386,7 @@ public sealed class BetterAstrologyMod : IMod
                 };
                 swatchColumn.AddChild(swatch);
             }
-            _headerLayer?.AddChild(_headerColourMenu);
+            _window!.AddOverlay(_headerColourMenu);
             Vector2 content = swatchColumn.GetCombinedMinimumSize();
             if (content.X > 0 && content.Y > 0)
             {
@@ -450,13 +444,11 @@ public sealed class BetterAstrologyMod : IMod
     void LogHeaderDiagnostics()
     {
         if (_headerRoot == null || !GodotObject.IsInstanceValid(_headerRoot)) return;
-        if (_headerLayer == null || !GodotObject.IsInstanceValid(_headerLayer)) return;
 
         try
         {
-            _ctx.Log($"Header overlay: parent={_headerLayer.GetParent()?.Name} " +
-                     $"offset={_headerLayer.Offset} transform={_headerLayer.Transform} " +
-                     $"row={_headerRoot.GetGlobalRect()} " +
+            _ctx.Log($"Header overlay: row={_headerRoot.GetGlobalRect()} " +
+                     $"parent={_headerRoot.GetParent()?.GetType().Name} " +
                      $"canvas={_headerRoot.GetViewport()?.CanvasTransform}. " +
                      $"Settings overlay: {_window?.LayerDebug}");
         }
@@ -503,12 +495,17 @@ public sealed class BetterAstrologyMod : IMod
             _window.Hide();
         }
 
-        if (_headerLayer != null && GodotObject.IsInstanceValid(_headerLayer) &&
+        if (_headerRoot != null && GodotObject.IsInstanceValid(_headerRoot) &&
             (_astrologyView == null ||
              !GodotObject.IsInstanceValid(_astrologyView) ||
              !_astrologyView.IsVisibleInTree()))
         {
-            _headerLayer.Visible = false;
+            _headerRoot.Visible = false;
+            if (_headerColourMenu != null &&
+                GodotObject.IsInstanceValid(_headerColourMenu))
+            {
+                _headerColourMenu.Hide();
+            }
         }
 
         if (++_frame % 30 != 0) return;   // twice a second
@@ -528,9 +525,9 @@ public sealed class BetterAstrologyMod : IMod
             {
                 _headerRoot = null;
             }
-            else if (_headerLayer != null && GodotObject.IsInstanceValid(_headerLayer))
+            else if (_headerRoot != null)
             {
-                _headerLayer.Visible = astrologyVisible;
+                _headerRoot.Visible = astrologyVisible;
             }
         }
 

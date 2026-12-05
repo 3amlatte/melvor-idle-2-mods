@@ -17,6 +17,7 @@ internal sealed class SettingsWindow
         UiTheme.Hex("#A99BC4"));
 
     readonly CanvasLayer _layer;
+    readonly Control _content;
     readonly OptionButton _knowledge;
     readonly OptionButton _xp;
     readonly OptionButton _sighting;
@@ -43,7 +44,7 @@ internal sealed class SettingsWindow
         _save = save;
         _log = log;
 
-        _layer = new CanvasLayer { Layer = 112, Visible = false };
+        _layer = new CanvasLayer { Layer = 112 };
 
         var margin = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         margin.SetAnchorsPreset(Control.LayoutPreset.FullRect);
@@ -51,6 +52,8 @@ internal sealed class SettingsWindow
         margin.AddThemeConstantOverride("margin_top", 170);
         margin.AddThemeConstantOverride("margin_right", 12);
         margin.AddThemeConstantOverride("margin_bottom", 8);
+        _content = margin;
+        _content.Visible = false;
         _layer.AddChild(margin);
 
         var top = new VBoxContainer
@@ -251,10 +254,12 @@ internal sealed class SettingsWindow
         return box;
     }
 
-    public bool Visible => _layer.Visible;
+    public bool Visible => _content.Visible;
 
     public string LayerDebug =>
         $"parent={_layer.GetParent()?.Name} offset={_layer.Offset} transform={_layer.Transform}";
+
+    public void AddOverlay(Node overlay) => _layer.AddChild(overlay);
 
     static StyleBox? LoadConstellationPanel()
     {
@@ -278,11 +283,11 @@ internal sealed class SettingsWindow
 
     public void Toggle()
     {
-        if (!_layer.Visible) Sync();
-        _layer.Visible = !_layer.Visible;
+        if (!_content.Visible) Sync();
+        _content.Visible = !_content.Visible;
     }
 
-    public void Hide() => _layer.Visible = false;
+    public void Hide() => _content.Visible = false;
 
     static void SelectValue(OptionButton picker, List<double> values, double value)
     {
