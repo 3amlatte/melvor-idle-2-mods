@@ -64,6 +64,7 @@ internal sealed class BankOrganizer
     readonly Action<string> _log;
     BankInventoryComponent? _bank;
     BankConfiguration? _undo;
+    List<string>? _undoAfterLabels;
 
     bool _busy;
     bool _routePending;
@@ -95,6 +96,7 @@ internal sealed class BankOrganizer
     {
         _bank = bank;
         _undo = null;
+        _undoAfterLabels = null;
         _routePending = false;
     }
 
@@ -102,6 +104,7 @@ internal sealed class BankOrganizer
     {
         _bank = null;
         _undo = null;
+        _undoAfterLabels = null;
         _routePending = false;
         _busy = false;
     }
@@ -327,6 +330,9 @@ internal sealed class BankOrganizer
         try
         {
             _undo = plan.Before;
+            _undoAfterLabels = plan.Target.BankTabsInOrder
+                .Select(t => t.Label)
+                .ToList();
             _bank.ImportConfiguration(plan.Target);
             _bank.IsConfigurationLocked = false;
 
@@ -347,6 +353,7 @@ internal sealed class BankOrganizer
             catch { }
 
             _undo = null;
+            _undoAfterLabels = null;
             message = "Bank Organizer failed: " + e.Message;
             _log(message);
             return false;
@@ -370,6 +377,19 @@ internal sealed class BankOrganizer
             return false;
         }
 
+        // ImportConfiguration removes tabs that are not in the snapshot. If the player
+        // added a tab after Apply, undo would delete it, so refuse in that case.
+        if (_undoAfterLabels != null)
+        {
+            var currentLabels = _bank.InventoryTabs.Select(t => t.Label).ToList();
+            if (currentLabels.Count != _undoAfterLabels.Count ||
+                !currentLabels.SequenceEqual(_undoAfterLabels, StringComparer.OrdinalIgnoreCase))
+            {
+                message = "Bank tabs changed since Apply. Undo would remove new tabs, so it was not applied.";
+                return false;
+            }
+        }
+
         _busy = true;
         try
         {
@@ -377,6 +397,7 @@ internal sealed class BankOrganizer
             _bank.ImportConfiguration(snapshot);
             _bank.IsConfigurationLocked = false;
             _undo = null;
+            _undoAfterLabels = null;
             message = "Bank Organizer: restored the previous bank layout.";
             _log(message);
             return true;

@@ -263,9 +263,14 @@ internal sealed class BankOrganizerWindow
 
     void Apply()
     {
-        if (_plan == null) return;
-
         ReadChecksIntoSettings();
+        _plan = _organizer.BuildPlan(out string error);
+        if (_plan == null)
+        {
+            _status.Text = error;
+            return;
+        }
+
         if (_organizer.Apply(_plan, out string message))
         {
             _status.Text = message;
