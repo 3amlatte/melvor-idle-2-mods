@@ -292,14 +292,7 @@ public sealed class BetterAstrologyMod : IMod
 
         try
         {
-            CheckBox? checkbox = FindMinimapCheckBox(view) ?? FindMinimapCheckBox(_ctx.Tree.Root);
-            if (checkbox?.GetParent() is not Control headerRow)
-            {
-                _ctx.Log("Astrology header controls: Show Star Minimaps row was not found.");
-                return;
-            }
-
-            Rect2 rowRect = headerRow.GetGlobalRect();
+            Vector2 viewport = view.GetViewportRect().Size;
             var root = new Control
             {
                 Name = "BetterAstrologyHeaderControls",
@@ -308,10 +301,9 @@ public sealed class BetterAstrologyMod : IMod
                 Size = new Vector2(64, 16)
             };
             view.AddChild(root);
-            root.GlobalPosition = new Vector2(
-                rowRect.Position.X + rowRect.Size.X - 64 - 5,
-                rowRect.Position.Y + (rowRect.Size.Y - 16) / 2);
+            root.GlobalPosition = new Vector2(viewport.X - 75 - 64, 95);
             _headerRoot = root;
+            _ctx.Log($"Astrology header controls at ({root.GlobalPosition.X:0},{root.GlobalPosition.Y:0}) viewport {viewport.X:0}x{viewport.Y:0}.");
 
             var row = new HBoxContainer
             {
@@ -321,7 +313,6 @@ public sealed class BetterAstrologyMod : IMod
             row.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             row.AddThemeConstantOverride("separation", 4);
             root.AddChild(row);
-            _ctx.Log($"Astrology header controls attached to {headerRow.Name} ({headerRow.GetType().Name}).");
 
             _headerColour = new Button
             {
@@ -390,22 +381,6 @@ public sealed class BetterAstrologyMod : IMod
         {
             _ctx.Log($"Could not add the Astrology colour picker: {e.GetType().Name}: {e.Message}");
         }
-    }
-
-    static CheckBox? FindMinimapCheckBox(Node root)
-    {
-        foreach (Node child in root.GetChildren())
-        {
-            if (child is CheckBox check &&
-                check.Text.Contains("Minimap", StringComparison.OrdinalIgnoreCase))
-            {
-                return check;
-            }
-
-            CheckBox? found = FindMinimapCheckBox(child);
-            if (found != null) return found;
-        }
-        return null;
     }
 
     void SyncHeaderColour()
