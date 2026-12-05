@@ -57,7 +57,8 @@ PERMANENT BUFFS
 CUSTOM SKILL PET ART
   The base-game skill pets whose official art is missing from the current build
   use these custom images from the skillpets folder:
-    Astrology (Shooty) skillpets\astrologypet.png
+    Astrology (Shooty) skillpets\astrologypet.png (Flat)
+                       skillpets\astrologypet-storybook.png (Storybook)
     Magic (Jinx)       skillpets\magicpet.png
     Prayer (Pip)       skillpets\prayerpet.png
     Defence (Aaron)    skillpets\defencepet.png
@@ -69,6 +70,8 @@ CUSTOM SKILL PET ART
   its silhouette automatically.
   When Better Astrology is enabled, it owns Shooty and More Pets skips the
   Astrology override, so the two mods do not fight over the same icon.
+  When Better Astrology is disabled, More Pets follows its Pet art setting
+  (Flat, Storybook or Game icon) so the chosen Astrology style still applies.
 
 SETTINGS
   Open Mod Viewer (F2), click More Pets, and toggle any buff.

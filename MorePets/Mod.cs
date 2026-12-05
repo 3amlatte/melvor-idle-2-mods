@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.Characters;
 using GamesByMalcs.Melvor2.Components.CurrencyWallets;
@@ -437,7 +438,6 @@ public sealed class MorePetsMod : IMod
 
     static readonly Dictionary<string, string> CustomPetArtFiles = new()
     {
-        ["Shooty"] = "astrologypet.png",
         ["Jinx"] = "magicpet.png",
         ["Pip"] = "prayerpet.png",
         ["Aaron"] = "defencepet.png",
@@ -445,6 +445,33 @@ public sealed class MorePetsMod : IMod
         ["Arya"] = "slayerpet.png",
         ["Toby"] = "hitpointspet.png",
     };
+
+    string ReadBetterAstrologyPetArt()
+    {
+        try
+        {
+            string mods = Directory.GetParent(_dir)?.FullName ?? "";
+            string path = Path.Combine(mods, "BetterAstrology", "settings.json");
+            if (!File.Exists(path)) return "Flat";
+
+            JsonNode? root = JsonNode.Parse(File.ReadAllText(path));
+            if (root?["Astrology Pet Art"] is JsonValue artValue &&
+                artValue.TryGetValue(out string? petArt) &&
+                !string.IsNullOrWhiteSpace(petArt))
+            {
+                return petArt!;
+            }
+
+            if (root?["Astrology Custom Pet Icon"] is JsonValue custom &&
+                custom.TryGetValue(out bool enabled))
+            {
+                return enabled ? "Flat" : "Game";
+            }
+        }
+        catch { }
+
+        return "Flat";
+    }
 
     Texture2D? MissingPetArt =>
         _missingPetArt ??= ResourceLoader.Load<Texture2D>("res://Assets/Icons/missing_artwork.png");
@@ -467,7 +494,20 @@ public sealed class MorePetsMod : IMod
                 Pet pet = active.Pet;
                 // Better Astrology owns Shooty when it is enabled; avoid fighting over it.
                 if (betterAstrology && pet.LocalId == "Shooty") continue;
-                if (!CustomPetArtFiles.TryGetValue(pet.LocalId, out string? file)) continue;
+
+                string? file;
+                if (pet.LocalId == "Shooty")
+                {
+                    string art = ReadBetterAstrologyPetArt();
+                    if (art.Equals("Game", StringComparison.OrdinalIgnoreCase)) continue;
+                    file = art.Equals("Storybook", StringComparison.OrdinalIgnoreCase)
+                        ? "astrologypet-storybook.png"
+                        : "astrologypet.png";
+                }
+                else if (!CustomPetArtFiles.TryGetValue(pet.LocalId, out file))
+                {
+                    continue;
+                }
 
                 Texture2D? custom = LoadCustomPetTexture(file);
                 if (custom == null) continue;
