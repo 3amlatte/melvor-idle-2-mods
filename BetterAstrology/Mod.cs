@@ -54,7 +54,8 @@ public sealed class BetterAstrologyMod : IMod
     bool _petIconLoaded;
 
     SettingsWindow? _window;
-    OptionButton? _headerColour;
+    Button? _headerColour;
+    PopupMenu? _headerColourMenu;
     Button? _headerSettings;
     Texture2D? _exclamation;
     Texture2D? _petIcon;
@@ -277,6 +278,7 @@ public sealed class BetterAstrologyMod : IMod
         if (_headerColour != null && GodotObject.IsInstanceValid(_headerColour)) return;
 
         _headerColour = null;
+        _headerColourMenu = null;
         _headerSettings = null;
         if (view.HasMeta("better_astrology_header_controls"))
             view.RemoveMeta("better_astrology_header_controls");
@@ -289,51 +291,53 @@ public sealed class BetterAstrologyMod : IMod
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
             root.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-            root.OffsetLeft = -300;
-            root.OffsetRight = -80;
-            root.OffsetTop = 62;
-            root.OffsetBottom = 104;
+            root.OffsetLeft = -76;
+            root.OffsetRight = -16;
+            root.OffsetTop = 66;
+            root.OffsetBottom = 100;
             view.AddChild(root);
 
-            var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop };
-            panel.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-            var style = new StyleBoxFlat
+            var row = new HBoxContainer
             {
-                BgColor = new Color(0.05f, 0.06f, 0.08f, 0.86f),
-                BorderColor = new Color(1, 1, 1, 0.12f)
+                MouseFilter = Control.MouseFilterEnum.Stop,
+                Alignment = BoxContainer.AlignmentMode.End
             };
-            style.SetBorderWidthAll(1);
-            style.SetCornerRadiusAll(6);
-            style.SetContentMarginAll(7);
-            panel.AddThemeStyleboxOverride("panel", style);
-            root.AddChild(panel);
+            row.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+            row.AddThemeConstantOverride("separation", 4);
+            root.AddChild(row);
 
-            var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Stop };
-            row.AddThemeConstantOverride("separation", 8);
-            panel.AddChild(row);
-
-            _headerColour = new OptionButton
+            _headerColour = new Button
             {
-                CustomMinimumSize = new Vector2(120, 0),
+                CustomMinimumSize = new Vector2(28, 28),
                 TooltipText = "Constellation colour",
                 FocusMode = Control.FocusModeEnum.None
             };
-            foreach (string colour in SettingsWindow.Colours)
-                _headerColour.AddItem(colour);
-            _headerColour.ItemSelected += index =>
+            _headerColour.Pressed += () =>
             {
-                if (index < 0 || index >= SettingsWindow.Colours.Length) return;
-                Settings settings = _settings;
-                settings.ConstellationColour = SettingsWindow.Colours[index];
-                SaveSettings(settings);
+                if (_headerColourMenu == null) return;
+                Vector2 pos = _headerColour.GetGlobalRect().Position +
+                              new Vector2(0, _headerColour.Size.Y);
+                _headerColourMenu.Popup(new Rect2I((Vector2I)pos, new Vector2I(1, 1)));
             };
             row.AddChild(_headerColour);
+
+            _headerColourMenu = new PopupMenu();
+            for (int i = 0; i < SettingsWindow.Colours.Length; i++)
+                _headerColourMenu.AddItem(SettingsWindow.Colours[i], i);
+            _headerColourMenu.IdPressed += id =>
+            {
+                if (id < 0 || id >= SettingsWindow.Colours.Length) return;
+                Settings settings = _settings;
+                settings.ConstellationColour = SettingsWindow.Colours[(int)id];
+                SaveSettings(settings);
+            };
+            view.AddChild(_headerColourMenu);
 
             _headerSettings = new Button
             {
                 TooltipText = "Better Astrology settings",
                 Flat = true,
-                CustomMinimumSize = new Vector2(32, 32),
+                CustomMinimumSize = new Vector2(28, 28),
                 FocusMode = Control.FocusModeEnum.None,
                 Modulate = new Color(1, 1, 1, 0.9f)
             };
@@ -341,11 +345,11 @@ public sealed class BetterAstrologyMod : IMod
             {
                 Texture2D? icon = GD.Load<Texture2D>("res://Assets/Icons/Settings_64.png");
                 if (icon != null) _headerSettings.Icon = icon;
-                else _headerSettings.Text = "Settings";
+                else _headerSettings.Text = "⚙";
             }
             catch
             {
-                _headerSettings.Text = "Settings";
+                _headerSettings.Text = "⚙";
             }
             _headerSettings.Pressed += () => _window?.Toggle();
             row.AddChild(_headerSettings);
@@ -365,8 +369,25 @@ public sealed class BetterAstrologyMod : IMod
 
         int index = Array.FindIndex(SettingsWindow.Colours, colour =>
             colour.Equals(_settings.ConstellationColour, StringComparison.OrdinalIgnoreCase));
-        if (index >= 0 && _headerColour.Selected != index)
-            _headerColour.Select(index);
+        string name = index >= 0 ? SettingsWindow.Colours[index] : _settings.ConstellationColour;
+        Color tint = ConstellationTint(name);
+
+        _headerColour.AddThemeStyleboxOverride("normal", SwatchBox(tint));
+        _headerColour.AddThemeStyleboxOverride("hover", SwatchBox(tint.Lightened(0.12f)));
+        _headerColour.AddThemeStyleboxOverride("pressed", SwatchBox(tint.Lightened(0.18f)));
+        _headerColour.TooltipText = "Constellation colour: " + name;
+    }
+
+    static StyleBoxFlat SwatchBox(Color color)
+    {
+        var box = new StyleBoxFlat
+        {
+            BgColor = color,
+            BorderColor = new Color(0, 0, 0, 0.45f)
+        };
+        box.SetBorderWidthAll(1);
+        box.SetCornerRadiusAll(4);
+        return box;
     }
 
     void OnFrame()
@@ -597,6 +618,18 @@ public sealed class BetterAstrologyMod : IMod
         }
     }
 
+    void ReloadPetIcon()
+    {
+        _petIconLoaded = false;
+        _petIcon = null;
+        if (_panelPet != null)
+        {
+            _panelPet.Texture = null;
+            _panelPet.Visible = false;
+        }
+        if (_astrology != null) LoadPetIcon(_astrology);
+    }
+
     void LoadPetIcon(AstrologyEntity astrology)
     {
         if (_petIconLoaded) return;
@@ -617,7 +650,7 @@ public sealed class BetterAstrologyMod : IMod
                 catch { icon = null; }
             }
 
-            if (icon == null)
+            if (icon == null && _settings.CustomPetIcon)
             {
                 string customPath = Path.Combine(_ctx.Directory, "pet.png");
                 if (File.Exists(customPath))
@@ -677,6 +710,7 @@ public sealed class BetterAstrologyMod : IMod
             ApplySightingMultiplier();
             ApplyAllConstellationColours();
             SyncHeaderColour();
+            ReloadPetIcon();
             _window?.Sync();
         }
         catch (Exception e)
@@ -694,6 +728,7 @@ public sealed class BetterAstrologyMod : IMod
         ApplySightingMultiplier();
         ApplyAllConstellationColours();
         SyncHeaderColour();
+        ReloadPetIcon();
     }
 
     void ApplyModifiers()

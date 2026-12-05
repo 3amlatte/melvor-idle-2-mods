@@ -20,6 +20,9 @@ public sealed class Settings
     [JsonPropertyName("Astrology Constellation Colour")]
     public string ConstellationColour { get; set; } = "Gold";
 
+    [JsonPropertyName("Astrology Custom Pet Icon")]
+    public bool CustomPetIcon { get; set; } = true;
+
     [JsonIgnore]
     public double KnowledgeBonus => Math.Clamp(KnowledgeMultiplier, 1.0, 10.0) - 1.0;
 

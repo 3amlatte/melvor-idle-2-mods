@@ -1,4 +1,4 @@
-BETTER ASTROLOGY 0.1.0
+﻿BETTER ASTROLOGY 0.1.1
 for Melvor Idle 2 (tested on 0.11.8-alpha), needs Melvor Mod Loader 0.2.0+
 
 Quality-of-life additions for Astrology:
@@ -28,12 +28,13 @@ SETTINGS
       "Astrology XP Multiplier": 1,
       "Astrology Sighting Multiplier": 1,
       "Astrology Gold Drops": true,
-      "Astrology Constellation Colour": "Gold"
+      "Astrology Constellation Colour": "Gold",
+      "Astrology Custom Pet Icon": true
     }
 
   Multipliers are clamped to 1x-10x. Set them back to 1 to remove the bonus.
   Mod Viewer shows the multipliers as dropdowns with both the multiplier and the
-  percent, e.g. 3.5x (350%), plus a checkbox for the gold drops.
+  percent, e.g. 3.5x (350%), plus checkboxes for gold drops and the custom pet icon.
 
 INSTALL
   Extract this zip into the Melvor Idle 2 game folder, so the file ends up as
@@ -51,11 +52,13 @@ NOTES
   current game build. The ETA line uses the Astrology icon as a placeholder and will
   switch to Shooty automatically if the graphic is added later.
   A custom owl astrologer pet is included as pet.png and is used in the ETA line
-  until the game supplies Shooty. Replace mods\BetterAstrology\pet.png with your
-  own transparent PNG (112x112 recommended) if you prefer different art.
+  until the game supplies Shooty. Turn off "Use custom pet icon" in settings to
+  use the game's Astrology icon instead. Replace mods\BetterAstrology\pet.png
+  with your own transparent PNG (112x112 recommended) if you prefer different art.
   Remove any older Astrology knowledge multiplier mod before enabling this one, or both
   will change the same stat.
   Unofficial, fan-made. Not affiliated with Games by Malcs or Jagex.
 
 LICENSE
   MIT: free to use, change and share. See the repository's LICENSE file.
+

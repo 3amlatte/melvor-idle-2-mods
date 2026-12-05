@@ -109,6 +109,14 @@ internal static class SettingsPage
         };
         column.AddChild(gold);
 
+        var customPet = new CheckBox
+        {
+            Text = "Use custom pet icon",
+            ButtonPressed = Bool(settings, "Astrology Custom Pet Icon", true),
+            TooltipText = "Use the included owl art in the ETA row when Shooty's graphic is missing."
+        };
+        column.AddChild(customPet);
+
         string currentColour = String(settings, "Astrology Constellation Colour");
         if (string.IsNullOrEmpty(currentColour)) currentColour = "Gold";
 
@@ -147,6 +155,7 @@ internal static class SettingsPage
                 settings["Astrology XP Multiplier"] = JsonValue.Create(xp.Value());
                 settings["Astrology Sighting Multiplier"] = JsonValue.Create(sighting.Value());
                 settings["Astrology Gold Drops"] = JsonValue.Create(gold.ButtonPressed);
+                settings["Astrology Custom Pet Icon"] = JsonValue.Create(customPet.ButtonPressed);
                 int colourIndex = Math.Clamp(colour.Selected, 0, colours.Length - 1);
                 settings["Astrology Constellation Colour"] = JsonValue.Create(colours[colourIndex]);
                 File.WriteAllText(path, settings.ToJsonString(WriteOptions));

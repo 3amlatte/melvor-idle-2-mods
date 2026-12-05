@@ -1,9 +1,9 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>BetterAstrology</AssemblyName>
     <RootNamespace>BetterAstrology</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
 
     <!-- Build straight into the game: mods\BetterAstrology\BetterAstrology.dll -->
     <OutputPath>$(GameDir)\mods\$(AssemblyName)\</OutputPath>
@@ -28,3 +28,4 @@
     </Reference>
   </ItemGroup>
 </Project>
+

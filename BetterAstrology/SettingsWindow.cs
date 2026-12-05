@@ -14,6 +14,7 @@ internal sealed class SettingsWindow
     readonly LineEdit _xp;
     readonly LineEdit _sighting;
     readonly CheckBox _gold;
+    readonly CheckBox _customPet;
     readonly OptionButton _colour;
     readonly Label _status;
     readonly Func<Settings> _settings;
@@ -81,6 +82,13 @@ internal sealed class SettingsWindow
         _gold = new CheckBox { Text = "Gold drops while studying", ButtonPressed = true };
         column.AddChild(_gold);
 
+        _customPet = new CheckBox
+        {
+            Text = "Use custom pet icon",
+            TooltipText = "Use the included owl art in the ETA row when Shooty's graphic is missing."
+        };
+        column.AddChild(_customPet);
+
         var colourRow = new HBoxContainer();
         colourRow.AddThemeConstantOverride("separation", 8);
         var colourLabel = new Label { Text = "Constellation colour" };
@@ -138,6 +146,7 @@ internal sealed class SettingsWindow
         _xp.Text = settings.XpMultiplier.ToString("0.##");
         _sighting.Text = settings.SightingMultiplier.ToString("0.##");
         _gold.ButtonPressed = settings.GoldDrops;
+        _customPet.ButtonPressed = settings.CustomPetIcon;
 
         int colourIndex = Array.FindIndex(Colours,
             colour => colour.Equals(settings.ConstellationColour, StringComparison.OrdinalIgnoreCase));
@@ -160,6 +169,7 @@ internal sealed class SettingsWindow
         settings.XpMultiplier = Math.Clamp(xp, 1.0, 10.0);
         settings.SightingMultiplier = Math.Clamp(sighting, 1.0, 10.0);
         settings.GoldDrops = _gold.ButtonPressed;
+        settings.CustomPetIcon = _customPet.ButtonPressed;
         int colourIndex = Math.Clamp(_colour.Selected, 0, Colours.Length - 1);
         settings.ConstellationColour = Colours[colourIndex];
         _save(settings);
