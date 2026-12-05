@@ -57,6 +57,7 @@ public sealed class BetterAstrologyMod : IMod
     int _frame;
     bool _modViewerInstalled;
     bool _petIconLoaded;
+    bool _headerDiagLogged;
 
     SettingsWindow? _window;
     Button? _headerColour;
@@ -92,6 +93,7 @@ public sealed class BetterAstrologyMod : IMod
             _ctx.Log("The Farming needs-attention icon could not be loaded; constellation markers are off.");
 
         _window = new SettingsWindow(ctx, modsFolder, () => _settings, SaveSettings, ctx.Log);
+        BuildHeaderOverlay();
 
         ctx.Tree.NodeAdded += OnNodeAdded;
         ctx.Frame += OnFrame;
@@ -107,7 +109,6 @@ public sealed class BetterAstrologyMod : IMod
         if (node is AstrologyActiveView astrologyView)
         {
             _astrologyView = astrologyView;
-            Callable.From(() => AttachHeaderControls(astrologyView)).CallDeferred();
         }
         if (node is SelectConstellationView view)
             Callable.From(() => AddBadge(view)).CallDeferred();
@@ -283,9 +284,8 @@ public sealed class BetterAstrologyMod : IMod
         TryBind();
     }
 
-    void AttachHeaderControls(AstrologyActiveView view)
+    void BuildHeaderOverlay()
     {
-        if (!GodotObject.IsInstanceValid(view)) return;
         if (_headerRoot != null && GodotObject.IsInstanceValid(_headerRoot) &&
             _headerColour != null && GodotObject.IsInstanceValid(_headerColour))
         {
@@ -304,7 +304,7 @@ public sealed class BetterAstrologyMod : IMod
 
         try
         {
-            Vector2 viewport = view.GetViewportRect().Size;
+            Vector2 viewport = _ctx.Tree.Root.Size;
             _headerLayer = new CanvasLayer { Layer = 111 };
 
             var margin = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -433,12 +433,31 @@ public sealed class BetterAstrologyMod : IMod
             _headerSettings.Pressed += () => _window?.Toggle();
             row.AddChild(_headerSettings);
 
-            view.SetMeta("better_astrology_header_controls", true);
             SyncHeaderColour();
+            Callable.From(LogHeaderDiagnostics).CallDeferred();
         }
         catch (Exception e)
         {
             _ctx.Log($"Could not add the Astrology colour picker: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    void LogHeaderDiagnostics()
+    {
+        if (_headerRoot == null || !GodotObject.IsInstanceValid(_headerRoot)) return;
+        if (_headerLayer == null || !GodotObject.IsInstanceValid(_headerLayer)) return;
+
+        try
+        {
+            _ctx.Log($"Header overlay: parent={_headerLayer.GetParent()?.Name} " +
+                     $"offset={_headerLayer.Offset} transform={_headerLayer.Transform} " +
+                     $"row={_headerRoot.GetGlobalRect()} " +
+                     $"canvas={_headerRoot.GetViewport()?.CanvasTransform}. " +
+                     $"Settings overlay: {_window?.LayerDebug}");
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Header overlay diagnostic failed: {e.GetType().Name}: {e.Message}");
         }
     }
 
@@ -511,6 +530,12 @@ public sealed class BetterAstrologyMod : IMod
         }
 
         if (!astrologyVisible) return;
+
+        if (!_headerDiagLogged)
+        {
+            _headerDiagLogged = true;
+            LogHeaderDiagnostics();
+        }
 
         UpdateBadges();
         UpdateSharedKnowledgeLabels();

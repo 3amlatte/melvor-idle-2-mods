@@ -253,6 +253,9 @@ internal sealed class SettingsWindow
 
     public bool Visible => _layer.Visible;
 
+    public string LayerDebug =>
+        $"parent={_layer.GetParent()?.Name} offset={_layer.Offset} transform={_layer.Transform}";
+
     static StyleBox? LoadConstellationPanel()
     {
         try
