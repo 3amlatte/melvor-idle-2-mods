@@ -340,9 +340,10 @@ public sealed class BetterAstrologyMod : IMod
             popupStyle.SetBorderWidthAll(0);
             popupStyle.SetContentMarginAll(0);
             _headerColourMenu.AddThemeStyleboxOverride("panel", popupStyle);
+            _headerColourMenu.AddThemeStyleboxOverride("separator", new StyleBoxEmpty());
             _headerColourMenu.AddThemeConstantOverride("item_start_padding", 0);
             _headerColourMenu.AddThemeConstantOverride("item_end_padding", 0);
-            _headerColourMenu.AddThemeConstantOverride("v_separation", 1);
+            _headerColourMenu.AddThemeConstantOverride("v_separation", 0);
             _headerColourMenu.AddThemeConstantOverride("h_separation", 0);
             _headerColourMenu.MinSize = new Vector2I(38, 0);
             _headerColourMenu.MaxSize = new Vector2I(38, 10000);
@@ -1040,5 +1041,6 @@ public sealed class BetterAstrologyMod : IMod
         return $"{total}s";
     }
 }
+
 
 
