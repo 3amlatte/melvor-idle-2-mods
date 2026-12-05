@@ -9,6 +9,13 @@ internal sealed class SettingsWindow
 {
     internal static readonly string[] Colours = { "Gold", "Blue", "Purple", "Green", "Red", "White", "Original" };
 
+    static readonly UiPalette ConstellationPalette = new(
+        "Constellation",
+        UiTheme.Hex("#0A1424"),
+        UiTheme.Hex("#D8B65A"),
+        UiTheme.Hex("#F3EAD2"),
+        UiTheme.Hex("#8FA3BF"));
+
     readonly CanvasLayer _layer;
     readonly OptionButton _knowledge;
     readonly OptionButton _xp;
@@ -31,7 +38,7 @@ internal sealed class SettingsWindow
     public SettingsWindow(ModContext ctx, string modsFolder,
         Func<Settings> settings, Action<Settings> save, Action<string> log)
     {
-        UiPalette palette = UiTheme.Load(modsFolder);
+        UiPalette palette = ConstellationPalette;
         _settings = settings;
         _save = save;
         _log = log;
@@ -62,7 +69,7 @@ internal sealed class SettingsWindow
 
         var panel = new PanelContainer { CustomMinimumSize = new Vector2(360, 0) };
         panel.Theme = UiTheme.BuildControls(palette);
-        panel.AddThemeStyleboxOverride("panel", UiTheme.PanelBox(palette));
+        panel.AddThemeStyleboxOverride("panel", LoadConstellationPanel() ?? UiTheme.PanelBox(palette));
         right.AddChild(panel);
 
         var column = new VBoxContainer();
@@ -197,6 +204,25 @@ internal sealed class SettingsWindow
     }
 
     public bool Visible => _layer.Visible;
+
+    static StyleBox? LoadConstellationPanel()
+    {
+        try
+        {
+            Texture2D? texture = GD.Load<Texture2D>(
+                "res://Assets/UI/Textures/Astrology/TEX_Astrology_Constellation_Unlocked.png");
+            if (texture == null) return null;
+
+            var box = new StyleBoxTexture { Texture = texture };
+            box.SetTextureMarginAll(16);
+            box.SetContentMarginAll(18);
+            return box;
+        }
+        catch
+        {
+            return null;
+        }
+    }
 
     public void Toggle()
     {
