@@ -308,6 +308,9 @@ public sealed class BetterAstrologyMod : IMod
         }
         catch { }
 
+        try { RemoveStaleHeaderButtons(_ctx.Tree.Root); }
+        catch { }
+
         try
         {
             Vector2 viewport = _ctx.Tree.Root.Size;
@@ -466,6 +469,28 @@ public sealed class BetterAstrologyMod : IMod
         }
     }
 
+    static void RemoveStaleHeaderButtons(Node node)
+    {
+        if (node is Button button && button.TooltipText == "Better Astrology settings")
+            button.QueueFree();
+
+        foreach (Node child in node.GetChildren())
+            RemoveStaleHeaderButtons(child);
+    }
+
+    static void CollectHeaderButtons(Node node, List<string> output)
+    {
+        if (node is Button button && button.TooltipText == "Better Astrology settings")
+        {
+            output.Add($"{button.GetGlobalRect()} " +
+                       $"parent={button.GetParent()?.Name}/{button.GetParent()?.GetType().Name} " +
+                       $"vis={button.IsVisibleInTree()}");
+        }
+
+        foreach (Node child in node.GetChildren())
+            CollectHeaderButtons(child, output);
+    }
+
     void LogHeaderDiagnostics()
     {
         if (_headerRoot == null || !GodotObject.IsInstanceValid(_headerRoot)) return;
@@ -484,8 +509,13 @@ public sealed class BetterAstrologyMod : IMod
                 ? $"{_headerColour.GetGlobalRect()} / {_headerColour.GetScreenTransform().Origin}"
                 : "n/a";
 
+            var gears = new List<string>();
+            try { CollectHeaderButtons(_ctx.Tree.Root, gears); }
+            catch { }
+
             _ctx.Log($"Header overlay: count={count} row={_headerRoot.GetGlobalRect()} " +
                      $"screen={_headerRoot.GetScreenTransform().Origin} colour={colour} " +
+                     $"gears={gears.Count} [{string.Join(" | ", gears)}] " +
                      $"parent={_headerRoot.GetParent()?.GetType().Name} " +
                      $"canvas={_headerRoot.GetViewport()?.CanvasTransform}. " +
                      $"Settings overlay: {_window?.LayerDebug}");
