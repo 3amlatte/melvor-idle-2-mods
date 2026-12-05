@@ -14,8 +14,8 @@ using MelvorModLoader;
 namespace SpeedyMill;
 
 /// <summary>
-/// Runs the grain mill's production timer three times as fast by cutting its interval to one
-/// third. The multiplier is a normal game modifier, so the mill screen shows the shorter time
+/// Runs the grain mill's production timer five times as fast by cutting its interval to one
+/// fifth. The multiplier is a normal game modifier, so the mill screen shows the shorter time
 /// and the timer keeps the new speed across recipes, reloads and offline progress.
 /// </summary>
 public sealed class SpeedyMillMod : IMod
@@ -25,11 +25,11 @@ public sealed class SpeedyMillMod : IMod
         public ILocalizedString DisplayName { get; } = new LocalizedString(name);
     }
 
-    static readonly Source SpeedSource = new("Speedy Mill: 500% faster mill");
+    static readonly Source SpeedSource = new("Speedy Mill: 400% faster mill");
 
-    // 500% faster production means the interval is one sixth of normal (6x throughput).
+    // 400% faster production means the interval is one fifth of normal (5x throughput).
     // Negative because the game treats a lower interval as faster.
-    const double IntervalMultiplier = 1.0 / 6.0 - 1.0;
+    const double IntervalMultiplier = 1.0 / 5.0 - 1.0;
 
     ModContext _ctx = null!;
     Game? _game;
@@ -46,7 +46,7 @@ public sealed class SpeedyMillMod : IMod
         ctx.Tree.NodeAdded += OnNodeAdded;
         ctx.Frame += OnFrame;
         ctx.Frame += SubscribeSaveLoaded;
-        ctx.Log("Loaded. Grain mill production runs 500% faster (6x).");
+        ctx.Log("Loaded. Grain mill production runs 400% faster (5x).");
     }
 
     void SubscribeSaveLoaded()
@@ -62,7 +62,7 @@ public sealed class SpeedyMillMod : IMod
     void OnGameSaveLoaded(object? sender, EventArgs e)
     {
         // Fires before the game runs load-time offline ticks. Re-apply the modifier here so
-        // the mill's offline cycles use the 6x interval too.
+        // the mill's offline cycles use the 5x interval too.
         _game = null;
         TryBind();
     }

@@ -1,12 +1,12 @@
-SPEEDY MILL 0.1.3
+SPEEDY MILL 0.1.4
 for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
 
-Makes the grain mill produce six times as fast. "500% faster" is a +500% speed
-increase, so the mill's production interval is cut to one sixth of the normal time:
-a 5 minute cycle becomes 50 seconds.
+Makes the grain mill produce five times as fast. "400% faster" is a +400% speed
+increase, so the mill's production interval is cut to one fifth of the normal time:
+a 5 minute cycle becomes 1 minute.
 
   Normal mill interval   300,000 ms (5 minutes)
-  With Speedy Mill        50,000 ms (50 seconds)
+  With Speedy Mill        60,000 ms (1 minute)
 
 The bonus is a normal game modifier on the mill's PercentInterval stat. It applies to
 every mill recipe, is visible in the mill's own time display, and survives reloads and
@@ -24,7 +24,7 @@ UNINSTALL
   The mill returns to its normal speed on the next start.
 
 NOTES
-  - No settings. The speed is fixed at 6x.
+  - No settings. The speed is fixed at 5x.
   - Uses the game's own mill timer, so XP, products, ingredients and offline progress stay
     exactly as the game intends.
   - Unofficial, fan-made. Not affiliated with Games by Malcs or Jagex.
