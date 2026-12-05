@@ -343,24 +343,15 @@ public sealed class BetterAstrologyMod : IMod
             _headerColourMenu = new PopupPanel { WrapControls = true };
             var popupStyle = new StyleBoxFlat
             {
-                BgColor = new Color(0.07f, 0.08f, 0.10f, 0.98f),
-                BorderColor = new Color(1, 1, 1, 0.16f)
+                BgColor = new Color(0, 0, 0, 0f)
             };
-            popupStyle.SetBorderWidthAll(1);
-            popupStyle.SetCornerRadiusAll(6);
+            popupStyle.SetBorderWidthAll(0);
             popupStyle.SetContentMarginAll(0);
             _headerColourMenu.AddThemeStyleboxOverride("panel", popupStyle);
 
-            var swatchMargin = new MarginContainer();
-            swatchMargin.AddThemeConstantOverride("margin_left", 5);
-            swatchMargin.AddThemeConstantOverride("margin_top", 5);
-            swatchMargin.AddThemeConstantOverride("margin_right", 5);
-            swatchMargin.AddThemeConstantOverride("margin_bottom", 5);
-            _headerColourMenu.AddChild(swatchMargin);
-
             var swatchColumn = new VBoxContainer();
-            swatchColumn.AddThemeConstantOverride("separation", 0);
-            swatchMargin.AddChild(swatchColumn);
+            swatchColumn.AddThemeConstantOverride("separation", 4);
+            _headerColourMenu.AddChild(swatchColumn);
 
             foreach (string colour in SettingsWindow.Colours)
             {
@@ -373,9 +364,9 @@ public sealed class BetterAstrologyMod : IMod
                     FocusMode = Control.FocusModeEnum.None,
                     MouseDefaultCursorShape = Control.CursorShape.PointingHand
                 };
-                swatch.AddThemeStyleboxOverride("normal", SwatchBox(tint, 0));
-                swatch.AddThemeStyleboxOverride("hover", SwatchBox(tint.Lightened(0.12f), 0));
-                swatch.AddThemeStyleboxOverride("pressed", SwatchBox(tint.Lightened(0.18f), 0));
+                swatch.AddThemeStyleboxOverride("normal", SwatchBox(tint, 3));
+                swatch.AddThemeStyleboxOverride("hover", SwatchBox(tint.Lightened(0.12f), 3));
+                swatch.AddThemeStyleboxOverride("pressed", SwatchBox(tint.Lightened(0.18f), 3));
                 swatch.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
                 swatch.Pressed += () =>
                 {
@@ -390,7 +381,7 @@ public sealed class BetterAstrologyMod : IMod
             Vector2 content = swatchColumn.GetCombinedMinimumSize();
             if (content.X > 0 && content.Y > 0)
             {
-                var popupSize = new Vector2I((int)content.X + 12, (int)content.Y + 12);
+                var popupSize = new Vector2I((int)content.X, (int)content.Y);
                 _headerColourMenu.MinSize = popupSize;
                 _headerColourMenu.MaxSize = popupSize;
                 _headerColourMenu.Size = popupSize;
