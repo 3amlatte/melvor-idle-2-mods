@@ -17,6 +17,9 @@ public sealed class Settings
     [JsonPropertyName("Astrology Gold Drops")]
     public bool GoldDrops { get; set; } = true;
 
+    [JsonPropertyName("Astrology Shooty Bonus")]
+    public bool ShootyBonus { get; set; } = true;
+
     [JsonPropertyName("Astrology Constellation Colour")]
     public string ConstellationColour { get; set; } = "Gold";
 

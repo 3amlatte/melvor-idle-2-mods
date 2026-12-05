@@ -21,6 +21,7 @@ internal sealed class SettingsWindow
     readonly List<double> _sightingValues;
     readonly CheckBox _gold;
     readonly CheckBox _customPet;
+    readonly CheckBox _shootyBonus;
     readonly OptionButton _colour;
     readonly Label _status;
     readonly Func<Settings> _settings;
@@ -89,6 +90,13 @@ internal sealed class SettingsWindow
             TooltipText = "Use the included owl art for Shooty in the Pets tab and the ETA row."
         };
         column.AddChild(_customPet);
+
+        _shootyBonus = new CheckBox
+        {
+            Text = "Shooty bonus: +20% knowledge/speed",
+            TooltipText = "Once Shooty is obtained, grants +20% Astrology knowledge and 20% faster studying."
+        };
+        column.AddChild(_shootyBonus);
 
         var colourRow = new HBoxContainer();
         colourRow.AddThemeConstantOverride("separation", 8);
@@ -215,6 +223,7 @@ internal sealed class SettingsWindow
         UpdateMultiplierPreview(_sighting, _sightingPreview, _sightingValues);
         _gold.ButtonPressed = settings.GoldDrops;
         _customPet.ButtonPressed = settings.CustomPetIcon;
+        _shootyBonus.ButtonPressed = settings.ShootyBonus;
 
         int colourIndex = Array.FindIndex(Colours,
             colour => colour.Equals(settings.ConstellationColour, StringComparison.OrdinalIgnoreCase));
@@ -234,6 +243,7 @@ internal sealed class SettingsWindow
         settings.SightingMultiplier = Math.Clamp(sighting, 1.0, 10.0);
         settings.GoldDrops = _gold.ButtonPressed;
         settings.CustomPetIcon = _customPet.ButtonPressed;
+        settings.ShootyBonus = _shootyBonus.ButtonPressed;
         int colourIndex = Math.Clamp(_colour.Selected, 0, Colours.Length - 1);
         settings.ConstellationColour = Colours[colourIndex];
         _save(settings);

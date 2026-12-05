@@ -4,6 +4,7 @@ using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.CombatEffects;
 using GamesByMalcs.Melvor2.Components.Pets;
 using GamesByMalcs.Melvor2.Components.PetsCompletion;
+using GamesByMalcs.Melvor2.Core;
 using GamesByMalcs.Melvor2.Data;
 using GamesByMalcs.Melvor2.Data.Currencies;
 using GamesByMalcs.Melvor2.Entities;
@@ -30,6 +31,7 @@ public sealed class BetterAstrologyMod : IMod
 
     static readonly Source KnowledgeSource = new("Better Astrology: knowledge multiplier");
     static readonly Source XpSource = new("Better Astrology: XP multiplier");
+    static readonly Source ShootyPetSource = new("Better Astrology: Shooty pet bonus");
 
     static readonly MethodInfo s_sightingBase =
         typeof(AstrologyItemEvent).GetProperty("BaseQuantity")!.GetSetMethod(true)!;
@@ -50,6 +52,8 @@ public sealed class BetterAstrologyMod : IMod
     ModifierSystem? _mods;
     ModifierValues? _knowledgeValues;
     ModifierValues? _xpValues;
+    ModifierValues? _shootyPetValues;
+    ActivePet? _shootyActivePet;
     int _frame;
     bool _modViewerInstalled;
     bool _petIconLoaded;
@@ -511,6 +515,7 @@ public sealed class BetterAstrologyMod : IMod
         if (game is not { IsSaveLoaded: true }) return;
         if (ReferenceEquals(game, _game)) return;
 
+        DetachShootyPet();
         _game = game;
         _astrology = null;
         _mods = null;
@@ -534,8 +539,15 @@ public sealed class BetterAstrologyMod : IMod
             // so rebuilding them on every settings change would stack duplicate bonuses.
             _knowledgeValues = BuildKnowledgeValues(game);
             _xpValues = BuildXpValues(game);
+            try { _shootyPetValues = BuildShootyPetValues(game); }
+            catch (Exception e)
+            {
+                _ctx.Log($"Shooty pet bonus values could not be built: {e.GetType().Name}: {e.Message}");
+            }
+            BindShootyPet(astrology);
             ApplyModifiers();
             ApplySightingMultiplier();
+            ApplyShootyBonus();
         }
         catch (Exception e)
         {
@@ -831,6 +843,7 @@ public sealed class BetterAstrologyMod : IMod
             _settings = Settings.Load(_settingsPath, _ctx.Log);
             ApplyModifiers();
             ApplySightingMultiplier();
+            ApplyShootyBonus();
             ApplyAllConstellationColours();
             SyncHeaderColour();
             ReloadPetIcon();
@@ -850,6 +863,7 @@ public sealed class BetterAstrologyMod : IMod
         _ctx.Log($"Settings saved (constellation colour {_settings.ConstellationColour}).");
         ApplyModifiers();
         ApplySightingMultiplier();
+        ApplyShootyBonus();
         ApplyAllConstellationColours();
         SyncHeaderColour();
         ReloadPetIcon();
@@ -907,6 +921,94 @@ public sealed class BetterAstrologyMod : IMod
             new List<GlobalModifierValue>(),
             new List<ComponentModifierValue> { value },
             new List<CombatEffectModifierValue>());
+    }
+
+    static ModifierValues BuildShootyPetValues(Game game)
+    {
+        const string context =
+            "{\"Component\": {\"Entity\": \"MelvorBase:Astrology\", \"Component\": \"Action\"}}";
+
+        static ComponentModifierValue Value(Game game, string context, string stat, string value)
+        {
+            string json =
+                "{\"Stat\": {\"StatsType\": \"MelvorBase:AstrologyAction\", \"Name\": \"" + stat + "\"}, " +
+                "\"Value\": " + value + ", \"LocalContext\": " + context + ", " +
+                "\"FromContext\": null, \"Condition\": null, \"Scaling\": null}";
+            return new ComponentModifierValue(game.Data, JsonDocument.Parse(json).RootElement);
+        }
+
+        return new ModifierValues(
+            new List<GlobalModifierValue>(),
+            new List<ComponentModifierValue>
+            {
+                Value(game, context, "PercentKnowledge", "1"),
+                Value(game, context, "PercentInterval", "-1")
+            },
+            new List<CombatEffectModifierValue>());
+    }
+
+    void BindShootyPet(AstrologyEntity astrology)
+    {
+        try
+        {
+            ActivePet? shooty = null;
+            foreach (var pair in astrology.Pets.ActivePets)
+            {
+                if (pair.Key.LocalId == "Shooty")
+                {
+                    shooty = pair.Value;
+                    break;
+                }
+            }
+
+            _shootyActivePet = shooty;
+            if (shooty != null) shooty.IsUnlockedChanged += OnShootyUnlockedChanged;
+
+            _ctx.Log(shooty == null
+                ? "Shooty pet state was not found; the pet bonus is inactive."
+                : shooty.IsUnlocked
+                    ? "Shooty is obtained; the pet bonus is active."
+                    : "Shooty is not obtained yet; the pet bonus will start when it unlocks.");
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not read the Shooty pet state: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    void DetachShootyPet()
+    {
+        if (_shootyActivePet == null) return;
+        try { _shootyActivePet.IsUnlockedChanged -= OnShootyUnlockedChanged; } catch { }
+        _shootyActivePet = null;
+    }
+
+    void OnShootyUnlockedChanged(object? sender, ValueChangedEventArgs<bool> e)
+    {
+        if (GameAccess.IsComputingOffline) return;
+        ApplyShootyBonus();
+    }
+
+    void ApplyShootyBonus()
+    {
+        if (_mods == null || _shootyPetValues == null) return;
+
+        try
+        {
+            if (_settings.ShootyBonus && _shootyActivePet is { IsUnlocked: true })
+            {
+                _mods.AddOrUpdate(ShootyPetSource, _shootyPetValues, 0.2);
+                _ctx.Log("Shooty bonus applied: +20% Astrology knowledge and study speed.");
+            }
+            else
+            {
+                _mods.Remove(ShootyPetSource);
+            }
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not apply the Shooty pet bonus: {e.GetType().Name}: {e.Message}");
+        }
     }
 
     void UpdatePanelEta()

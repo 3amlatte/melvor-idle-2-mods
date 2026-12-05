@@ -17,6 +17,8 @@ Quality-of-life additions for Astrology:
     constellation and the overview cards.
   - Custom Shooty portrait in the Pets tab and the ETA row, with or without
     More Pets installed.
+  - Shooty's permanent bonus once obtained: +20% Astrology knowledge and 20%
+    faster studying. Can be turned off in settings.
   - An exclamation mark on constellation cards when an upgrade is available and the
     node's level requirements are already met. Uses the same marker as Farming.
   - Multipliers are applied before load-time offline progress, so offline study uses them.
@@ -31,7 +33,8 @@ SETTINGS
       "Astrology Sighting Multiplier": 1,
       "Astrology Gold Drops": true,
       "Astrology Constellation Colour": "Gold",
-      "Astrology Custom Pet Icon": true
+      "Astrology Custom Pet Icon": true,
+      "Astrology Shooty Bonus": true
     }
 
   Multipliers are clamped to 1x-10x. Set them back to 1 to remove the bonus.
@@ -57,6 +60,8 @@ NOTES
   shown as missing artwork until the game supplies Shooty).
   Replace mods\BetterAstrology\pet.png with your own transparent PNG (square,
   512x512 or larger recommended) if you prefer different art.
+  Shooty also grants a permanent +20% Astrology knowledge and 20% faster studying
+  once obtained. Turn off "Shooty bonus" in settings to disable it.
   Remove any older Astrology knowledge multiplier mod before enabling this one, or both
   will change the same stat.
   Unofficial, fan-made. Not affiliated with Games by Malcs or Jagex.

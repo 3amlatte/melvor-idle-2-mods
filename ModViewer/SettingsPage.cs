@@ -117,6 +117,14 @@ internal static class SettingsPage
         };
         column.AddChild(customPet);
 
+        var shootyBonus = new CheckBox
+        {
+            Text = "Shooty bonus: +20% knowledge/speed",
+            ButtonPressed = Bool(settings, "Astrology Shooty Bonus", true),
+            TooltipText = "Once Shooty is obtained, grants +20% Astrology knowledge and 20% faster studying."
+        };
+        column.AddChild(shootyBonus);
+
         string currentColour = String(settings, "Astrology Constellation Colour");
         if (string.IsNullOrEmpty(currentColour)) currentColour = "Gold";
 
@@ -156,6 +164,7 @@ internal static class SettingsPage
                 settings["Astrology Sighting Multiplier"] = JsonValue.Create(sighting.Value());
                 settings["Astrology Gold Drops"] = JsonValue.Create(gold.ButtonPressed);
                 settings["Astrology Custom Pet Icon"] = JsonValue.Create(customPet.ButtonPressed);
+                settings["Astrology Shooty Bonus"] = JsonValue.Create(shootyBonus.ButtonPressed);
                 int colourIndex = Math.Clamp(colour.Selected, 0, colours.Length - 1);
                 settings["Astrology Constellation Colour"] = JsonValue.Create(colours[colourIndex]);
                 File.WriteAllText(path, settings.ToJsonString(WriteOptions));
