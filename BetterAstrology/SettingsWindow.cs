@@ -33,10 +33,10 @@ internal sealed class SettingsWindow
 
         var margin = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         margin.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        margin.AddThemeConstantOverride("margin_left", 20);
-        margin.AddThemeConstantOverride("margin_top", 20);
-        margin.AddThemeConstantOverride("margin_right", 20);
-        margin.AddThemeConstantOverride("margin_bottom", 20);
+        margin.AddThemeConstantOverride("margin_left", 12);
+        margin.AddThemeConstantOverride("margin_top", 12);
+        margin.AddThemeConstantOverride("margin_right", 12);
+        margin.AddThemeConstantOverride("margin_bottom", 8);
         _layer.AddChild(margin);
 
         var bottom = new VBoxContainer
@@ -53,31 +53,23 @@ internal sealed class SettingsWindow
         };
         bottom.AddChild(right);
 
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(380, 0) };
+        var panel = new PanelContainer { CustomMinimumSize = new Vector2(330, 0) };
         panel.Theme = UiTheme.BuildControls(palette);
         panel.AddThemeStyleboxOverride("panel", UiTheme.PanelBox(palette));
         right.AddChild(panel);
 
         var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 8);
+        column.AddThemeConstantOverride("separation", 5);
         panel.AddChild(column);
 
         var title = new Label { Text = "Better Astrology" };
-        title.AddThemeFontSizeOverride("font_size", 18);
+        title.AddThemeFontSizeOverride("font_size", 16);
         title.AddThemeColorOverride("font_color", palette.Accent);
         column.AddChild(title);
 
-        column.AddChild(new Label { Text = "Knowledge multiplier" });
-        _knowledge = new LineEdit { Text = "1", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        column.AddChild(_knowledge);
-
-        column.AddChild(new Label { Text = "Astrology XP multiplier" });
-        _xp = new LineEdit { Text = "1", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        column.AddChild(_xp);
-
-        column.AddChild(new Label { Text = "Sighting gain multiplier" });
-        _sighting = new LineEdit { Text = "1", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        column.AddChild(_sighting);
+        _knowledge = AddMultiplierRow(column, "Knowledge", "1");
+        _xp = AddMultiplierRow(column, "Astrology XP", "1");
+        _sighting = AddMultiplierRow(column, "Sighting gain", "1");
 
         _gold = new CheckBox { Text = "Gold drops while studying", ButtonPressed = true };
         column.AddChild(_gold);
@@ -91,10 +83,13 @@ internal sealed class SettingsWindow
 
         var colourRow = new HBoxContainer();
         colourRow.AddThemeConstantOverride("separation", 8);
-        var colourLabel = new Label { Text = "Constellation colour" };
-        colourLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var colourLabel = new Label { Text = "Colour", CustomMinimumSize = new Vector2(105, 0) };
         colourRow.AddChild(colourLabel);
-        _colour = new OptionButton { CustomMinimumSize = new Vector2(150, 0) };
+        _colour = new OptionButton
+        {
+            CustomMinimumSize = new Vector2(0, 24),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
         foreach (string colour in Colours) _colour.AddItem(colour);
         colourRow.AddChild(_colour);
         column.AddChild(colourRow);
@@ -127,6 +122,25 @@ internal sealed class SettingsWindow
 
         ctx.Tree.Root.AddChild(_layer);
         Sync();
+    }
+
+    static LineEdit AddMultiplierRow(VBoxContainer column, string labelText, string value)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 6);
+
+        var label = new Label { Text = labelText, CustomMinimumSize = new Vector2(105, 0) };
+        row.AddChild(label);
+
+        var edit = new LineEdit
+        {
+            Text = value,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(0, 24)
+        };
+        row.AddChild(edit);
+        column.AddChild(row);
+        return edit;
     }
 
     public bool Visible => _layer.Visible;

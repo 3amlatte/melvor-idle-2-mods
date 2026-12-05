@@ -77,7 +77,7 @@ internal static class SettingsPage
         title.AddThemeColorOverride("font_color", ViewerTheme.Current.Accent);
         column.AddChild(title);
 
-        var intro = TextLabel("Multipliers apply live, including offline study. 1Ã— is normal, 2Ã— is double.");
+        var intro = TextLabel("Multipliers apply live, including offline study. 1x is normal, 2x is double.");
         intro.AddThemeFontSizeOverride("font_size", 12);
         intro.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
         column.AddChild(intro);
@@ -91,7 +91,7 @@ internal static class SettingsPage
         var sighting = AddMultiplierRow(column, "Sighting gain multiplier", settings,
             "Astrology Sighting Multiplier");
 
-        var note = TextLabel("1Ã— = 100% (normal). 3.5Ã— = 350% of normal.");
+        var note = TextLabel("1x = 100% (normal). 3.5x = 350% of normal.");
         note.AddThemeFontSizeOverride("font_size", 11);
         note.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
         column.AddChild(note);
@@ -215,7 +215,7 @@ internal static class SettingsPage
     static string MultiplierLabel(double value)
     {
         string text = value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
-        return $"{text}Ã— ({value * 100:0}%)";
+        return $"{text}x ({value * 100:0}%)";
     }
 
     static double Number(JsonObject obj, string key, double fallback) =>
