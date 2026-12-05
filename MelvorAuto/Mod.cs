@@ -170,7 +170,9 @@ public sealed class MelvorAutoMod : IMod
         button.ExpandIcon = false;
         button.ToggleMode = false;
         button.ButtonPressed = false;
+        button.ButtonGroup = null;
         button.Shortcut = null;
+        button.UniqueNameInOwner = false;
         button.Disabled = false;
         button.Pressed += ToggleAutoSorter;
 
