@@ -109,12 +109,35 @@ internal static class SettingsPage
         };
         column.AddChild(gold);
 
-        var customPet = new CheckBox
+        string currentPetArt = String(settings, "Astrology Pet Art");
+        if (string.IsNullOrEmpty(currentPetArt))
         {
-            Text = "Use custom pet icon",
-            ButtonPressed = Bool(settings, "Astrology Custom Pet Icon", true)
-        };
-        column.AddChild(customPet);
+            currentPetArt = Bool(settings, "Astrology Custom Pet Icon", true)
+                ? "Flat" : "Game";
+        }
+
+        string[] petArtLabels = { "Flat (default)", "Storybook", "Game icon" };
+        string[] petArtValues = { "Flat", "Storybook", "Game" };
+
+        var petArtRow = new HBoxContainer();
+        petArtRow.AddThemeConstantOverride("separation", 10);
+
+        var petArtLabel = TextLabel("Pet art");
+        petArtLabel.CustomMinimumSize = new Vector2(230, 0);
+        petArtRow.AddChild(petArtLabel);
+
+        var petArt = new OptionButton { CustomMinimumSize = new Vector2(170, 0) };
+        int petArtSelected = 0;
+        for (int i = 0; i < petArtValues.Length; i++)
+        {
+            petArt.AddItem(petArtLabels[i]);
+            if (petArtValues[i].Equals(currentPetArt, StringComparison.OrdinalIgnoreCase))
+                petArtSelected = i;
+        }
+        petArt.Selected = petArtSelected;
+        petArtRow.AddChild(petArt);
+        petArtRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        column.AddChild(petArtRow);
 
         var shootyBonus = new CheckBox
         {
@@ -161,7 +184,10 @@ internal static class SettingsPage
                 settings["Astrology XP Multiplier"] = JsonValue.Create(xp.Value());
                 settings["Astrology Sighting Multiplier"] = JsonValue.Create(sighting.Value());
                 settings["Astrology Gold Drops"] = JsonValue.Create(gold.ButtonPressed);
-                settings["Astrology Custom Pet Icon"] = JsonValue.Create(customPet.ButtonPressed);
+                int petArtIndex = Math.Clamp(petArt.Selected, 0, petArtValues.Length - 1);
+                string petArtValue = petArtValues[petArtIndex];
+                settings["Astrology Pet Art"] = JsonValue.Create(petArtValue);
+                settings["Astrology Custom Pet Icon"] = JsonValue.Create(petArtValue != "Game");
                 settings["Astrology Shooty Bonus"] = JsonValue.Create(shootyBonus.ButtonPressed);
                 int colourIndex = Math.Clamp(colour.Selected, 0, colours.Length - 1);
                 settings["Astrology Constellation Colour"] = JsonValue.Create(colours[colourIndex]);

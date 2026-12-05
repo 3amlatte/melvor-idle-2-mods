@@ -26,6 +26,16 @@ public sealed class Settings
     [JsonPropertyName("Astrology Custom Pet Icon")]
     public bool CustomPetIcon { get; set; } = true;
 
+    /// <summary>Flat (default), Storybook (original detailed owl) or Game.</summary>
+    [JsonPropertyName("Astrology Pet Art")]
+    public string? PetArt { get; set; }
+
+    [JsonIgnore]
+    public string EffectivePetArt =>
+        string.IsNullOrWhiteSpace(PetArt)
+            ? (CustomPetIcon ? "Flat" : "Game")
+            : PetArt!;
+
     [JsonIgnore]
     public double KnowledgeBonus => Math.Clamp(KnowledgeMultiplier, 1.0, 10.0) - 1.0;
 

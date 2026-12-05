@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\UiTheme.cs" Link="UiTheme.cs" />
+    <Content Include="pet-storybook.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

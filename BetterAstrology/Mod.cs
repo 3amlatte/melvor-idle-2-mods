@@ -935,8 +935,8 @@ public sealed class BetterAstrologyMod : IMod
                 catch { gameIcon = null; }
             }
 
-            _customPetTexture = LoadCustomPetTexture();
-            bool useCustom = _settings.CustomPetIcon && _customPetTexture != null;
+            _customPetTexture = LoadPetArtTexture(_settings.EffectivePetArt);
+            bool useCustom = _customPetTexture != null;
 
             if (shooty != null)
                 ApplyPetIconOverride(shooty, useCustom);
@@ -968,21 +968,28 @@ public sealed class BetterAstrologyMod : IMod
         }
     }
 
-    Texture2D? LoadCustomPetTexture()
+    Texture2D? LoadPetArtTexture(string art)
     {
-        string customPath = Path.Combine(_ctx.Directory, "pet.png");
+        if (art.Equals("Game", StringComparison.OrdinalIgnoreCase)) return null;
+
+        string file = art.Equals("Storybook", StringComparison.OrdinalIgnoreCase)
+            ? "pet-storybook.png"
+            : "pet.png";
+        string customPath = Path.Combine(_ctx.Directory, file);
+        if (!File.Exists(customPath) && file == "pet-storybook.png")
+            customPath = Path.Combine(_ctx.Directory, "pet.png");
         if (!File.Exists(customPath)) return null;
 
         try
         {
             Image image = Image.LoadFromFile(customPath);
             if (image.IsEmpty()) return null;
-            _ctx.Log("Loaded pet.png for the Astrology pet icon.");
+            _ctx.Log($"Loaded {Path.GetFileName(customPath)} for the Astrology pet icon.");
             return ImageTexture.CreateFromImage(image);
         }
         catch (Exception e)
         {
-            _ctx.Log($"Custom pet.png could not be used: {e.GetType().Name}: {e.Message}");
+            _ctx.Log($"Custom pet art {file} could not be used: {e.GetType().Name}: {e.Message}");
             return null;
         }
     }
