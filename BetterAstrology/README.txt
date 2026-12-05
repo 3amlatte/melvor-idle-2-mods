@@ -1,5 +1,8 @@
-﻿BETTER ASTROLOGY 0.1.2
+﻿BETTER ASTROLOGY 0.1.3
 for Melvor Idle 2 (tested on 0.11.8-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.3
+  - Shooty's custom owl art now matches the flatter default-pet style.
 
 WHAT'S NEW IN 0.1.2
   - Shooty uses the custom owl portrait in the Pets tab, with or without More Pets.

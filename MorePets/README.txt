@@ -1,5 +1,10 @@
-MORE PETS 0.1.3
+MORE PETS 0.1.4
 for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.4
+  - Astrology (Shooty) art added. When Better Astrology is enabled, it owns
+    Shooty and More Pets skips that override.
+  - Updated Magic art and refreshed all skill-pet silhouettes.
 
 WHAT'S NEW IN 0.1.3
   - Custom art for the missing base-game Magic, Prayer, Defence, Ranged and
@@ -52,6 +57,7 @@ PERMANENT BUFFS
 CUSTOM SKILL PET ART
   The base-game skill pets whose official art is missing from the current build
   use these custom images from the skillpets folder:
+    Astrology (Shooty) skillpets\astrologypet.png
     Magic (Jinx)       skillpets\magicpet.png
     Prayer (Pip)       skillpets\prayerpet.png
     Defence (Aaron)    skillpets\defencepet.png
@@ -61,6 +67,8 @@ CUSTOM SKILL PET ART
   Each image has a matching *-silhouette.png used for unowned-pet previews.
   Add a new <skill>pet.png to skillpets and run make-silhouettes.py to create
   its silhouette automatically.
+  When Better Astrology is enabled, it owns Shooty and More Pets skips the
+  Astrology override, so the two mods do not fight over the same icon.
 
 SETTINGS
   Open Mod Viewer (F2), click More Pets, and toggle any buff.

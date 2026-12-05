@@ -81,6 +81,14 @@ public sealed class BetterAstrologyMod : IMod
     public void OnLoad(ModContext ctx)
     {
         _ctx = ctx;
+        try
+        {
+            if (ctx.Tree.Root.GetNodeOrNull("BetterAstrologyLoaded") == null)
+            {
+                ctx.Tree.Root.AddChild(new Node { Name = "BetterAstrologyLoaded" });
+            }
+        }
+        catch { }
         _settingsPath = Path.Combine(ctx.Directory, "settings.json");
         _settings = Settings.Load(_settingsPath, ctx.Log);
         _settingsStamp = File.GetLastWriteTimeUtc(_settingsPath);

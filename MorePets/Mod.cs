@@ -437,6 +437,7 @@ public sealed class MorePetsMod : IMod
 
     static readonly Dictionary<string, string> CustomPetArtFiles = new()
     {
+        ["Shooty"] = "astrologypet.png",
         ["Jinx"] = "magicpet.png",
         ["Pip"] = "prayerpet.png",
         ["Aaron"] = "defencepet.png",
@@ -455,11 +456,17 @@ public sealed class MorePetsMod : IMod
         Texture2D? missing = MissingPetArt;
         bool changed = false;
 
+        bool betterAstrology = false;
+        try { betterAstrology = _ctx.Tree.Root.HasNode("BetterAstrologyLoaded"); }
+        catch { }
+
         foreach (IPetsEntity entity in _petsCompletion.PetEntities)
         {
             foreach (ActivePet active in entity.Pets.ActivePets.Values)
             {
                 Pet pet = active.Pet;
+                // Better Astrology owns Shooty when it is enabled; avoid fighting over it.
+                if (betterAstrology && pet.LocalId == "Shooty") continue;
                 if (!CustomPetArtFiles.TryGetValue(pet.LocalId, out string? file)) continue;
 
                 Texture2D? custom = LoadCustomPetTexture(file);
@@ -467,6 +474,8 @@ public sealed class MorePetsMod : IMod
 
                 bool isMissing = pet.Icon == null ||
                     ReferenceEquals(pet.Icon, missing) ||
+                    pet.Icon.GetType().Name.Contains("Placeholder",
+                        StringComparison.OrdinalIgnoreCase) ||
                     (pet.Icon.ResourcePath?.Contains("missing_artwork",
                         StringComparison.OrdinalIgnoreCase) ?? false);
                 if (!isMissing || ReferenceEquals(pet.Icon, custom)) continue;
