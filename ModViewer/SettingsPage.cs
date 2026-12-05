@@ -303,6 +303,18 @@ internal static class SettingsPage
         foreach (string key in RanchKeys)
             AddToggle(ranchBody, toggles, settings, key);
 
+        var bankBody = new VBoxContainer();
+        bankBody.AddThemeConstantOverride("separation", 6);
+        AddSectionHeader(column, "Bank Organizer", bankBody,
+            "Show or hide the bank sorting options.");
+        AddToggle(bankBody, toggles, settings, "BankOrganizerEnabled", false);
+        AddToggle(bankBody, toggles, settings, "BankAutoRoute", true);
+        AddToggle(bankBody, toggles, settings, "BankSplitGearByStyle", true);
+        AddToggle(bankBody, toggles, settings, "BankSortOwnTabs", false);
+        AddToggle(bankBody, toggles, settings, "BankMoveLockedItems", false);
+        AddToggle(bankBody, toggles, settings, "BankKeepOpenablesInInbox", true);
+        bankBody.AddChild(TextLabel("Open the organizer with F8 or the Melvor Auto Bank entry in the Mods menu."));
+
         column.AddChild(new HSeparator());
         column.AddChild(TextLabel("Do not bury"));
         column.AddChild(TextLabel("Big Bone is auto-buried by default. Tick it to stop auto-burying Big Bones."));
@@ -385,12 +397,12 @@ internal static class SettingsPage
     }
 
     static void AddToggle(VBoxContainer parent, List<(string Key, CheckBox Box)> toggles,
-        JsonObject settings, string key)
+        JsonObject settings, string key, bool fallback = true)
     {
         var check = new CheckBox
         {
             Text = Label(key),
-            ButtonPressed = Bool(settings, key, true),
+            ButtonPressed = Bool(settings, key, fallback),
             TooltipText = Description(key)
         };
         toggles.Add((key, check));
@@ -434,6 +446,12 @@ internal static class SettingsPage
         "AutoMill" => "Grain mill stocking",
         "AutoRanchMaintenance" => "Repair all enclosures",
         "AutoRanchPets" => "Pet all animals",
+        "BankOrganizerEnabled" => "Enable bank organizer",
+        "BankAutoRoute" => "Auto-route new items",
+        "BankSplitGearByStyle" => "Split combat gear by style",
+        "BankSortOwnTabs" => "Sort items in my own tabs",
+        "BankMoveLockedItems" => "Move locked stacks",
+        "BankKeepOpenablesInInbox" => "Keep openables in Inbox",
         _ => key
     };
 
@@ -446,6 +464,12 @@ internal static class SettingsPage
         "AutoMill" => "Stock the grain mill from the bank and start it if stopped.",
         "AutoRanchMaintenance" => "Repair all enclosures after each hourly maintenance tick.",
         "AutoRanchPets" => "Pet animals as soon as they want attention.",
+        "BankOrganizerEnabled" => "Build category tabs and sort the bank. Off by default.",
+        "BankAutoRoute" => "Move new items from Inbox to their category tab automatically.",
+        "BankSplitGearByStyle" => "Create separate Melee, Ranged and Magic Gear tabs.",
+        "BankSortOwnTabs" => "Move items that belong in a managed tab out of your own tabs.",
+        "BankMoveLockedItems" => "Let the organizer move stacks you have locked. Off keeps them in place.",
+        "BankKeepOpenablesInInbox" => "Leave chests and nests in Inbox so Auto Opener can process them.",
         _ => ""
     };
 

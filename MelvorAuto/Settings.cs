@@ -25,6 +25,19 @@ public sealed class Settings
     public bool AutoRanchMaintenance { get; set; } = true;
     public bool AutoRanchPets { get; set; } = true;
 
+    /// <summary>Opt-in bank organizer. Off by default so existing saves are untouched.</summary>
+    public bool BankOrganizerEnabled { get; set; }
+    /// <summary>Move new stacks from Inbox to their category tab automatically.</summary>
+    public bool BankAutoRoute { get; set; } = true;
+    /// <summary>Create separate Melee, Ranged and Magic Gear tabs.</summary>
+    public bool BankSplitGearByStyle { get; set; } = true;
+    /// <summary>Move items out of the player's own tabs when they belong in a managed tab.</summary>
+    public bool BankSortOwnTabs { get; set; }
+    /// <summary>Move stacks the player has locked. Off keeps locked stacks where they are.</summary>
+    public bool BankMoveLockedItems { get; set; }
+    /// <summary>Leave openables in Inbox so Auto Opener can process them first.</summary>
+    public bool BankKeepOpenablesInInbox { get; set; } = true;
+
     /// <summary>Character name -> Unix time of the last mill stocking.</summary>
     public Dictionary<string, long> MillStockedAtUnix { get; set; } = new();
 

@@ -1,5 +1,10 @@
-MELVOR AUTO 0.2.3
-for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
+MELVOR AUTO 0.3.0
+for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.0
+  - Bank Organizer: one-click category tabs, preview, apply and undo, plus optional
+    auto-routing for new items. Open it with F8 or the Melvor Auto Bank entry in the
+    Mods menu. Off by default.
 
 WHAT'S NEW IN 0.2.0
   - Auto Farmer's four per-action toggles are replaced by one "Automations" setting,
@@ -78,13 +83,38 @@ AUTO RANCHING
       Whenever an animal wants petting, all animals that accept pets are petted through the
       game's own Pet all animals action. Petting waits until offline progress has finished.
 
+BANK ORGANIZER
+  Off by default. Open it with F8 or the Melvor Auto Bank entry in the Mods menu.
+
+  It builds category tabs and sorts your stacks into them:
+    Inbox, Combat Gear (or Melee/Ranged/Magic Gear), Skill Tools, Ores & Bars,
+    Wood & Seeds, Fish & Food, Craft & Fletch, Farm & Herbs, Potions & Magic,
+    Hunting & Ranching, Monster Drops and Collectables.
+
+  Preview shows every planned move and every tab that will be created. Nothing moves
+  until Apply. Undo Last Setup restores the previous layout until the game restarts.
+
+  Auto-route (default on) moves new stacks from Inbox to their tab, then sorts that tab.
+  It waits for offline progress to finish and does not fight Auto Burial or Auto Opener.
+  Openables stay in Inbox while Auto Opener is on; their loot is routed after opening.
+
+  Existing player tabs are never renamed or deleted. Locked stacks are left where they
+  are unless "Move locked stacks" is enabled. The organizer only moves stacks; it never
+  sells, deletes or changes quantities.
+
+  Do not run Easy Bank Setup or Bank Organizer at the same time. Melvor Auto detects
+  either folder and keeps its own organizer disabled until one is removed.
+
 SETTINGS
   settings.json next to the DLL. The Mod Viewer edits the same file. Without Mod Viewer, press
-  F3 for the Auto Farmer settings window. Bone/open changes apply while the game runs; the
-  farming automation flags are read when a character opens. Defaults:
+  F3 for the Auto Farmer settings window and F8 for the Bank Organizer. Bone/open changes
+  apply while the game runs; the farming automation flags are read when a character opens.
+  Defaults:
     AutoBuryBones=true, AutoOpenItems=true,
     NoWineCost=true, Automations=true,
-    AutoMill=true, AutoRanchMaintenance=true, AutoRanchPets=true.
+    AutoMill=true, AutoRanchMaintenance=true, AutoRanchPets=true,
+    BankOrganizerEnabled=false, BankAutoRoute=true, BankSplitGearByStyle=true,
+    BankSortOwnTabs=false, BankMoveLockedItems=false, BankKeepOpenablesInInbox=true.
   available.json lists the bones and openable items Mod Viewer shows as icon cards.
 
 INSTALL

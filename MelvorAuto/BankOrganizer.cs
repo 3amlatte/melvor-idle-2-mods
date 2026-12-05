@@ -1,0 +1,657 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using GamesByMalcs.Melvor2.Components.CombatFood;
+using GamesByMalcs.Melvor2.Components.Equipment;
+using GamesByMalcs.Melvor2.Components.Inventories;
+using GamesByMalcs.Melvor2.Components.ItemBurying;
+using GamesByMalcs.Melvor2.Components.Toolbelt;
+using GamesByMalcs.Melvor2;
+using GamesByMalcs.Melvor2.Data;
+using GamesByMalcs.Melvor2.Data.Items;
+using GamesByMalcs.Melvor2.Entities.Bank;
+using MelvorModLoader;
+
+namespace MelvorAuto;
+
+internal enum BankCategory
+{
+    Inbox,
+    CombatGear,
+    MeleeGear,
+    RangedGear,
+    MagicGear,
+    SkillTools,
+    OresBars,
+    WoodSeeds,
+    FishFood,
+    CraftFletch,
+    FarmHerbs,
+    PotionsMagic,
+    HuntingRanching,
+    MonsterDrops,
+    Collectables
+}
+
+internal sealed class BankPlanTab
+{
+    public string Label = "";
+    public int Count;
+    public bool IsNew;
+}
+
+internal sealed class BankPlan
+{
+    public BankConfiguration Before = null!;
+    public BankConfiguration Target = null!;
+    public int Moves;
+    public int NewTabs;
+    public int LockedSkipped;
+    public List<BankPlanTab> Tabs = new();
+    public List<string> Samples = new();
+}
+
+/// <summary>
+/// Sorts the bank into category tabs and keeps new items in the right tab.
+/// It only moves stacks; it never sells, deletes or changes quantities.
+/// </summary>
+internal sealed class BankOrganizer
+{
+    const int DebounceMilliseconds = 900;
+
+    readonly Func<Settings> _settings;
+    readonly Action<string> _log;
+    BankInventoryComponent? _bank;
+    BankConfiguration? _undo;
+
+    bool _busy;
+    bool _routePending;
+    DateTime _routeAt;
+
+    public BankOrganizer(Func<Settings> settings, Action<string> log, string modsFolder)
+    {
+        _settings = settings;
+        _log = log;
+
+        // Easy Bank Setup and Bank Organizer both take over tab and sort behaviour.
+        // Running more than one at once produces broken layouts.
+        Conflict =
+            Directory.Exists(Path.Combine(modsFolder, "EasyBankSetup")) ||
+            Directory.Exists(Path.Combine(modsFolder, "BankOrganizer"));
+
+        if (Conflict)
+        {
+            _log("Bank Organizer: Easy Bank Setup or Bank Organizer is installed; " +
+                 "Melvor Auto's bank organizer will stay off until one is removed.");
+        }
+    }
+
+    public bool Conflict { get; }
+    public bool HasUndo => _undo != null;
+    public BankInventoryComponent? Bank => _bank;
+
+    public void Bind(BankInventoryComponent bank)
+    {
+        _bank = bank;
+        _undo = null;
+        _routePending = false;
+    }
+
+    public void Unbind()
+    {
+        _bank = null;
+        _undo = null;
+        _routePending = false;
+        _busy = false;
+    }
+
+    public void NotifyItemChanged(Item item)
+    {
+        if (Conflict) return;
+        Settings settings = _settings();
+        if (!settings.BankOrganizerEnabled || !settings.BankAutoRoute) return;
+        if (_busy || _bank == null || GameAccess.IsComputingOffline) return;
+
+        _routePending = true;
+        _routeAt = DateTime.UtcNow.AddMilliseconds(DebounceMilliseconds);
+    }
+
+    public void Tick()
+    {
+        if (!_routePending || _busy || _bank == null) return;
+        if (GameAccess.IsComputingOffline) return;
+        if (DateTime.UtcNow < _routeAt) return;
+
+        _routePending = false;
+        RouteInbox();
+    }
+
+    public BankPlan? BuildPlan(out string error)
+    {
+        error = "";
+
+        Settings settings = _settings();
+        if (Conflict)
+        {
+            error = "Disable Easy Bank Setup or Bank Organizer before using this.";
+            return null;
+        }
+        if (!settings.BankOrganizerEnabled)
+        {
+            error = "Enable Bank Organizer first.";
+            return null;
+        }
+        if (_bank == null)
+        {
+            error = "Load a character first.";
+            return null;
+        }
+
+        BankConfiguration before = _bank.ExportConfiguration("Melvor Auto undo");
+        BankConfiguration target = _bank.ExportConfiguration("Melvor Auto layout");
+
+        if (target.BankTabsInOrder.Count == 0)
+        {
+            error = "The bank has no tabs.";
+            return null;
+        }
+
+        // Keep the game's first tab as the Inbox. Do not rename a tab the player
+        // deliberately named; only replace the default "Tab 1" label.
+        string firstLabel = target.BankTabsInOrder[0].Label;
+        if (string.IsNullOrWhiteSpace(firstLabel) ||
+            firstLabel.StartsWith("Tab ", StringComparison.OrdinalIgnoreCase))
+        {
+            target.BankTabsInOrder[0].Label = "Inbox";
+        }
+
+        var targetIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < target.BankTabsInOrder.Count; i++)
+            targetIndex[target.BankTabsInOrder[i].Label] = i;
+
+        int EnsureTab(string label)
+        {
+            if (targetIndex.TryGetValue(label, out int existing)) return existing;
+
+            target.BankTabsInOrder.Add(new BankConfiguration.BankTab { Label = label });
+            int added = target.BankTabsInOrder.Count - 1;
+            targetIndex[label] = added;
+            return added;
+        }
+
+        foreach (string label in ManagedLabels(settings))
+            EnsureTab(label);
+
+        var managed = new HashSet<string>(ManagedLabels(settings), StringComparer.OrdinalIgnoreCase);
+        managed.Add("Inbox");
+
+        var beforeLabels = before.BankTabsInOrder.Select(t => t.Label).ToList();
+        var beforeLabelSet = new HashSet<string>(beforeLabels, StringComparer.OrdinalIgnoreCase);
+
+        var originalOrder = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < before.ItemsInOrder.Count; i++)
+            originalOrder[before.ItemsInOrder[i].Id] = i;
+
+        var stacks = new Dictionary<Item, (IReadonlyItemStack Stack, int Tab)>();
+        for (int i = 0; i < _bank.InventoryTabs.Count; i++)
+        {
+            foreach (IReadonlyItemStack stack in _bank.InventoryTabs[i].Stacks)
+                stacks[stack.Item] = (stack, i);
+        }
+
+        var rows = new List<PlanRow>();
+        foreach (BankConfiguration.BankItem itemRow in target.ItemsInOrder)
+        {
+            if (!_bank.ItemRegistry.TryGetObjectById(itemRow.Id, out Item? item) || item == null) continue;
+            if (!stacks.TryGetValue(item, out var current)) continue;
+
+            int oldTab = current.Tab;
+            int destTab = oldTab;
+            bool isManagedOld = oldTab == 0 ||
+                managed.Contains(beforeLabels.ElementAtOrDefault(oldTab) ?? "");
+            bool leaveUserTab = !settings.BankSortOwnTabs && oldTab != 0 && !isManagedOld;
+
+            BankCategory category = BankCategory.Inbox;
+            if (!leaveUserTab)
+            {
+                category = Classify(item, settings);
+                bool autoBuried = IsAutoBuried(item, settings);
+                bool autoOpened = IsAutoOpened(item, settings);
+
+                if (autoBuried || autoOpened)
+                {
+                    category = BankCategory.Inbox;
+                    destTab = 0;
+                }
+                else if (category == BankCategory.Inbox)
+                {
+                    destTab = (oldTab == 0 || isManagedOld) ? 0 : oldTab;
+                }
+                else
+                {
+                    destTab = EnsureTab(Label(category, settings));
+                }
+
+                if (current.Stack.IsLocked && !settings.BankMoveLockedItems)
+                    destTab = oldTab;
+                if (current.Stack.IsPlaceholder)
+                    destTab = oldTab;
+            }
+
+            string oldLabel = beforeLabels.ElementAtOrDefault(oldTab) ?? "Inbox";
+            string newLabel = target.BankTabsInOrder.ElementAtOrDefault(destTab)?.Label ?? "Inbox";
+            bool destManaged = destTab == 0 || managed.Contains(newLabel);
+            int subRank = destManaged ? SubRank(category, SearchText(item)) : 0;
+            int gameOrder = destManaged
+                ? (_bank.DefaultSortOrder.TryGetValue(item, out int order) ? order : int.MaxValue)
+                : (originalOrder.TryGetValue(item.Id, out int original) ? original : int.MaxValue);
+
+            itemRow.BankTabIndex = destTab;
+            itemRow.IsLocked = current.Stack.IsLocked;
+            itemRow.IsPlaceholder = current.Stack.IsPlaceholder;
+
+            rows.Add(new PlanRow
+            {
+                Row = itemRow,
+                Item = item,
+                OldTab = oldTab,
+                DestTab = destTab,
+                SubRank = subRank,
+                GameOrder = gameOrder,
+                StackValue = current.Stack.StackValue,
+                OldLabel = oldLabel,
+                NewLabel = newLabel,
+                Locked = current.Stack.IsLocked
+            });
+        }
+
+        rows.Sort((a, b) =>
+        {
+            int compare = a.DestTab.CompareTo(b.DestTab);
+            if (compare != 0) return compare;
+            compare = a.SubRank.CompareTo(b.SubRank);
+            if (compare != 0) return compare;
+            compare = a.GameOrder.CompareTo(b.GameOrder);
+            if (compare != 0) return compare;
+            compare = b.StackValue.CompareTo(a.StackValue);
+            if (compare != 0) return compare;
+            return string.Compare(a.Item.Id, b.Item.Id, StringComparison.OrdinalIgnoreCase);
+        });
+
+        target.ItemsInOrder = rows.Select(r => r.Row).ToList();
+        target.ItemSortingType = ItemSortingType.Custom;
+        target.AutoSort = before.AutoSort;
+        target.AutomaticItemPlaceholder = before.AutomaticItemPlaceholder;
+
+        var plan = new BankPlan
+        {
+            Before = before,
+            Target = target,
+            Moves = rows.Count(r => r.OldTab != r.DestTab),
+            NewTabs = Math.Max(0, target.BankTabsInOrder.Count - before.BankTabsInOrder.Count),
+            LockedSkipped = rows.Count(r => r.Locked && !settings.BankMoveLockedItems)
+        };
+
+        for (int i = 0; i < target.BankTabsInOrder.Count; i++)
+        {
+            string label = target.BankTabsInOrder[i].Label;
+            plan.Tabs.Add(new BankPlanTab
+            {
+                Label = label,
+                Count = rows.Count(r => r.DestTab == i),
+                IsNew = i >= before.BankTabsInOrder.Count || !beforeLabelSet.Contains(label)
+            });
+        }
+
+        foreach (PlanRow row in rows.Where(r => r.OldTab != r.DestTab).Take(12))
+            plan.Samples.Add($"{row.Item.DisplayName.GetPluralText(1)}: {row.OldLabel} -> {row.NewLabel}");
+
+        return plan;
+    }
+
+    public bool Apply(BankPlan plan, out string message)
+    {
+        if (_bank == null)
+        {
+            message = "Load a character first.";
+            return false;
+        }
+        if (Conflict)
+        {
+            message = "Disable Easy Bank Setup or Bank Organizer first.";
+            return false;
+        }
+
+        _busy = true;
+        try
+        {
+            _undo = plan.Before;
+            _bank.ImportConfiguration(plan.Target);
+            _bank.IsConfigurationLocked = false;
+
+            message = $"Bank Organizer: moved {plan.Moves} stacks into {plan.Target.BankTabsInOrder.Count} tabs" +
+                      (plan.NewTabs > 0 ? $" ({plan.NewTabs} new)." : ".");
+            _log(message);
+            return true;
+        }
+        catch (Exception e)
+        {
+            // ImportConfiguration is not transactional. Put the snapshot back if it failed
+            // part-way through, so the player is not left with a half-sorted bank.
+            try
+            {
+                _bank.ImportConfiguration(plan.Before);
+                _bank.IsConfigurationLocked = false;
+            }
+            catch { }
+
+            _undo = null;
+            message = "Bank Organizer failed: " + e.Message;
+            _log(message);
+            return false;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public bool Undo(out string message)
+    {
+        if (_bank == null)
+        {
+            message = "Load a character first.";
+            return false;
+        }
+        if (_undo == null)
+        {
+            message = "Nothing to undo. Undo is available until the game restarts.";
+            return false;
+        }
+
+        _busy = true;
+        try
+        {
+            BankConfiguration snapshot = _undo;
+            _bank.ImportConfiguration(snapshot);
+            _bank.IsConfigurationLocked = false;
+            _undo = null;
+            message = "Bank Organizer: restored the previous bank layout.";
+            _log(message);
+            return true;
+        }
+        catch (Exception e)
+        {
+            message = "Undo failed: " + e.Message;
+            _log(message);
+            return false;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    void RouteInbox()
+    {
+        if (_bank == null || Conflict) return;
+
+        Settings settings = _settings();
+        if (!settings.BankOrganizerEnabled || !settings.BankAutoRoute) return;
+
+        BankTabInventory inbox = _bank.InventoryTabs[0];
+        var targets = new List<(Item Item, int Tab)>();
+        var tabs = _bank.InventoryTabs;
+
+        foreach (IReadonlyItemStack stack in inbox.Stacks)
+        {
+            if (stack.Quantity <= 0 || stack.IsPlaceholder) continue;
+            if (stack.IsLocked && !settings.BankMoveLockedItems) continue;
+
+            Item item = stack.Item;
+            if (IsAutoBuried(item, settings) || IsAutoOpened(item, settings)) continue;
+
+            BankCategory category = Classify(item, settings);
+            if (category == BankCategory.Inbox) continue;
+
+            string label = Label(category, settings);
+            int tab = -1;
+            for (int i = 0; i < tabs.Count; i++)
+            {
+                if (string.Equals(tabs[i].Label, label, StringComparison.OrdinalIgnoreCase))
+                {
+                    tab = i;
+                    break;
+                }
+            }
+            if (tab > 0) targets.Add((item, tab));
+        }
+
+        if (targets.Count == 0) return;
+
+        BankTabInventory? selected = _bank.SelectedTab;
+        int selectedIndex = selected == null ? -1 : _bank.InventoryTabs.IndexOf(selected);
+        _busy = true;
+        try
+        {
+            _bank.SelectTabAt(0);
+            foreach (var (item, tab) in targets)
+            {
+                int index = -1;
+                for (int i = 0; i < inbox.Stacks.Count; i++)
+                {
+                    if (ReferenceEquals(inbox.Stacks[i].Item, item))
+                    {
+                        index = i;
+                        break;
+                    }
+                }
+
+                if (index >= 0) _bank.MoveStackToTab(index, tab);
+            }
+
+            foreach (int tab in targets.Select(t => t.Tab).Distinct())
+            {
+                if (tab >= 0 && tab < _bank.InventoryTabs.Count)
+                    _bank.SortItemsInTab(_bank.InventoryTabs[tab]);
+            }
+        }
+        catch (Exception e)
+        {
+            _log("Bank Organizer auto-route failed: " + e.Message);
+        }
+        finally
+        {
+            if (selectedIndex >= 0)
+            {
+                try { _bank.SelectTabAt(selectedIndex); } catch { }
+            }
+            _busy = false;
+        }
+
+        _log($"Bank Organizer: routed {targets.Count} new stacks.");
+    }
+
+    static IEnumerable<string> ManagedLabels(Settings settings)
+    {
+        yield return "Combat Gear";
+        if (settings.BankSplitGearByStyle)
+        {
+            yield return "Melee Gear";
+            yield return "Ranged Gear";
+            yield return "Magic Gear";
+        }
+        yield return "Skill Tools";
+        yield return "Ores & Bars";
+        yield return "Wood & Seeds";
+        yield return "Fish & Food";
+        yield return "Craft & Fletch";
+        yield return "Farm & Herbs";
+        yield return "Potions & Magic";
+        yield return "Hunting & Ranching";
+        yield return "Monster Drops";
+        yield return "Collectables";
+    }
+
+    static string Label(BankCategory category, Settings settings) => category switch
+    {
+        BankCategory.Inbox => "Inbox",
+        BankCategory.CombatGear => "Combat Gear",
+        BankCategory.MeleeGear => settings.BankSplitGearByStyle ? "Melee Gear" : "Combat Gear",
+        BankCategory.RangedGear => settings.BankSplitGearByStyle ? "Ranged Gear" : "Combat Gear",
+        BankCategory.MagicGear => settings.BankSplitGearByStyle ? "Magic Gear" : "Combat Gear",
+        BankCategory.SkillTools => "Skill Tools",
+        BankCategory.OresBars => "Ores & Bars",
+        BankCategory.WoodSeeds => "Wood & Seeds",
+        BankCategory.FishFood => "Fish & Food",
+        BankCategory.CraftFletch => "Craft & Fletch",
+        BankCategory.FarmHerbs => "Farm & Herbs",
+        BankCategory.PotionsMagic => "Potions & Magic",
+        BankCategory.HuntingRanching => "Hunting & Ranching",
+        BankCategory.MonsterDrops => "Monster Drops",
+        BankCategory.Collectables => "Collectables",
+        _ => "Inbox"
+    };
+
+    static BankCategory Classify(Item item, Settings settings)
+    {
+        string text = SearchText(item);
+
+        if (item.Capabilities.Contains<OpenableCapability>())
+        {
+            return settings.BankKeepOpenablesInInbox || IsAutoOpened(item, settings)
+                ? BankCategory.Inbox
+                : BankCategory.Collectables;
+        }
+
+        if (item.Capabilities.Contains<ToolbeltCapability>())
+            return BankCategory.SkillTools;
+
+        if (item.Capabilities.TryGet<EquipmentCapability>(out EquipmentCapability? equipment) &&
+            equipment.AmmoType != null)
+        {
+            return BankCategory.CraftFletch;
+        }
+
+        if (item.Capabilities.TryGet<WeaponCapability>(out WeaponCapability? weapon))
+        {
+            if (!settings.BankSplitGearByStyle) return BankCategory.CombatGear;
+
+            string style = ((weapon.DamageType?.Id ?? "") + " " +
+                            (weapon.DamageType?.DisplayName.Text ?? "")).ToLowerInvariant();
+            if (style.Contains("ranged")) return BankCategory.RangedGear;
+            if (style.Contains("magic")) return BankCategory.MagicGear;
+            return BankCategory.MeleeGear;
+        }
+
+        if (item.Capabilities.Contains<EquipmentCapability>())
+            return BankCategory.CombatGear;
+
+        if (item.Capabilities.Contains<FoodCapability>())
+            return BankCategory.FishFood;
+
+        if (Has(text, "ore", "bar", "coal")) return BankCategory.OresBars;
+        if (Has(text, "log", "plank")) return BankCategory.WoodSeeds;
+        if (Has(text, "seed", "herb", "compost")) return BankCategory.FarmHerbs;
+        if (Has(text, "potion", "rune", "essence")) return BankCategory.PotionsMagic;
+        if (Has(text, "arrow", "bolt", "javelin", "string", "leather", "hide", "gem", "glass", "feather"))
+            return BankCategory.CraftFletch;
+        if (Has(text, "fish", "meat", "food", "cooked", "raw", "bait"))
+            return BankCategory.FishFood;
+        if (Has(text, "trap", "feed", "ranch", "hunt"))
+            return BankCategory.HuntingRanching;
+        if (Has(text, "chest", "nest", "seaweed", "key"))
+            return BankCategory.Collectables;
+        if (Has(text, "bone"))
+            return BankCategory.MonsterDrops;
+
+        return BankCategory.Inbox;
+    }
+
+    static int SubRank(BankCategory category, string text)
+    {
+        switch (category)
+        {
+            case BankCategory.FishFood:
+                if (Has(text, "bait")) return 0;
+                if (Has(text, "raw") && Has(text, "fish")) return 1;
+                if (Has(text, "cooked") && Has(text, "fish")) return 2;
+                if (Has(text, "raw") && Has(text, "meat")) return 3;
+                if (Has(text, "cooked")) return 5;
+                return 4;
+
+            case BankCategory.CraftFletch:
+                if (Has(text, "string")) return 0;
+                if (Has(text, "arrowtip")) return 1;
+                if (Has(text, "hide")) return 2;
+                if (Has(text, "leather")) return 3;
+                if (Has(text, "gem")) return 4;
+                if (Has(text, "glass")) return 5;
+                if (Has(text, "arrow", "bolt", "javelin", "feather")) return 6;
+                return 7;
+
+            case BankCategory.OresBars:
+                if (Has(text, "ore")) return 0;
+                if (Has(text, "bar")) return 1;
+                return 2;
+
+            case BankCategory.WoodSeeds:
+                if (Has(text, "log")) return 0;
+                if (Has(text, "plank")) return 1;
+                return 2;
+
+            case BankCategory.FarmHerbs:
+                if (Has(text, "seed")) return 0;
+                if (Has(text, "herb")) return 1;
+                if (Has(text, "compost")) return 2;
+                return 3;
+
+            default:
+                return 0;
+        }
+    }
+
+    static string SearchText(Item item)
+    {
+        string tags = string.Join(" ", item.BankTags.Select(t =>
+            t.BankTag.Id + " " + t.BankTag.DisplayName.Text));
+        return (item.Id + " " + item.DisplayName.GetPluralText(1) + " " + tags).ToLowerInvariant();
+    }
+
+    static bool Has(string text, params string[] words) =>
+        words.Any(word => text.Contains(word, StringComparison.OrdinalIgnoreCase));
+
+    static bool IsAutoBuried(Item item, Settings settings)
+    {
+        if (!settings.AutoBuryBones) return false;
+        if (!item.Capabilities.Contains<BuryCapability>()) return false;
+        if (!SearchText(item).Contains("bone", StringComparison.OrdinalIgnoreCase)) return false;
+        return !IsExcluded(item, settings.ExcludedBones);
+    }
+
+    static bool IsAutoOpened(Item item, Settings settings)
+    {
+        if (!settings.AutoOpenItems) return false;
+        if (!item.Capabilities.Contains<OpenableCapability>()) return false;
+        return !IsExcluded(item, settings.ExcludedOpenables);
+    }
+
+    static bool IsExcluded(Item item, List<string>? excluded) =>
+        excluded != null && excluded.Any(id =>
+            string.Equals(id, item.Id, StringComparison.OrdinalIgnoreCase));
+
+    sealed class PlanRow
+    {
+        public BankConfiguration.BankItem Row = null!;
+        public Item Item = null!;
+        public int OldTab;
+        public int DestTab;
+        public int SubRank;
+        public int GameOrder;
+        public long StackValue;
+        public string OldLabel = "";
+        public string NewLabel = "";
+        public bool Locked;
+    }
+}

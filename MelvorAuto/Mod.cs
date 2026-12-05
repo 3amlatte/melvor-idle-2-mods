@@ -46,6 +46,8 @@ public sealed class MelvorAutoMod : IMod
     ModContext _ctx = null!;
     Settings _settings = null!;
     AutoFarmerWindow? _window;
+    BankOrganizerWindow? _bankWindow;
+    BankOrganizer? _bankOrganizer;
     string _settingsPath = "";
     string _availablePath = "";
     DateTime _settingsStamp;
@@ -85,20 +87,27 @@ public sealed class MelvorAutoMod : IMod
         bool modViewerInstalled = File.Exists(
             Path.Combine(modsFolder, "ModViewer", "ModViewer.dll"));
 
+        _bankOrganizer = new BankOrganizer(() => _settings, ctx.Log, modsFolder);
+        _bankWindow = new BankOrganizerWindow(
+            ctx,
+            () => _settings,
+            SaveSettings,
+            _bankOrganizer);
+
+        try
+        {
+            // The bank organizer is separate from the Auto Farmer window, so it is
+            // available with or without Mod Viewer.
+            ctx.AddWindow("Melvor Auto Bank", ToggleBankOrganizer, Key.F8);
+        }
+        catch (Exception e)
+        {
+            ctx.Log($"Bank window registration failed ({e.GetType().Name}); F8 is unavailable.");
+        }
+
         if (!modViewerInstalled)
         {
-            _window = new AutoFarmerWindow(
-                ctx,
-                () => _settings,
-                saved =>
-                {
-                    _settings = saved;
-                    _settings.Save(_settingsPath, _ctx.Log);
-                    _settingsStamp = File.Exists(_settingsPath)
-                        ? File.GetLastWriteTimeUtc(_settingsPath)
-                        : DateTime.MinValue;
-                },
-                ctx.Log);
+            _window = new AutoFarmerWindow(ctx, () => _settings, SaveSettings, ctx.Log);
 
             try
             {
@@ -115,13 +124,28 @@ public sealed class MelvorAutoMod : IMod
         ctx.Tree.NodeAdded += OnNodeAdded;
         ctx.Frame += OnFrame;
         ctx.Log(modViewerInstalled
-            ? "Loaded. Mod Viewer is installed; edit settings there."
-            : "Loaded. Press F3 for Auto Farmer settings.");
+            ? "Loaded. Mod Viewer is installed; edit settings there. F8 opens the Bank Organizer."
+            : "Loaded. Press F3 for Auto Farmer settings; F8 opens the Bank Organizer.");
     }
 
     void Toggle()
     {
         _window?.Toggle();
+    }
+
+    void ToggleBankOrganizer()
+    {
+        _bankWindow?.Toggle();
+    }
+
+    void SaveSettings(Settings settings)
+    {
+        _settings = settings;
+        _settings.Save(_settingsPath, _ctx.Log);
+        _settingsStamp = File.Exists(_settingsPath)
+            ? File.GetLastWriteTimeUtc(_settingsPath)
+            : DateTime.MinValue;
+        RebuildSets();
     }
 
     void OnNodeAdded(Node node)
@@ -137,6 +161,7 @@ public sealed class MelvorAutoMod : IMod
         ReloadSettingsIfChanged();
         HideFreeAutomationCost();
         SweepOpenables();
+        _bankOrganizer?.Tick();
 
         // The farming flags are applied once when a character opens. Plots bought later are
         // picked up on the next launch, as requested. The mill is checked against a real
@@ -180,6 +205,7 @@ public sealed class MelvorAutoMod : IMod
         }
 
         _bank = bank;
+        _bankOrganizer?.Bind(bank.Inventory);
         _farming = farming;
         _passive = farming.Passive;
         _mill = farming.GrainMill;
@@ -225,6 +251,7 @@ public sealed class MelvorAutoMod : IMod
             try { _ranchPassive.MaintenanceUpdated -= OnRanchMaintenanceUpdated; } catch { }
             try { _ranchPassive.AnimalsWantingPetsChanged -= OnRanchAnimalsWantingPets; } catch { }
         }
+        _bankOrganizer?.Unbind();
         _bank = null;
         _farming = null;
         _passive = null;
@@ -294,6 +321,8 @@ public sealed class MelvorAutoMod : IMod
             {
                 Open(item, e.QuantityChange);
             }
+
+            _bankOrganizer?.NotifyItemChanged(item);
         }
         catch (Exception ex)
         {
