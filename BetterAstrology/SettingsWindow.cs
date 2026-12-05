@@ -87,6 +87,9 @@ internal sealed class SettingsWindow
             AddMultiplierRow(column, "Astrology XP", 1.0, palette.Muted);
         (_sighting, _sightingPreview, _sightingValues) =
             AddMultiplierRow(column, "Sighting gain", 1.0, palette.Muted);
+        StyleDropDown(_knowledge, palette);
+        StyleDropDown(_xp, palette);
+        StyleDropDown(_sighting, palette);
 
         _gold = new CheckBox { Text = "Gold drops while studying", ButtonPressed = true };
         column.AddChild(_gold);
@@ -116,6 +119,7 @@ internal sealed class SettingsWindow
         };
         foreach (string colour in Colours) _colour.AddItem(colour);
         colourRow.AddChild(_colour);
+        StyleDropDown(_colour, palette);
         column.AddChild(colourRow);
 
         var hint = new Label
@@ -201,6 +205,52 @@ internal sealed class SettingsWindow
         if (picker.Selected < 0 || picker.Selected >= values.Count) return;
         double value = values[picker.Selected];
         preview.Text = $"{value:0.##}x ({value * 100:0}%)";
+    }
+
+    static void StyleDropDown(OptionButton option, UiPalette palette)
+    {
+        Color control = palette.Panel.Lightened(0.10f);
+        Color hover = control.Lightened(0.06f);
+        Color pressed = control.Lerp(palette.Accent, 0.30f);
+        Color border = palette.Muted;
+        border.A = 0.35f;
+        Color goldBorder = palette.Accent;
+        goldBorder.A = 0.70f;
+
+        option.AddThemeStyleboxOverride("normal", FieldBox(control, border));
+        option.AddThemeStyleboxOverride("hover", FieldBox(hover, goldBorder));
+        option.AddThemeStyleboxOverride("pressed", FieldBox(pressed, goldBorder));
+        option.AddThemeStyleboxOverride("focus", FieldBox(new Color(0, 0, 0, 0), palette.Accent));
+        option.AddThemeColorOverride("font_color", palette.Text);
+        option.AddThemeColorOverride("font_hover_color", palette.Text);
+        option.AddThemeColorOverride("font_pressed_color", palette.Text);
+        option.AddThemeColorOverride("font_focus_color", palette.Text);
+
+        PopupMenu popup = option.GetPopup();
+        var popupPanel = new StyleBoxFlat
+        {
+            BgColor = palette.Panel,
+            BorderColor = palette.Accent
+        };
+        popupPanel.SetBorderWidthAll(1);
+        popupPanel.SetCornerRadiusAll(6);
+        popupPanel.SetContentMarginAll(4);
+        popup.AddThemeStyleboxOverride("panel", popupPanel);
+        popup.AddThemeStyleboxOverride("hover",
+            FieldBox(palette.Accent.Darkened(0.35f), palette.Accent));
+        popup.AddThemeColorOverride("font_color", palette.Text);
+        popup.AddThemeColorOverride("font_hover_color", palette.Text);
+        popup.AddThemeColorOverride("font_disabled_color", palette.Muted);
+        popup.AddThemeConstantOverride("v_separation", 2);
+    }
+
+    static StyleBoxFlat FieldBox(Color background, Color border)
+    {
+        var box = new StyleBoxFlat { BgColor = background, BorderColor = border };
+        box.SetBorderWidthAll(1);
+        box.SetCornerRadiusAll(5);
+        box.SetContentMarginAll(6);
+        return box;
     }
 
     public bool Visible => _layer.Visible;
