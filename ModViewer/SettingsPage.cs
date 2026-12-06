@@ -403,8 +403,7 @@ internal static class SettingsPage
         AddSectionHeader(column, "Auto Seller", sellBody,
             "Show or hide the automatic selling options.");
         AddToggle(sellBody, toggles, settings, "AutoSellJunk", true);
-        AddToggle(sellBody, toggles, settings, "AutoSellKeepOne", false);
-        sellBody.AddChild(TextLabel("Select an item in the bank and tick 'Auto-sell this item' to sell the current stack and future drops."));
+        sellBody.AddChild(TextLabel("Select an item in the bank and tick 'Auto-sell this item' to sell the current stack and future drops. Tick 'Keep 1 when auto-selling' underneath it to leave one behind."));
 
         column.AddChild(new HSeparator());
         column.AddChild(TextLabel("Do not bury"));
@@ -544,7 +543,6 @@ internal static class SettingsPage
         "BankMoveLockedItems" => "Move locked stacks",
         "BankKeepOpenablesInInbox" => "Keep openables in Inbox",
         "AutoSellJunk" => "Auto-sell junk",
-        "AutoSellKeepOne" => "Auto-sell but keep 1",
         _ => key
     };
 
@@ -564,7 +562,6 @@ internal static class SettingsPage
         "BankMoveLockedItems" => "Let the organizer move stacks you have locked. Off keeps them in place.",
         "BankKeepOpenablesInInbox" => "Leave chests and nests in Inbox so Auto Opener can process them.",
         "AutoSellJunk" => "Sell junk items as they arrive.",
-        "AutoSellKeepOne" => "Sell auto-sell items and existing stacks, but always leave one in the bank.",
         _ => ""
     };
 

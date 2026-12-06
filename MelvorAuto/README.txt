@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.33
+﻿MELVOR AUTO 0.3.34
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.34
+  - "Keep 1 when auto-selling" is now a checkbox under "Auto-sell this item" in
+    the bank item panel. It applies per item and sells existing stacks down to 1.
+  - The global Auto Seller keep-1 toggle is gone; existing enabled settings are
+    migrated to the per-item list.
 
 WHAT'S NEW IN 0.3.33
   - Cooking recipe bases and ingredients (sweet dough, flour, batter, pastry

@@ -1,5 +1,9 @@
-MOD VIEWER 0.1.22
+MOD VIEWER 0.1.23
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.23
+  - The global keep-1 toggle moved out of Auto Seller; it is now a per-item
+    checkbox in the bank item panel.
 
 WHAT'S NEW IN 0.1.22
   - Added the "Auto-sell but keep 1" toggle and clearer Auto Seller labels.

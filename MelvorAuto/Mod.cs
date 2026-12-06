@@ -54,6 +54,7 @@ public sealed class MelvorAutoMod : IMod
     AutoCombat? _autoCombat;
     BankInventoryComponentView? _bankView;
     CheckBox? _autoSellCheck;
+    CheckBox? _autoSellKeepCheck;
     bool _autoSellSyncing;
     bool _wasOffline;
     bool _wineSweepQueued;
@@ -529,7 +530,9 @@ public sealed class MelvorAutoMod : IMod
         if (IsItemLocked(item)) return false;
 
         int available = _bank.Inventory.GetQuantity(item);
-        int sell = _settings.AutoSellKeepOne
+        bool keepOne = _settings.AutoSellKeepOneItems?.Contains(
+            item.Id, StringComparer.OrdinalIgnoreCase) ?? false;
+        int sell = keepOne
             ? Math.Max(0, available - 1)
             : Math.Min(quantity, available);
         if (sell <= 0) return false;
@@ -626,8 +629,54 @@ public sealed class MelvorAutoMod : IMod
             {
                 _settings.AutoSellItems.RemoveAll(id =>
                     string.Equals(id, stack.Item.Id, StringComparison.OrdinalIgnoreCase));
+                _settings.AutoSellKeepOneItems?.RemoveAll(id =>
+                    string.Equals(id, stack.Item.Id, StringComparison.OrdinalIgnoreCase));
             }
             SaveSettings(_settings);
+            UpdateAutoSellCheck();
+
+            if (pressed)
+            {
+                int quantity = _bank?.Inventory.GetQuantity(stack.Item) ?? 0;
+                if (quantity > 0) TryAutoSell(stack.Item, quantity);
+            }
+        };
+
+        var keep = new CheckBox
+        {
+            Text = "Keep 1 when auto-selling",
+            TooltipText = "Sell this item's stack and future drops, but always leave one. " +
+                          "Ticking this also enables auto-sell for the item."
+        };
+        keep.Toggled += pressed =>
+        {
+            if (_autoSellSyncing) return;
+            var stack = _bank?.Inventory.GetFirstSelectedItemStack();
+            if (stack == null) return;
+
+            _settings.AutoSellKeepOneItems ??= new List<string>();
+            if (pressed)
+            {
+                if (!_settings.AutoSellKeepOneItems.Contains(stack.Item.Id,
+                        StringComparer.OrdinalIgnoreCase))
+                    _settings.AutoSellKeepOneItems.Add(stack.Item.Id);
+
+                _settings.AutoSellItems ??= new List<string>();
+                if (!_settings.AutoSellItems.Contains(stack.Item.Id,
+                        StringComparer.OrdinalIgnoreCase))
+                    _settings.AutoSellItems.Add(stack.Item.Id);
+
+                _autoSellSyncing = true;
+                check.ButtonPressed = true;
+                _autoSellSyncing = false;
+            }
+            else
+            {
+                _settings.AutoSellKeepOneItems.RemoveAll(id =>
+                    string.Equals(id, stack.Item.Id, StringComparison.OrdinalIgnoreCase));
+            }
+            SaveSettings(_settings);
+            UpdateAutoSellCheck();
 
             if (pressed)
             {
@@ -637,8 +686,10 @@ public sealed class MelvorAutoMod : IMod
         };
 
         view.AddChild(check);
+        view.AddChild(keep);
         view.SetMeta("melvor_auto_sell_option", true);
         _autoSellCheck = check;
+        _autoSellKeepCheck = keep;
         UpdateAutoSellCheck();
     }
 
@@ -648,14 +699,25 @@ public sealed class MelvorAutoMod : IMod
         if (!GodotObject.IsInstanceValid(_autoSellCheck))
         {
             _autoSellCheck = null;
+            _autoSellKeepCheck = null;
             return;
         }
 
         var stack = _bank?.Inventory.GetFirstSelectedItemStack();
+        bool hasKeep = _autoSellKeepCheck != null &&
+                       GodotObject.IsInstanceValid(_autoSellKeepCheck);
+
         _autoSellSyncing = true;
         _autoSellCheck.Disabled = stack == null;
         _autoSellCheck.ButtonPressed = stack != null &&
             (_settings.AutoSellItems?.Contains(stack.Item.Id, StringComparer.OrdinalIgnoreCase) ?? false);
+        if (hasKeep)
+        {
+            _autoSellKeepCheck!.Disabled = stack == null;
+            _autoSellKeepCheck.ButtonPressed = stack != null &&
+                (_settings.AutoSellKeepOneItems?.Contains(
+                    stack.Item.Id, StringComparer.OrdinalIgnoreCase) ?? false);
+        }
         _autoSellSyncing = false;
     }
 

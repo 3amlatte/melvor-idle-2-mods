@@ -39,8 +39,10 @@ public sealed class Settings
 
     /// <summary>Sell junk items as they arrive.</summary>
     public bool AutoSellJunk { get; set; } = true;
-    /// <summary>When auto-selling, leave one of each item in the bank.</summary>
+    /// <summary>Legacy global option; migrated into AutoSellKeepOneItems.</summary>
     public bool AutoSellKeepOne { get; set; }
+    /// <summary>Item ids that leave one in the bank when auto-sold.</summary>
+    public List<string> AutoSellKeepOneItems { get; set; } = new();
     /// <summary>Item ids explicitly added to the auto-sell list from the bank.</summary>
     public List<string> AutoSellItems { get; set; } = new();
 
@@ -103,7 +105,9 @@ public sealed class Settings
                 Settings? settings = JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), s_options);
                 if (settings != null)
                 {
-                    if (settings.MigrateBankSetup()) settings.Save(path, log);
+                    bool changed = settings.MigrateBankSetup();
+                    changed |= settings.MigrateAutoSell();
+                    if (changed) settings.Save(path, log);
                     return settings;
                 }
             }
@@ -116,6 +120,22 @@ public sealed class Settings
         var fresh = new Settings();
         fresh.Save(path, log);
         return fresh;
+    }
+
+    bool MigrateAutoSell()
+    {
+        if (!AutoSellKeepOne) return false;
+
+        AutoSellKeepOneItems ??= new List<string>();
+        foreach (string id in AutoSellItems ?? new List<string>())
+        {
+            if (!AutoSellKeepOneItems.Exists(existing =>
+                    string.Equals(existing, id, StringComparison.OrdinalIgnoreCase)))
+                AutoSellKeepOneItems.Add(id);
+        }
+
+        AutoSellKeepOne = false;
+        return true;
     }
 
     bool MigrateBankSetup()
