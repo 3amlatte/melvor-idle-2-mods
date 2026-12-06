@@ -1,5 +1,10 @@
-﻿MELVOR AUTO 0.3.30
+﻿MELVOR AUTO 0.3.31
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.31
+  - Added a Cooking tab for cooked food and meals. Raw fish and meat stay in
+    Fish & Food.
+  - Sulfur now goes to Ores & Bars.
 
 WHAT'S NEW IN 0.3.30
   - Removed the Slayer tab; slayer items fall back to gear or Misc.
@@ -273,8 +278,8 @@ AUTO SORTER
   gives each tab an icon, and sorts matching items into them. The first tab
   acts as the Inbox but keeps its own label. Categories include Combat Gear,
   Melee/Ranged/Magic Gear, Astrology, Beastcrafting, Skilling Items,
-  Ores & Bars, Wood, Fish & Food, Craft, Fletch, Farming, Potions, Hunter,
-  Monster Drops, Bones, Misc and Collectables.
+  Ores & Bars, Wood, Fish & Food, Cooking, Craft, Fletch, Farming, Potions,
+  Hunter, Monster Drops, Bones, Misc and Collectables.
 
   Preview shows how many stacks move in, how many return to Inbox and how many
   locked stacks stay. Nothing moves until Apply. Other tabs keep their contents and

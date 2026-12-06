@@ -67,6 +67,7 @@ public sealed class Settings
         "OresBars",
         "WoodSeeds",
         "FishFood",
+        "Cooking",
         "CraftFletch",
         "Fletch",
         "FarmHerbs",
@@ -78,7 +79,7 @@ public sealed class Settings
         "Collectables"
     };
     /// <summary>Version used to keep older category tabs up to date.</summary>
-    public int BankSetupVersion { get; set; } = 6;
+    public int BankSetupVersion { get; set; } = 7;
     /// <summary>Delete empty tabs when applying the recommended setup.</summary>
     public bool BankRemoveEmptyTabs { get; set; }
 
@@ -127,7 +128,7 @@ public sealed class Settings
         }
 
         foreach (string category in new[]
-                 { "Fletch", "MagicGear", "Astrology", "Beastcrafting", "Misc" })
+                 { "Fletch", "MagicGear", "Astrology", "Beastcrafting", "Misc", "Cooking" })
         {
             if (!BankSetupCategories.Exists(existing =>
                     string.Equals(existing, category, StringComparison.OrdinalIgnoreCase)))
@@ -137,9 +138,9 @@ public sealed class Settings
             }
         }
 
-        if (BankSetupVersion < 6)
+        if (BankSetupVersion < 7)
         {
-            BankSetupVersion = 6;
+            BankSetupVersion = 7;
             changed = true;
         }
         return changed;

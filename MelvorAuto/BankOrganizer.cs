@@ -30,6 +30,7 @@ internal enum BankCategory
     OresBars,
     WoodSeeds,
     FishFood,
+    Cooking,
     CraftFletch,
     Fletch,
     FarmHerbs,
@@ -998,6 +999,7 @@ internal sealed class BankOrganizer
         BankCategory.OresBars => "Ores & Bars",
         BankCategory.WoodSeeds => "Wood",
         BankCategory.FishFood => "Fish & Food",
+        BankCategory.Cooking => "Cooking",
         BankCategory.CraftFletch => "Craft",
         BankCategory.Fletch => "Fletch",
         BankCategory.FarmHerbs => "Farming",
@@ -1078,9 +1080,9 @@ internal sealed class BankOrganizer
         }
 
         if (item.Capabilities.Contains<FoodCapability>())
-            return BankCategory.FishFood;
+            return Has(text, "raw") ? BankCategory.FishFood : BankCategory.Cooking;
 
-        if (Has(text, "ore", "bar", "coal")) return BankCategory.OresBars;
+        if (Has(text, "ore", "bar", "coal", "sulfur", "sulphur")) return BankCategory.OresBars;
         if (Has(text, "log", "plank")) return BankCategory.WoodSeeds;
         if (Has(text, "seed", "herb", "compost")) return BankCategory.FarmHerbs;
         if (Has(text, "rune", "essence")) return BankCategory.MagicGear;
@@ -1093,8 +1095,10 @@ internal sealed class BankOrganizer
         if (Has(text, "string", "feather", "arrowtip", "bow"))
             return BankCategory.Fletch;        if (Has(text, "leather", "hide", "glass", "gem"))
             return BankCategory.CraftFletch;
-        if (Has(text, "fish", "meat", "food", "cooked", "raw", "bait"))
+        if (Has(text, "bait", "fish", "meat", "raw"))
             return BankCategory.FishFood;
+        if (Has(text, "cooked", "food", "meal"))
+            return BankCategory.Cooking;
         if (Has(text, "trap", "feed", "ranch", "hunt"))
             return BankCategory.HuntingRanching;
         if (Has(text, "chest", "nest", "seaweed", "key"))

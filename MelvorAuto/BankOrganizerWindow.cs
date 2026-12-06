@@ -43,6 +43,7 @@ internal sealed class BankOrganizerWindow
         }),
         ("Production", new[]
         {
+            BankCategory.Cooking,
             BankCategory.CraftFletch, BankCategory.Fletch, BankCategory.FarmHerbs,
             BankCategory.PotionsMagic
         }),
@@ -66,6 +67,7 @@ internal sealed class BankOrganizerWindow
         BankCategory.OresBars,
         BankCategory.WoodSeeds,
         BankCategory.FishFood,
+        BankCategory.Cooking,
         BankCategory.CraftFletch,
         BankCategory.Fletch,
         BankCategory.FarmHerbs,
