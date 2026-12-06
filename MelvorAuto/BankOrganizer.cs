@@ -1222,14 +1222,22 @@ internal sealed class BankOrganizer
         for (int i = 1; i < target.BankTabsInOrder.Count; i++)
         {
             BankConfiguration.BankTab tab = target.BankTabsInOrder[i];
+            BankCategory? category = CategoryForLabel(tab.Label, settings);
+
             if (!string.IsNullOrWhiteSpace(tab.IconItemId))
             {
-                // Drop stale icon ids (old/renamed items) so the tab gets a
-                // fresh icon instead of showing the blank default.
+                // Keep a good icon, but drop stale ids and icons from a
+                // different category (for example a magic item left on the
+                // Potions tab by an older sort).
+                bool valid = false;
                 if (_bank != null &&
                     _bank.ItemRegistry.TryGetObjectById(tab.IconItemId, out Item? iconItem) &&
                     iconItem != null)
-                    continue;
+                {
+                    valid = category == null ||
+                            MatchesCategory(iconItem, category.Value, settings, SearchText(iconItem));
+                }
+                if (valid) continue;
                 tab.IconItemId = null;
             }
 
@@ -1240,7 +1248,6 @@ internal sealed class BankOrganizer
                 continue;
             }
 
-            BankCategory? category = CategoryForLabel(tab.Label, settings);
             if (category == null || _bank == null) continue;
 
             foreach (Item item in _bank.ItemRegistry.GetAllObjects())
