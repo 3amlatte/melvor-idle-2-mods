@@ -30,8 +30,6 @@ public sealed class Settings
     public bool AutoCombatMelee { get; set; } = true;
     public bool AutoCombatRanged { get; set; } = true;
     public bool AutoCombatMagic { get; set; } = true;
-    /// <summary>Auto, Melee, Ranged or Magic. Auto uses the three style toggles.</summary>
-    public string AutoCombatStyle { get; set; } = "Auto";
     /// <summary>Equip better weapons from the bank when a matching stance is available.</summary>
     public bool AutoCombatWeaponUpgrade { get; set; } = true;
     /// <summary>Equip higher-tier armour from the bank.</summary>

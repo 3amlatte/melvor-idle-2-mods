@@ -358,36 +358,6 @@ internal static class SettingsPage
         AddToggle(combatBody, toggles, settings, "AutoCombatEnabled", true);
         AddToggle(combatBody, toggles, settings, "AutoCombatWeaponUpgrade", true);
         AddToggle(combatBody, toggles, settings, "AutoCombatArmourUpgrade", true);
-
-        var styleRow = new HBoxContainer();
-        styleRow.AddThemeConstantOverride("separation", 10);
-        var styleLabel = TextLabel("Combat style");
-        styleLabel.CustomMinimumSize = new Vector2(230, 0);
-        styleRow.AddChild(styleLabel);
-
-        string[] styleValues = { "Auto", "Melee", "Ranged", "Magic" };
-        string currentStyle = String(settings, "AutoCombatStyle");
-        if (string.IsNullOrEmpty(currentStyle)) currentStyle = "Auto";
-
-        var style = new OptionButton { CustomMinimumSize = new Vector2(170, 0) };
-        int styleSelected = 0;
-        for (int i = 0; i < styleValues.Length; i++)
-        {
-            style.AddItem(styleValues[i]);
-            if (styleValues[i].Equals(currentStyle, StringComparison.OrdinalIgnoreCase))
-                styleSelected = i;
-        }
-        style.Selected = styleSelected;
-        style.ItemSelected += index =>
-        {
-            int safe = Math.Clamp((int)index, 0, styleValues.Length - 1);
-            settings["AutoCombatStyle"] = JsonValue.Create(styleValues[safe]);
-        };
-        styleRow.AddChild(style);
-        styleRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        combatBody.AddChild(styleRow);
-        combatBody.AddChild(TextLabel("Auto uses the Melee/Ranged/Magic toggles. A specific style uses only that style."));
-
         AddToggle(combatBody, toggles, settings, "AutoCombatMelee", true);
         AddToggle(combatBody, toggles, settings, "AutoCombatRanged", true);
         AddToggle(combatBody, toggles, settings, "AutoCombatMagic", true);
@@ -536,6 +506,12 @@ internal static class SettingsPage
         "BankMoveLockedItems" => "Move locked stacks",
         "BankKeepOpenablesInInbox" => "Keep openables in Inbox",
         "AutoSellJunk" => "Auto-sell junk",
+        "AutoCombatEnabled" => "Auto Combat",
+        "AutoCombatWeaponUpgrade" => "Upgrade weapons",
+        "AutoCombatArmourUpgrade" => "Upgrade armour",
+        "AutoCombatMelee" => "Melee",
+        "AutoCombatRanged" => "Ranged",
+        "AutoCombatMagic" => "Magic",
         _ => key
     };
 
@@ -555,6 +531,12 @@ internal static class SettingsPage
         "BankMoveLockedItems" => "Let the organizer move stacks you have locked. Off keeps them in place.",
         "BankKeepOpenablesInInbox" => "Leave chests and nests in Inbox so Auto Opener can process them.",
         "AutoSellJunk" => "Sell junk items as they arrive.",
+        "AutoCombatEnabled" => "Automatically pick the best stance, weapon and armour.",
+        "AutoCombatWeaponUpgrade" => "Equip better weapons from the bank.",
+        "AutoCombatArmourUpgrade" => "Equip higher-tier armour from the bank.",
+        "AutoCombatMelee" => "Allow melee weapons and stances.",
+        "AutoCombatRanged" => "Allow ranged weapons and stances.",
+        "AutoCombatMagic" => "Allow magic weapons and stances.",
         _ => ""
     };
 

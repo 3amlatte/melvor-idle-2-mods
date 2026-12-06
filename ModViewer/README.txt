@@ -1,5 +1,9 @@
-MOD VIEWER 0.1.25
+MOD VIEWER 0.1.26
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.26
+  - Removed the Auto Combat style dropdown and replaced the raw option names
+    with readable labels.
 
 WHAT'S NEW IN 0.1.25
   - Auto Sorter in Mod Viewer now only shows its enable toggle; the rest of its

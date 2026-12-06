@@ -252,18 +252,6 @@ internal sealed class AutoCombat
     static bool StyleEnabled(string style, Settings settings)
     {
         string text = style.ToLowerInvariant();
-        string preferred = (settings.AutoCombatStyle ?? "Auto").Trim();
-
-        if (!preferred.Equals("Auto", StringComparison.OrdinalIgnoreCase))
-        {
-            if (preferred.Equals("Ranged", StringComparison.OrdinalIgnoreCase))
-                return text.Contains("ranged");
-            if (preferred.Equals("Magic", StringComparison.OrdinalIgnoreCase))
-                return text.Contains("magic");
-            return text.Contains("melee") ||
-                   (!text.Contains("ranged") && !text.Contains("magic"));
-        }
-
         if (text.Contains("ranged")) return settings.AutoCombatRanged;
         if (text.Contains("magic")) return settings.AutoCombatMagic;
         return settings.AutoCombatMelee;

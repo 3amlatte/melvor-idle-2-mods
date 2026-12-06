@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.34
+﻿MELVOR AUTO 0.3.35
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.35
+  - Auto Combat always uses the Melee/Ranged/Magic toggles; the separate
+    combat-style setting is gone.
 
 WHAT'S NEW IN 0.3.34
   - "Keep 1 when auto-selling" is now a checkbox under "Auto-sell this item" in
