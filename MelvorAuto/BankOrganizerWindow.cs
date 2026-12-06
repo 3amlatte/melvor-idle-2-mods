@@ -33,12 +33,14 @@ internal sealed class BankOrganizerWindow
         ("Combat", new[]
         {
             BankCategory.CombatGear, BankCategory.MeleeGear,
-            BankCategory.RangedGear, BankCategory.MagicGear
+            BankCategory.RangedGear, BankCategory.MagicGear,
+            BankCategory.Slayer
         }),
         ("Gathering", new[]
         {
             BankCategory.SkillTools, BankCategory.OresBars,
-            BankCategory.WoodSeeds, BankCategory.FishFood
+            BankCategory.WoodSeeds, BankCategory.FishFood,
+            BankCategory.Astrology, BankCategory.Beastcrafting
         }),
         ("Production", new[]
         {
@@ -48,7 +50,7 @@ internal sealed class BankOrganizerWindow
         ("Other", new[]
         {
             BankCategory.HuntingRanching, BankCategory.MonsterDrops,
-            BankCategory.Bones, BankCategory.Collectables
+            BankCategory.Bones, BankCategory.Misc, BankCategory.Collectables
         })
     };
 
@@ -59,6 +61,9 @@ internal sealed class BankOrganizerWindow
         BankCategory.MeleeGear,
         BankCategory.RangedGear,
         BankCategory.MagicGear,
+        BankCategory.Astrology,
+        BankCategory.Beastcrafting,
+        BankCategory.Slayer,
         BankCategory.SkillTools,
         BankCategory.OresBars,
         BankCategory.WoodSeeds,
@@ -70,6 +75,7 @@ internal sealed class BankOrganizerWindow
         BankCategory.HuntingRanching,
         BankCategory.MonsterDrops,
         BankCategory.Bones,
+        BankCategory.Misc,
         BankCategory.Collectables
     };
 

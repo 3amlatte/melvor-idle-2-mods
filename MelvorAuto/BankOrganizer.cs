@@ -24,6 +24,9 @@ internal enum BankCategory
     MeleeGear,
     RangedGear,
     MagicGear,
+    Astrology,
+    Beastcrafting,
+    Slayer,
     SkillTools,
     OresBars,
     WoodSeeds,
@@ -35,6 +38,7 @@ internal enum BankCategory
     HuntingRanching,
     MonsterDrops,
     Bones,
+    Misc,
     Collectables
 }
 
@@ -988,6 +992,9 @@ internal sealed class BankOrganizer
         BankCategory.MeleeGear => settings.BankSplitGearByStyle ? "Melee Gear" : "Combat Gear",
         BankCategory.RangedGear => settings.BankSplitGearByStyle ? "Ranged" : "Combat Gear",
         BankCategory.MagicGear => "Magic",
+        BankCategory.Astrology => "Astrology",
+        BankCategory.Beastcrafting => "Beastcrafting",
+        BankCategory.Slayer => "Slayer",
         BankCategory.SkillTools => "Skilling Items",
         BankCategory.OresBars => "Ores & Bars",
         BankCategory.WoodSeeds => "Wood",
@@ -999,6 +1006,7 @@ internal sealed class BankOrganizer
         BankCategory.HuntingRanching => "Hunter",
         BankCategory.MonsterDrops => "Monster Drops",
         BankCategory.Bones => "Bones",
+        BankCategory.Misc => "Misc",
         BankCategory.Collectables => "Collectables",
         _ => "Inbox"
     };
@@ -1071,6 +1079,11 @@ internal sealed class BankOrganizer
         if (Has(text, "seed", "herb", "compost")) return BankCategory.FarmHerbs;
         if (Has(text, "rune", "essence")) return BankCategory.MagicGear;
         if (Has(text, "potion")) return BankCategory.PotionsMagic;
+        if (Has(text, "slayer")) return BankCategory.Slayer;
+        if (Has(text, "stardust", "meteorite", "constellation"))
+            return BankCategory.Astrology;
+        if (Has(text, "beast", "claw", "fang", "tusk", "pelt", "mane"))
+            return BankCategory.Beastcrafting;
         if (Has(text, "arrow", "bolt", "javelin", "dart", "sling"))
             return BankCategory.RangedGear;
         if (Has(text, "string", "feather", "arrowtip", "bow"))
@@ -1084,10 +1097,12 @@ internal sealed class BankOrganizer
         if (Has(text, "chest", "nest", "seaweed", "key"))
             return BankCategory.Collectables;
         if (Has(text, "bone")) return BankCategory.Bones;
-        if (Has(text, "monster", "demon", "dragon", "fang", "claw", "tusk", "scale"))
+        if (Has(text, "book", "blueprint", "token", "voucher", "quest", "ticket", "medal"))
+            return BankCategory.Misc;
+        if (Has(text, "monster", "demon", "dragon", "scale"))
             return BankCategory.MonsterDrops;
 
-        return BankCategory.Inbox;
+        return BankCategory.Misc;
     }
 
     static int SubRank(BankCategory category, string text)

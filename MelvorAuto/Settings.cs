@@ -61,6 +61,9 @@ public sealed class Settings
         "MeleeGear",
         "RangedGear",
         "MagicGear",
+        "Astrology",
+        "Beastcrafting",
+        "Slayer",
         "SkillTools",
         "OresBars",
         "WoodSeeds",
@@ -72,10 +75,11 @@ public sealed class Settings
         "HuntingRanching",
         "MonsterDrops",
         "Bones",
+        "Misc",
         "Collectables"
     };
     /// <summary>Version used to keep older category tabs up to date.</summary>
-    public int BankSetupVersion { get; set; } = 4;
+    public int BankSetupVersion { get; set; } = 5;
     /// <summary>Delete empty tabs when applying the recommended setup.</summary>
     public bool BankRemoveEmptyTabs { get; set; }
 
@@ -123,7 +127,8 @@ public sealed class Settings
                 string.Equals(existing, removed, StringComparison.OrdinalIgnoreCase)) > 0;
         }
 
-        foreach (string category in new[] { "Fletch", "MagicGear" })
+        foreach (string category in new[]
+                 { "Fletch", "MagicGear", "Astrology", "Beastcrafting", "Slayer", "Misc" })
         {
             if (!BankSetupCategories.Exists(existing =>
                     string.Equals(existing, category, StringComparison.OrdinalIgnoreCase)))
@@ -133,9 +138,9 @@ public sealed class Settings
             }
         }
 
-        if (BankSetupVersion < 4)
+        if (BankSetupVersion < 5)
         {
-            BankSetupVersion = 4;
+            BankSetupVersion = 5;
             changed = true;
         }
         return changed;
