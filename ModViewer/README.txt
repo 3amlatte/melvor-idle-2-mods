@@ -1,5 +1,8 @@
-MOD VIEWER 0.1.20
+MOD VIEWER 0.1.21
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.21
+  - Fixed the corrupted characters in the collapsible section headings.
 
 WHAT'S NEW IN 0.1.20
   - Auto Combat has separate weapon/armour upgrade toggles and a combat style

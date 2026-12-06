@@ -15,6 +15,7 @@ using GamesByMalcs.Melvor2.Entities;
 using GamesByMalcs.Melvor2.Entities.Bank;
 using GamesByMalcs.Melvor2.Entities.Combat;
 using GamesByMalcs.Melvor2.Entities.Farming;
+using GamesByMalcs.Melvor2.Entities.Shop;
 using GamesByMalcs.Melvor2.Entities.Ranching;
 using GamesByMalcs.Melvor2.Localization;
 using GamesByMalcs.Melvor2.Modifiers;
@@ -170,6 +171,10 @@ public sealed class MelvorAutoMod : IMod
         if (node is SelectedItemView selectedItem)
         {
             Callable.From(() => SetupAutoSellOption(selectedItem)).CallDeferred();
+        }
+        if (node is ShopPurchaseView purchaseView)
+        {
+            Callable.From(() => HideWineShopCard(purchaseView)).CallDeferred();
         }
         if ((node is Label || node is RichTextLabel) &&
             _settings.NoWineCost && !_wineSweepQueued)
@@ -658,6 +663,38 @@ public sealed class MelvorAutoMod : IMod
         {
             LogOnce("Hid the wine consumption estimate because Farming automation is free.");
         }
+
+        HideWineShopCards(_ctx.Tree.Root);
+    }
+
+    static void HideWineShopCards(Node root)
+    {
+        if (root is ShopPurchaseView view)
+        {
+            HideWineShopCard(view);
+            return;
+        }
+
+        foreach (Node child in root.GetChildren())
+            HideWineShopCards(child);
+    }
+
+    static void HideWineShopCard(ShopPurchaseView view)
+    {
+        if (!GodotObject.IsInstanceValid(view)) return;
+        if (view.HasMeta("melvor_auto_wine_shop_hidden")) return;
+
+        if (view.FindChild("DisplayName", true, false) is not RichTextLabel name)
+            return;
+
+        string parsed = name.GetParsedText().Trim();
+        string raw = name.Text.Trim();
+        if (!parsed.StartsWith("Wine", StringComparison.OrdinalIgnoreCase) &&
+            !raw.StartsWith("Wine", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        view.Visible = false;
+        view.SetMeta("melvor_auto_wine_shop_hidden", true);
     }
 
     bool HideWineStrips(Node root)

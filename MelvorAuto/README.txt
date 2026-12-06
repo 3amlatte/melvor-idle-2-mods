@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.19
+﻿MELVOR AUTO 0.3.20
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.20
+  - The Wine purchase card is hidden from the Shop while Farming automation
+    costs are free.
 
 WHAT'S NEW IN 0.3.19
   - The wine-cost strip is now hidden as soon as its label appears, with broader

@@ -504,7 +504,7 @@ internal static class SettingsPage
     {
         var header = new Button
         {
-            Text = "â–¼  " + title,
+            Text = "v  " + title,
             Flat = true,
             Alignment = HorizontalAlignment.Left,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
@@ -517,7 +517,7 @@ internal static class SettingsPage
         header.Pressed += () =>
         {
             body.Visible = !body.Visible;
-            header.Text = (body.Visible ? "â–¼  " : "â–¶  ") + title;
+            header.Text = (body.Visible ? "v  " : ">  ") + title;
         };
 
         column.AddChild(header);
