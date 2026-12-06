@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.24
+﻿MELVOR AUTO 0.3.25
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.25
+  - Hovering a tab in Auto Sorter reveals a Sort this tab button for that tab.
+  - The bottom Sort this tab button is gone; the Auto-create tabs button is now
+    called Sort.
+  - Quick setup previews still show their own Apply setup button.
 
 WHAT'S NEW IN 0.3.24
   - Ranged and Ammunition are one Ranged tab.
@@ -233,11 +239,11 @@ AUTO SORTER
   preview the whole setup, then apply it. The selection is remembered in
   settings.json, and the Remove empty tabs option cleans up empty tabs afterwards.
 
-  For individual tabs, select a tab whose name is already a category (for example
-  "Ores & Bars") and click Sort this tab. It rebuilds that tab from the rest of the
+  For individual tabs, hover over a tab in the Auto Sorter list and click the
+  Sort this tab button that appears. It rebuilds that tab from the rest of the
   bank and returns non-matching stacks to Inbox.
 
-  Auto-create tabs creates every category ticked in Quick setup in one step,
+  Sort creates every category ticked in Quick setup in one step,
   gives each tab an icon, and sorts matching items into them. The first tab is
   always Inbox. Categories include Combat Gear, Melee/Ranged/Magic Gear,
   Skill Tools, Ores & Bars, Wood, Fish & Food, Craft, Fletch, Farming,

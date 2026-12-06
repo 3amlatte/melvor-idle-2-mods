@@ -215,11 +215,11 @@ internal sealed class BankOrganizerWindow
         buttons.AddThemeConstantOverride("separation", 8);
         column.AddChild(buttons);
 
-        _apply = new Button { Text = "Sort this tab" };
+        _apply = new Button { Text = "Apply setup", Visible = false };
         _apply.Pressed += Apply;
         buttons.AddChild(_apply);
 
-        _createTab = new Button { Text = "Auto-create tabs" };
+        _createTab = new Button { Text = "Sort" };
         _createTab.Pressed += AutoCreateSelectedTabs;
         buttons.AddChild(_createTab);
 
@@ -432,6 +432,14 @@ internal sealed class BankOrganizerWindow
         RefreshPreview();
     }
 
+    void SortTab(int index)
+    {
+        _selectedTab = index;
+        UpdateTabSelection();
+        RefreshPreview();
+        Apply();
+    }
+
     void UpdateTabSelection()
     {
         for (int i = 0; i < _tabButtons.Count; i++)
@@ -569,6 +577,7 @@ internal sealed class BankOrganizerWindow
         _summary.Text = $"Recommended setup: {_plan.NewTabs} new tab(s), " +
                          $"{_plan.Moves} stack(s) move, {_plan.LockedSkipped} locked left in place.";
         _apply.Text = "Apply setup";
+        _apply.Visible = true;
         _apply.Disabled = false;
         _undo.Disabled = !_organizer.HasUndo;
         _status.Text = "Preview only. Nothing has been moved yet.";
@@ -641,6 +650,9 @@ internal sealed class BankOrganizerWindow
         {
             int index = i;
             var tab = _organizer.Bank!.InventoryTabs[i];
+            var row = new HBoxContainer();
+            row.AddThemeConstantOverride("separation", 4);
+
             var button = new Button
             {
                 Text = $"{tab.Label}  -  {tab.Stacks.Count} stacks",
@@ -649,7 +661,35 @@ internal sealed class BankOrganizerWindow
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
             };
             button.Pressed += () => SelectTab(index);
-            _tabList.AddChild(button);
+            row.AddChild(button);
+
+            var sort = new Button
+            {
+                Text = "Sort this tab",
+                CustomMinimumSize = new Vector2(0, 24),
+                TooltipText = "Move matching items into this tab and return the rest to Inbox.",
+                Modulate = new Color(1, 1, 1, 0),
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            sort.AddThemeFontSizeOverride("font_size", 12);
+            sort.Pressed += () => SortTab(index);
+            row.AddChild(sort);
+
+            void ShowSort()
+            {
+                sort.Modulate = new Color(1, 1, 1, 1);
+                sort.MouseFilter = Control.MouseFilterEnum.Stop;
+            }
+            void HideSort()
+            {
+                sort.Modulate = new Color(1, 1, 1, 0);
+                sort.MouseFilter = Control.MouseFilterEnum.Ignore;
+            }
+            row.MouseEntered += ShowSort;
+            row.MouseExited += HideSort;
+            button.MouseEntered += ShowSort;
+
+            _tabList.AddChild(row);
             _tabButtons.Add(button);
         }
 
@@ -681,7 +721,7 @@ internal sealed class BankOrganizerWindow
         _recommendedPlan = false;
         _plan = null;
         ClearSamples();
-        _apply.Text = "Sort this tab";
+        _apply.Visible = false;
         _apply.Disabled = true;
         _undo.Disabled = !_organizer.HasUndo;
         _createTab.Disabled = _organizer.Bank == null || _organizer.Conflict ||
@@ -713,7 +753,7 @@ internal sealed class BankOrganizerWindow
         if (category == null)
         {
             _summary.Text = "";
-            _status.Text = "This tab has no type yet. Use Quick setup or Auto-create tabs to make a typed tab.";
+            _status.Text = "This tab has no type yet. Use Quick setup or Sort to make a typed tab.";
             return;
         }
 
@@ -734,8 +774,8 @@ internal sealed class BankOrganizerWindow
                          $"{_plan.MovedIn} stack(s) move in, {_plan.MovedOut} move to Inbox, " +
                          $"{_plan.LockedSkipped} locked left in place.";
 
-        _apply.Text = "Sort this tab";
-        _apply.Disabled = false;
+        _apply.Visible = false;
+        _apply.Disabled = true;
         _undo.Disabled = !_organizer.HasUndo;
         _status.Text = "Preview only. Nothing has been moved yet.";
         FillSamples(_plan.Samples);
@@ -795,7 +835,7 @@ internal sealed class BankOrganizerWindow
         BankCategory? category = CategoryForTab(tabIndex);
         if (category == null)
         {
-            _status.Text = "This tab has no type yet. Use Quick setup or Auto-create tabs to make a typed tab.";
+            _status.Text = "This tab has no type yet. Use Quick setup or Sort to make a typed tab.";
             return;
         }
 
