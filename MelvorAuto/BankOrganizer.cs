@@ -24,13 +24,12 @@ internal enum BankCategory
     MeleeGear,
     RangedGear,
     MagicGear,
-    Ammunition,
     SkillTools,
     OresBars,
-    Gems,
     WoodSeeds,
     FishFood,
     CraftFletch,
+    Fletch,
     FarmHerbs,
     PotionsMagic,
     Runes,
@@ -194,6 +193,25 @@ internal sealed class BankOrganizer
         }
 
         var targetIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var targetLabels = new HashSet<string>(
+            target.BankTabsInOrder.Select(t => t.Label), StringComparer.OrdinalIgnoreCase);
+        var legacyLabels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Ranged Gear"] = "Ranged",
+            ["Ammunition"] = "Ranged",
+            ["Craft & Fletch"] = "Craft",
+            ["Gems"] = "Craft",
+            ["Farm & Herbs"] = "Farming",
+            ["Wood & Seeds"] = "Wood"
+        };
+        foreach (BankConfiguration.BankTab tab in target.BankTabsInOrder)
+        {
+            if (!legacyLabels.TryGetValue(tab.Label, out string? newLabel)) continue;
+            if (targetLabels.Contains(newLabel)) continue; // Already have the new tab.
+            targetLabels.Remove(tab.Label);
+            tab.Label = newLabel;
+            targetLabels.Add(newLabel);
+        }
         for (int i = 0; i < target.BankTabsInOrder.Count; i++)
             targetIndex[target.BankTabsInOrder[i].Label] = i;
 
@@ -968,16 +986,15 @@ internal sealed class BankOrganizer
         BankCategory.Inbox => "Inbox",
         BankCategory.CombatGear => "Combat Gear",
         BankCategory.MeleeGear => settings.BankSplitGearByStyle ? "Melee Gear" : "Combat Gear",
-        BankCategory.RangedGear => settings.BankSplitGearByStyle ? "Ranged Gear" : "Combat Gear",
+        BankCategory.RangedGear => settings.BankSplitGearByStyle ? "Ranged" : "Combat Gear",
         BankCategory.MagicGear => settings.BankSplitGearByStyle ? "Magic Gear" : "Combat Gear",
-        BankCategory.Ammunition => "Ammunition",
         BankCategory.SkillTools => "Skill Tools",
         BankCategory.OresBars => "Ores & Bars",
-        BankCategory.Gems => "Gems",
-        BankCategory.WoodSeeds => "Wood & Seeds",
+        BankCategory.WoodSeeds => "Wood",
         BankCategory.FishFood => "Fish & Food",
-        BankCategory.CraftFletch => "Craft & Fletch",
-        BankCategory.FarmHerbs => "Farm & Herbs",
+        BankCategory.CraftFletch => "Craft",
+        BankCategory.Fletch => "Fletch",
+        BankCategory.FarmHerbs => "Farming",
         BankCategory.PotionsMagic => "Potions & Magic",
         BankCategory.Runes => "Runes",
         BankCategory.HuntingRanching => "Hunting & Ranching",
@@ -1002,7 +1019,7 @@ internal sealed class BankOrganizer
         if (item.Capabilities.TryGet<EquipmentCapability>(out EquipmentCapability? equipment) &&
             equipment.AmmoType != null)
         {
-            return BankCategory.Ammunition;
+            return settings.BankSplitGearByStyle ? BankCategory.RangedGear : BankCategory.CombatGear;
         }
 
         if (item.Capabilities.TryGet<WeaponCapability>(out WeaponCapability? weapon))
@@ -1051,14 +1068,15 @@ internal sealed class BankOrganizer
             return BankCategory.FishFood;
 
         if (Has(text, "ore", "bar", "coal")) return BankCategory.OresBars;
-        if (Has(text, "gem")) return BankCategory.Gems;
         if (Has(text, "log", "plank")) return BankCategory.WoodSeeds;
         if (Has(text, "seed", "herb", "compost")) return BankCategory.FarmHerbs;
         if (Has(text, "rune", "essence")) return BankCategory.Runes;
         if (Has(text, "potion")) return BankCategory.PotionsMagic;
         if (Has(text, "arrow", "bolt", "javelin", "dart", "sling"))
-            return BankCategory.Ammunition;
-        if (Has(text, "string", "leather", "hide", "glass", "feather"))
+            return BankCategory.RangedGear;
+        if (Has(text, "string", "feather", "arrowtip", "bow"))
+            return BankCategory.Fletch;
+        if (Has(text, "leather", "hide", "glass", "gem"))
             return BankCategory.CraftFletch;
         if (Has(text, "fish", "meat", "food", "cooked", "raw", "bait"))
             return BankCategory.FishFood;
@@ -1085,15 +1103,19 @@ internal sealed class BankOrganizer
                 if (Has(text, "cooked")) return 5;
                 return 4;
 
-            case BankCategory.CraftFletch:
+            case BankCategory.Fletch:
                 if (Has(text, "string")) return 0;
                 if (Has(text, "arrowtip")) return 1;
-                if (Has(text, "hide")) return 2;
-                if (Has(text, "leather")) return 3;
-                if (Has(text, "gem")) return 4;
-                if (Has(text, "glass")) return 5;
-                if (Has(text, "arrow", "bolt", "javelin", "feather")) return 6;
-                return 7;
+                if (Has(text, "feather")) return 2;
+                if (Has(text, "arrow", "bolt", "javelin")) return 3;
+                return 4;
+
+            case BankCategory.CraftFletch:
+                if (Has(text, "hide")) return 0;
+                if (Has(text, "leather")) return 1;
+                if (Has(text, "gem")) return 2;
+                if (Has(text, "glass")) return 3;
+                return 4;
 
             case BankCategory.OresBars:
                 if (Has(text, "ore")) return 0;

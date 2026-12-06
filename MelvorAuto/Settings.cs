@@ -61,13 +61,12 @@ public sealed class Settings
         "MeleeGear",
         "RangedGear",
         "MagicGear",
-        "Ammunition",
         "SkillTools",
         "OresBars",
-        "Gems",
         "WoodSeeds",
         "FishFood",
         "CraftFletch",
+        "Fletch",
         "FarmHerbs",
         "PotionsMagic",
         "Runes",
@@ -76,8 +75,8 @@ public sealed class Settings
         "Bones",
         "Collectables"
     };
-    /// <summary>Version used to add newer category tabs to an existing setup list.</summary>
-    public int BankSetupVersion { get; set; } = 2;
+    /// <summary>Version used to keep older category tabs up to date.</summary>
+    public int BankSetupVersion { get; set; } = 3;
     /// <summary>Delete empty tabs when applying the recommended setup.</summary>
     public bool BankRemoveEmptyTabs { get; set; }
 
@@ -116,17 +115,31 @@ public sealed class Settings
 
     bool MigrateBankSetup()
     {
-        if (BankSetupVersion >= 2) return false;
-
         BankSetupCategories ??= new List<string>();
-        foreach (string category in new[] { "Ammunition", "Gems", "Runes", "Bones" })
+
+        bool changed = false;
+        foreach (string removed in new[] { "Ammunition", "Gems" })
+        {
+            changed |= BankSetupCategories.RemoveAll(existing =>
+                string.Equals(existing, removed, StringComparison.OrdinalIgnoreCase)) > 0;
+        }
+
+        foreach (string category in new[] { "Fletch" })
         {
             if (!BankSetupCategories.Exists(existing =>
                     string.Equals(existing, category, StringComparison.OrdinalIgnoreCase)))
+            {
                 BankSetupCategories.Add(category);
+                changed = true;
+            }
         }
-        BankSetupVersion = 2;
-        return true;
+
+        if (BankSetupVersion < 3)
+        {
+            BankSetupVersion = 3;
+            changed = true;
+        }
+        return changed;
     }
 
     public void Save(string path, Action<string> log)

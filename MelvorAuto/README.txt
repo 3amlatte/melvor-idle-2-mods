@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.23
+﻿MELVOR AUTO 0.3.24
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.24
+  - Ranged and Ammunition are one Ranged tab.
+  - Craft and Gems are one Craft tab; Fletching has its own Fletch tab.
+  - Seeds now live in the Farming tab, which replaces Farm & Herbs.
+  - Wood & Seeds became Wood, and existing tabs are renamed where possible.
 
 WHAT'S NEW IN 0.3.23
   - Added Ammunition, Gems, Runes and Bones tabs.
@@ -234,9 +240,9 @@ AUTO SORTER
   Auto-create tabs creates every category ticked in Quick setup in one step,
   gives each tab an icon, and sorts matching items into them. The first tab is
   always Inbox. Categories include Combat Gear, Melee/Ranged/Magic Gear,
-  Ammunition, Skill Tools, Ores & Bars, Gems, Wood & Seeds, Fish & Food,
-  Craft & Fletch, Farm & Herbs, Potions & Magic, Runes, Hunting & Ranching,
-  Monster Drops, Bones and Collectables.
+  Skill Tools, Ores & Bars, Wood, Fish & Food, Craft, Fletch, Farming,
+  Potions & Magic, Runes, Hunting & Ranching, Monster Drops, Bones and
+  Collectables.
 
   Preview shows how many stacks move in, how many return to Inbox and how many
   locked stacks stay. Nothing moves until Apply. Other tabs keep their contents and
