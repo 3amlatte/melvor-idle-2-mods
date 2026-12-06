@@ -1,5 +1,10 @@
-﻿MELVOR AUTO 0.3.8
+﻿MELVOR AUTO 0.3.9
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.9
+  - The bank-tab list now fills the spare space in the Auto Sorter window.
+  - Removed the Remove empty and Add tab buttons; Auto-create tabs and the
+    Remove empty tabs option cover both actions.
 
 WHAT'S NEW IN 0.3.8
   - Removed the per-tab type dropdown. Tabs are typed by their name; use Quick
@@ -126,16 +131,15 @@ AUTO SORTER
 
   Quick setup builds several category tabs at once. Choose which tabs you want,
   preview the whole setup, then apply it. The selection is remembered in
-  settings.json, and "Remove empty" (or the Remove empty tabs option) cleans up
-  empty tabs afterwards.
+  settings.json, and the Remove empty tabs option cleans up empty tabs afterwards.
 
   For individual tabs, select a tab whose name is already a category (for example
   "Ores & Bars") and click Sort this tab. It rebuilds that tab from the rest of the
   bank and returns non-matching stacks to Inbox.
 
-  Click "+ Add tab" to create an empty tab. Auto-create tabs creates every category
-  ticked in Quick setup in one step, gives each tab an icon, and sorts matching
-  items into them. The first tab is always Inbox.
+  Auto-create tabs creates every category ticked in Quick setup in one step,
+  gives each tab an icon, and sorts matching items into them. The first tab is
+  always Inbox.
 
   Preview shows how many stacks move in, how many return to Inbox and how many
   locked stacks stay. Nothing moves until Apply. Other tabs keep their contents and

@@ -50,8 +50,6 @@ internal sealed class BankOrganizerWindow
     readonly CanvasLayer _layer;
     readonly CheckBox _enable;
     readonly VBoxContainer _tabList;
-    readonly Button _addTab;
-    readonly Button _removeEmpty;
     readonly Button _setupButton;
     readonly Button _setupPreview;
     readonly Label _setupSummary;
@@ -168,27 +166,12 @@ internal sealed class BankOrganizerWindow
 
         column.AddChild(new HSeparator());
 
-        var tabHeader = new HBoxContainer();
-        tabHeader.AddThemeConstantOverride("separation", 8);
-        var tabHeaderLabel = new Label
-        {
-            Text = "1. Bank tabs",
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
-        };
-        tabHeader.AddChild(tabHeaderLabel);
-
-        _removeEmpty = new Button { Text = "Remove empty" };
-        _removeEmpty.Pressed += RemoveEmptyTabsClicked;
-        tabHeader.AddChild(_removeEmpty);
-
-        _addTab = new Button { Text = "+ Add tab" };
-        _addTab.Pressed += AddBankTab;
-        tabHeader.AddChild(_addTab);
-        column.AddChild(tabHeader);
+        column.AddChild(new Label { Text = "1. Bank tabs" });
 
         var tabScroll = new ScrollContainer
         {
-            CustomMinimumSize = new Vector2(0, 120),
+            CustomMinimumSize = new Vector2(0, 180),
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
         column.AddChild(tabScroll);
@@ -208,8 +191,7 @@ internal sealed class BankOrganizerWindow
 
         var scroll = new ScrollContainer
         {
-            CustomMinimumSize = new Vector2(0, 110),
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(0, 100),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
         column.AddChild(scroll);
@@ -387,32 +369,6 @@ internal sealed class BankOrganizerWindow
         {
             _tabButtons[i].AddThemeColorOverride("font_color",
                 i == _selectedTab ? _palette.Accent : _palette.Text);
-        }
-    }
-
-    void AddBankTab()
-    {
-        if (_organizer.AddTab(out string label, out string message))
-        {
-            Refresh(label);
-            _status.Text = message;
-        }
-        else
-        {
-            _status.Text = message;
-        }
-    }
-
-    void RemoveEmptyTabsClicked()
-    {
-        if (_organizer.RemoveEmptyTabs(out _, out string message))
-        {
-            Refresh();
-            _status.Text = message;
-        }
-        else
-        {
-            _status.Text = message;
         }
     }
 
@@ -622,8 +578,6 @@ internal sealed class BankOrganizerWindow
         _apply.Text = "Sort this tab";
         _apply.Disabled = true;
         _undo.Disabled = !_organizer.HasUndo;
-        _addTab.Disabled = _organizer.Bank == null || _organizer.Conflict;
-        _removeEmpty.Disabled = _organizer.Bank == null || _organizer.Conflict;
         _createTab.Disabled = _organizer.Bank == null || _organizer.Conflict ||
                               (_settings().BankSetupCategories?.Count ?? 0) == 0;
 
