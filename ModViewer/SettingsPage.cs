@@ -350,12 +350,6 @@ internal static class SettingsPage
         AddSectionHeader(column, "Auto Sorter", bankBody,
             "Show or hide the bank sorting options.");
         AddToggle(bankBody, toggles, settings, "BankOrganizerEnabled", false);
-        AddToggle(bankBody, toggles, settings, "BankAutoRoute", true);
-        AddToggle(bankBody, toggles, settings, "BankSplitGearByStyle", true);
-        AddToggle(bankBody, toggles, settings, "BankSortOwnTabs", false);
-        AddToggle(bankBody, toggles, settings, "BankMoveLockedItems", false);
-        AddToggle(bankBody, toggles, settings, "BankKeepOpenablesInInbox", true);
-        bankBody.AddChild(TextLabel("Open the bank and click the Auto Sorter button next to the All Tabs sort control."));
 
         var combatBody = new VBoxContainer();
         combatBody.AddThemeConstantOverride("separation", 6);

@@ -1,5 +1,9 @@
-MOD VIEWER 0.1.24
+MOD VIEWER 0.1.25
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.25
+  - Auto Sorter in Mod Viewer now only shows its enable toggle; the rest of its
+    options stay in the Auto Sorter window.
 
 WHAT'S NEW IN 0.1.24
   - Section headings no longer have the "v" or ">" prefix.
