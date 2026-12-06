@@ -1,5 +1,8 @@
-MOD VIEWER 0.1.23
+MOD VIEWER 0.1.24
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.24
+  - Section headings no longer have the "v" or ">" prefix.
 
 WHAT'S NEW IN 0.1.23
   - The global keep-1 toggle moved out of Auto Seller; it is now a per-item
