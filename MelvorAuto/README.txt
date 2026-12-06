@@ -1,5 +1,8 @@
-﻿MELVOR AUTO 0.3.26
+﻿MELVOR AUTO 0.3.27
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.27
+  - Renamed the Advanced option "Auto-route new items" to "Auto sort new items".
 
 WHAT'S NEW IN 0.3.26
   - The first bank tab is no longer renamed to "Inbox" when sorting.
@@ -269,7 +272,7 @@ AUTO SORTER
   Undo restores the previous layout until the game restarts. It refuses if tabs
   changed after Apply, so it cannot delete new tabs.
 
-  Auto-route (default on) moves new Inbox stacks to an existing tab with the
+  Auto sort new items (default on) moves new Inbox stacks to an existing tab with the
   matching type name, then sorts that tab. It waits for offline progress to finish
   and does not fight Auto Burial or Auto Opener. Openables stay in Inbox while Auto
   Opener is on; their loot is routed after opening.

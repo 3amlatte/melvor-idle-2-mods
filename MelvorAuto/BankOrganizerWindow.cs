@@ -14,8 +14,8 @@ internal sealed class BankOrganizerWindow
 {
     static readonly (string Key, string Label, string Hint)[] Options =
     {
-        ("BankAutoRoute", "Auto-route new items",
-            "Move new items from Inbox to their tab automatically."),
+        ("BankAutoRoute", "Auto sort new items",
+            "Sort new items into their tab automatically."),
         ("BankSplitGearByStyle", "Split combat gear by style",
             "Allow separate Melee, Ranged and Magic Gear tabs."),
         ("BankSortOwnTabs", "Sort items in my own tabs",
