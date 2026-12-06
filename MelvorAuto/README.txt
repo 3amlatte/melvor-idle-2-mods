@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.32
+﻿MELVOR AUTO 0.3.33
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.33
+  - Cooking recipe bases and ingredients (sweet dough, flour, batter, pastry
+    and similar) now go to the Cooking tab.
 
 WHAT'S NEW IN 0.3.32
   - Auto Seller has an "Auto-sell but keep 1" option. It sells matching stacks

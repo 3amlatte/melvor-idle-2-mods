@@ -1082,6 +1082,11 @@ internal sealed class BankOrganizer
         if (item.Capabilities.Contains<FoodCapability>())
             return Has(text, "raw") ? BankCategory.FishFood : BankCategory.Cooking;
 
+        // Cooking ingredients and recipe bases are often tagged by the game but
+        // are not food themselves (sweet dough, flour, batter, and so on).
+        if (Has(text, "cooking") && !Has(text, "raw"))
+            return BankCategory.Cooking;
+
         if (Has(text, "ore", "bar", "coal", "sulfur", "sulphur")) return BankCategory.OresBars;
         if (Has(text, "log", "plank")) return BankCategory.WoodSeeds;
         if (Has(text, "seed", "herb", "compost")) return BankCategory.FarmHerbs;
@@ -1097,7 +1102,9 @@ internal sealed class BankOrganizer
             return BankCategory.CraftFletch;
         if (Has(text, "bait", "fish", "meat", "raw"))
             return BankCategory.FishFood;
-        if (Has(text, "cooked", "food", "meal"))
+        if (Has(text, "cooked", "food", "meal", "dough", "flour", "batter",
+                "pastry", "bread", "cake", "pie", "sauce", "stock", "broth",
+                "custard", "cream", "jam", "honey", "syrup", "yeast"))
             return BankCategory.Cooking;
         if (Has(text, "trap", "feed", "ranch", "hunt"))
             return BankCategory.HuntingRanching;
