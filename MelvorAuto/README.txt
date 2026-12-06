@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.6
+﻿MELVOR AUTO 0.3.7
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.7
+  - Auto Sorter has an Auto-create tab button: pick a type, then let it create
+    the tab and move matching items in one step.
 
 WHAT'S NEW IN 0.3.6
   - Reduced background work: UI sweeps run every few seconds, auto-route only
@@ -121,7 +125,9 @@ AUTO SORTER
     Inbox (first tab only), Combat Gear (or Melee/Ranged/Magic Gear), Skill Tools,
     Ores & Bars, Wood & Seeds, Fish & Food, Craft & Fletch, Farm & Herbs,
     Potions & Magic, Hunting & Ranching, Monster Drops and Collectables.
-  Click "+ Add tab" to create an empty tab, then pick a type for it.
+  Click "+ Add tab" to create an empty tab, then pick a type for it. Or pick a
+  type and click Auto-create tab to create the named tab and sort items into it
+  in one step.
 
   Preview shows how many stacks move in, how many return to Inbox and how many
   locked stacks stay. Nothing moves until Apply. Other tabs keep their contents and

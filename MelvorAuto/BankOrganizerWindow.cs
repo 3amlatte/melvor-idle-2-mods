@@ -61,6 +61,7 @@ internal sealed class BankOrganizerWindow
     readonly Label _summary;
     readonly VBoxContainer _samples;
     readonly Button _apply;
+    readonly Button _createTab;
     readonly Button _undo;
     readonly Label _status;
     readonly List<(string Key, CheckBox Box)> _boxes = new();
@@ -201,7 +202,9 @@ internal sealed class BankOrganizerWindow
         _typePicker = new OptionButton
         {
             CustomMinimumSize = new Vector2(0, 28),
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            TooltipText = "What this tab should hold. The tab is renamed to this type " +
+                          "and matching items are moved into it."
         };
         _typePicker.ItemSelected += _ => OnTypeChanged();
         column.AddChild(Row("2. Tab type", _typePicker));
@@ -234,6 +237,14 @@ internal sealed class BankOrganizerWindow
         _apply = new Button { Text = "Sort this tab" };
         _apply.Pressed += Apply;
         buttons.AddChild(_apply);
+
+        _createTab = new Button
+        {
+            Text = "Auto-create tab",
+            TooltipText = "Create a new tab for the selected type and move matching items into it."
+        };
+        _createTab.Pressed += AutoCreateTab;
+        buttons.AddChild(_createTab);
 
         _undo = new Button { Text = "Undo" };
         _undo.Pressed += Undo;
@@ -697,6 +708,8 @@ internal sealed class BankOrganizerWindow
         _undo.Disabled = !_organizer.HasUndo;
         _addTab.Disabled = _organizer.Bank == null || _organizer.Conflict;
         _removeEmpty.Disabled = _organizer.Bank == null || _organizer.Conflict;
+        _createTab.Disabled = _organizer.Bank == null || _organizer.Conflict ||
+                              SelectedCategory() == BankCategory.Inbox;
 
         if (_organizer.Conflict)
         {
@@ -811,6 +824,33 @@ internal sealed class BankOrganizerWindow
         if (_organizer.Apply(plan, out string message))
         {
             _status.Text = message;
+            Refresh(plan.RenameTo);
+            _status.Text = message;
+        }
+        else
+        {
+            _status.Text = message;
+        }
+    }
+
+    void AutoCreateTab()
+    {
+        BankCategory category = SelectedCategory();
+        if (category == BankCategory.Inbox)
+        {
+            _status.Text = "The Inbox tab already exists.";
+            return;
+        }
+
+        BankPlan? plan = _organizer.BuildPlanForTab(-1, category, out string error);
+        if (plan == null)
+        {
+            _status.Text = error;
+            return;
+        }
+
+        if (_organizer.Apply(plan, out string message))
+        {
             Refresh(plan.RenameTo);
             _status.Text = message;
         }
