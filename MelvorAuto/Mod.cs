@@ -47,6 +47,7 @@ public sealed class MelvorAutoMod : IMod
     Settings _settings = null!;
     AutoFarmerWindow? _window;
     BankOrganizerWindow? _bankWindow;
+    BankAllItemsWindow? _allItemsWindow;
     BankOrganizer? _bankOrganizer;
     BankInventoryComponentView? _bankView;
     string _settingsPath = "";
@@ -96,6 +97,10 @@ public sealed class MelvorAutoMod : IMod
             () => _settings,
             SaveSettings,
             _bankOrganizer);
+        _allItemsWindow = new BankAllItemsWindow(
+            ctx,
+            modsFolder,
+            () => _bankOrganizer?.Bank);
 
         if (!modViewerInstalled)
         {
@@ -128,6 +133,11 @@ public sealed class MelvorAutoMod : IMod
     void ToggleAutoSorter()
     {
         _bankWindow?.Toggle();
+    }
+
+    void ToggleAllItems()
+    {
+        _allItemsWindow?.Toggle();
     }
 
     void SaveSettings(Settings settings)
@@ -176,16 +186,35 @@ public sealed class MelvorAutoMod : IMod
         button.Disabled = false;
         button.Pressed += ToggleAutoSorter;
 
+        Button allButton = sortAll.Duplicate(0) as Button ?? new Button();
+        allButton.Name = "MelvorAutoAllItemsButton";
+        allButton.Text = "All Items";
+        allButton.Icon = null;
+        allButton.ExpandIcon = false;
+        allButton.ToggleMode = false;
+        allButton.ButtonPressed = false;
+        allButton.ButtonGroup = null;
+        allButton.Shortcut = null;
+        allButton.UniqueNameInOwner = false;
+        allButton.Disabled = false;
+        allButton.Pressed += ToggleAllItems;
+
         Node? parent = sortAll.GetParent();
         if (parent is Container container)
         {
             container.AddChild(button);
+            container.AddChild(allButton);
             int index = sortAll.GetIndex();
-            if (index >= 0) container.MoveChild(button, index + 1);
+            if (index >= 0)
+            {
+                container.MoveChild(button, index + 1);
+                container.MoveChild(allButton, index + 1);
+            }
         }
         else
         {
             view.AddChild(button);
+            view.AddChild(allButton);
         }
 
         view.SetMeta("melvor_auto_sorter_button", true);
