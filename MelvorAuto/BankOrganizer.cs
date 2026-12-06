@@ -26,7 +26,6 @@ internal enum BankCategory
     MagicGear,
     Astrology,
     Beastcrafting,
-    Slayer,
     SkillTools,
     OresBars,
     WoodSeeds,
@@ -204,7 +203,8 @@ internal sealed class BankOrganizer
             ["Runes"] = "Magic",
             ["Potions & Magic"] = "Potions",
             ["Hunting & Ranching"] = "Hunter",
-            ["Skill Tools"] = "Skilling Items"
+            ["Skill Tools"] = "Skilling Items",
+            ["Slayer"] = "Misc"
         };
         foreach (BankConfiguration.BankTab tab in target.BankTabsInOrder)
         {
@@ -994,7 +994,6 @@ internal sealed class BankOrganizer
         BankCategory.MagicGear => "Magic",
         BankCategory.Astrology => "Astrology",
         BankCategory.Beastcrafting => "Beastcrafting",
-        BankCategory.Slayer => "Slayer",
         BankCategory.SkillTools => "Skilling Items",
         BankCategory.OresBars => "Ores & Bars",
         BankCategory.WoodSeeds => "Wood",
@@ -1019,6 +1018,13 @@ internal sealed class BankOrganizer
                 ? BankCategory.Inbox
                 : BankCategory.Collectables;
         }
+
+        // Potions can have equipment capabilities (potion slot), so check them
+        // before the generic gear split. Fletching materials are also caught
+        // before the ammo check so headless arrows and arrow shafts stay here.
+        if (Has(text, "potion")) return BankCategory.PotionsMagic;
+        if (Has(text, "headless", "arrow shaft", "arrowshaft", "arrowtip", "arrow tip"))
+            return BankCategory.Fletch;
 
         if (item.Capabilities.Contains<ToolbeltCapability>())
             return BankCategory.SkillTools;
@@ -1078,8 +1084,6 @@ internal sealed class BankOrganizer
         if (Has(text, "log", "plank")) return BankCategory.WoodSeeds;
         if (Has(text, "seed", "herb", "compost")) return BankCategory.FarmHerbs;
         if (Has(text, "rune", "essence")) return BankCategory.MagicGear;
-        if (Has(text, "potion")) return BankCategory.PotionsMagic;
-        if (Has(text, "slayer")) return BankCategory.Slayer;
         if (Has(text, "stardust", "meteorite", "constellation"))
             return BankCategory.Astrology;
         if (Has(text, "beast", "claw", "fang", "tusk", "pelt", "mane"))
@@ -1087,8 +1091,7 @@ internal sealed class BankOrganizer
         if (Has(text, "arrow", "bolt", "javelin", "dart", "sling"))
             return BankCategory.RangedGear;
         if (Has(text, "string", "feather", "arrowtip", "bow"))
-            return BankCategory.Fletch;
-        if (Has(text, "leather", "hide", "glass", "gem"))
+            return BankCategory.Fletch;        if (Has(text, "leather", "hide", "glass", "gem"))
             return BankCategory.CraftFletch;
         if (Has(text, "fish", "meat", "food", "cooked", "raw", "bait"))
             return BankCategory.FishFood;
@@ -1219,7 +1222,16 @@ internal sealed class BankOrganizer
         for (int i = 1; i < target.BankTabsInOrder.Count; i++)
         {
             BankConfiguration.BankTab tab = target.BankTabsInOrder[i];
-            if (!string.IsNullOrWhiteSpace(tab.IconItemId)) continue;
+            if (!string.IsNullOrWhiteSpace(tab.IconItemId))
+            {
+                // Drop stale icon ids (old/renamed items) so the tab gets a
+                // fresh icon instead of showing the blank default.
+                if (_bank != null &&
+                    _bank.ItemRegistry.TryGetObjectById(tab.IconItemId, out Item? iconItem) &&
+                    iconItem != null)
+                    continue;
+                tab.IconItemId = null;
+            }
 
             PlanRow? first = rows.FirstOrDefault(row => row.DestTab == i);
             if (first != null)

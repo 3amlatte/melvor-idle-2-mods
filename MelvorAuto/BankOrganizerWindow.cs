@@ -33,8 +33,7 @@ internal sealed class BankOrganizerWindow
         ("Combat", new[]
         {
             BankCategory.CombatGear, BankCategory.MeleeGear,
-            BankCategory.RangedGear, BankCategory.MagicGear,
-            BankCategory.Slayer
+            BankCategory.RangedGear, BankCategory.MagicGear
         }),
         ("Gathering", new[]
         {
@@ -63,7 +62,6 @@ internal sealed class BankOrganizerWindow
         BankCategory.MagicGear,
         BankCategory.Astrology,
         BankCategory.Beastcrafting,
-        BankCategory.Slayer,
         BankCategory.SkillTools,
         BankCategory.OresBars,
         BankCategory.WoodSeeds,
@@ -80,6 +78,7 @@ internal sealed class BankOrganizerWindow
     };
 
     readonly CanvasLayer _layer;
+    readonly PanelContainer _panel;
     readonly CheckBox _enable;
     readonly VBoxContainer _tabList;
     readonly Button _quickSetup;
@@ -134,11 +133,12 @@ internal sealed class BankOrganizerWindow
         var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Stop };
         margin.AddChild(center);
 
-        var panel = new PanelContainer
+        _panel = new PanelContainer
         {
             CustomMinimumSize = new Vector2(840, 820),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
+        PanelContainer panel = _panel;
         panel.Theme = UiTheme.BuildControls(palette);
         panel.AddThemeStyleboxOverride("panel", UiTheme.PanelBox(palette));
         center.AddChild(panel);
@@ -185,7 +185,7 @@ internal sealed class BankOrganizerWindow
 
         var tabScroll = new ScrollContainer
         {
-            CustomMinimumSize = new Vector2(0, 300),
+            CustomMinimumSize = new Vector2(0, 220),
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
@@ -419,8 +419,23 @@ internal sealed class BankOrganizerWindow
 
     public void Toggle()
     {
-        if (!_layer.Visible) Refresh();
+        if (!_layer.Visible)
+        {
+            FitPanel();
+            Refresh();
+        }
         _layer.Visible = !_layer.Visible;
+    }
+
+    void FitPanel()
+    {
+        Vector2 viewport = _layer.GetViewport().GetVisibleRect().Size;
+        if (viewport.X <= 0 || viewport.Y <= 0) return;
+
+        float width = Mathf.Min(840f, viewport.X - 48f);
+        float height = Mathf.Min(820f, viewport.Y - 48f);
+        _panel.CustomMinimumSize = new Vector2(
+            Mathf.Max(520f, width), Mathf.Max(420f, height));
     }
 
     public void Hide()
@@ -661,6 +676,7 @@ internal sealed class BankOrganizerWindow
             {
                 Text = $"{tab.Label}  -  {tab.Stacks.Count} stacks",
                 Alignment = HorizontalAlignment.Left,
+                ClipText = true,
                 CustomMinimumSize = new Vector2(0, 24),
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
             };
@@ -670,7 +686,9 @@ internal sealed class BankOrganizerWindow
             var sort = new Button
             {
                 Text = "Sort this tab",
-                CustomMinimumSize = new Vector2(0, 24),
+                ClipText = true,
+                CustomMinimumSize = new Vector2(96, 24),
+                SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
                 TooltipText = "Move matching items into this tab and return the rest to Inbox.",
                 Modulate = new Color(1, 1, 1, 0),
                 MouseFilter = Control.MouseFilterEnum.Ignore

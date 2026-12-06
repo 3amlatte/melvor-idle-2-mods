@@ -1,5 +1,13 @@
-﻿MELVOR AUTO 0.3.29
+﻿MELVOR AUTO 0.3.30
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.30
+  - Removed the Slayer tab; slayer items fall back to gear or Misc.
+  - Auto Sorter now sizes itself to the game window instead of sometimes
+    opening larger than the screen.
+  - Potions are classified before equipment, so the Potions tab fills and gets
+    a potion icon.
+  - Headless arrows, arrow shafts and arrowtips now go to Fletch.
 
 WHAT'S NEW IN 0.3.29
   - Added Astrology, Beastcrafting, Slayer and Misc tabs.
@@ -264,7 +272,7 @@ AUTO SORTER
   Sort creates every category ticked in Quick setup in one step,
   gives each tab an icon, and sorts matching items into them. The first tab
   acts as the Inbox but keeps its own label. Categories include Combat Gear,
-  Melee/Ranged/Magic Gear, Astrology, Beastcrafting, Slayer, Skilling Items,
+  Melee/Ranged/Magic Gear, Astrology, Beastcrafting, Skilling Items,
   Ores & Bars, Wood, Fish & Food, Craft, Fletch, Farming, Potions, Hunter,
   Monster Drops, Bones, Misc and Collectables.
 
