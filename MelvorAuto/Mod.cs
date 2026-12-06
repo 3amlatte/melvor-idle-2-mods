@@ -212,20 +212,17 @@ public sealed class MelvorAutoMod : IMod
 
         if (tabContainer.GetChild(tabContainer.GetChildCount() - 1) is not TabButton template)
             return;
+        if (template.FindChild("Button", true, false) is not Button templateButton)
+            return;
 
-        TabButton tab = template.Duplicate(0) as TabButton ?? new TabButton();
+        Button? tab = templateButton.Duplicate(0) as Button;
+        if (tab == null) return;
+
         tab.Name = "MelvorAutoAllItemsTab";
-        tab.CanEdit = false;
-        tab.CanDrag = false;
-        tab.CanDrop = false;
-        tab.SetSelected(false);
-
         if (tab.FindChild("TabLabel", true, false) is Label label)
             label.Text = "All Items";
-        if (tab.FindChild("DeleteTabButton", true, false) is CanvasItem deleteButton)
-            deleteButton.Visible = false;
 
-        tab.Pressed += (_, _) => ToggleAllItems();
+        tab.Pressed += ToggleAllItems;
         tabContainer.AddChild(tab);
     }
 

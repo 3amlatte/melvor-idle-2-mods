@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.14
+﻿MELVOR AUTO 0.3.15
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.15
+  - Fixed the All Items bank-tab button not appearing by cloning the tab's own
+    visible button surface instead of the draggable tab wrapper.
 
 WHAT'S NEW IN 0.3.14
   - Quick setup has a clearer grouped layout, Select all / Clear actions and a
