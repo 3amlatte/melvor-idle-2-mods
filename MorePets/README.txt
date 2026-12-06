@@ -1,5 +1,9 @@
-MORE PETS 0.1.5
+MORE PETS 0.1.6
 for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.6
+  - Pets-page refreshes run once a second and only while the page is visible.
+  - The Better Astrology pet-art setting is cached until its file changes.
 
 WHAT'S NEW IN 0.1.5
   - New flat art for Prayer (temple goat), Defence (walrus guard),

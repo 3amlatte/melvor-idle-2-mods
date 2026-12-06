@@ -73,6 +73,7 @@ internal sealed class BankOrganizer
     bool _busy;
     bool _routePending;
     DateTime _routeAt;
+    readonly HashSet<Item> _pendingItems = new();
 
     public BankOrganizer(Func<Settings> settings, Action<string> log, string modsFolder)
     {
@@ -102,6 +103,7 @@ internal sealed class BankOrganizer
         _undo = null;
         _undoAfterLabels = null;
         _routePending = false;
+        _pendingItems.Clear();
     }
 
     public void Unbind()
@@ -110,6 +112,7 @@ internal sealed class BankOrganizer
         _undo = null;
         _undoAfterLabels = null;
         _routePending = false;
+        _pendingItems.Clear();
         _busy = false;
     }
 
@@ -120,6 +123,7 @@ internal sealed class BankOrganizer
         if (!settings.BankOrganizerEnabled || !settings.BankAutoRoute) return;
         if (_busy || _bank == null || GameAccess.IsComputingOffline) return;
 
+        _pendingItems.Add(item);
         _routePending = true;
         _routeAt = DateTime.UtcNow.AddMilliseconds(DebounceMilliseconds);
     }
@@ -228,12 +232,13 @@ internal sealed class BankOrganizer
             bool isManagedOld = oldTab == 0 ||
                 knownLabels.Contains(beforeLabels.ElementAtOrDefault(oldTab) ?? "");
             bool leaveUserTab = !settings.BankSortOwnTabs && oldTab != 0 && !isManagedOld;
+            string searchText = SearchText(item);
 
             BankCategory category = BankCategory.Inbox;
             if (!leaveUserTab)
             {
-                category = Classify(item, settings);
-                bool autoBuried = IsAutoBuried(item, settings);
+                category = Classify(item, settings, searchText);
+                bool autoBuried = IsAutoBuried(item, settings, searchText);
                 bool autoOpened = IsAutoOpened(item, settings);
 
                 if (autoBuried || autoOpened)
@@ -266,7 +271,7 @@ internal sealed class BankOrganizer
             string oldLabel = beforeLabels.ElementAtOrDefault(oldTab) ?? "Inbox";
             string newLabel = target.BankTabsInOrder.ElementAtOrDefault(destTab)?.Label ?? "Inbox";
             bool destManaged = destTab == 0 || managed.Contains(newLabel);
-            int subRank = destManaged ? SubRank(category, SearchText(item)) : 0;
+            int subRank = destManaged ? SubRank(category, searchText) : 0;
             int gameOrder = destManaged
                 ? (_bank.DefaultSortOrder.TryGetValue(item, out int order) ? order : int.MaxValue)
                 : (originalOrder.TryGetValue(item.Id, out int original) ? original : int.MaxValue);
@@ -282,7 +287,7 @@ internal sealed class BankOrganizer
                 OldTab = oldTab,
                 DestTab = destTab,
                 SubRank = subRank,
-                Tier = TierRank(item),
+                Tier = TierRank(searchText),
                 GameOrder = gameOrder,
                 StackValue = current.Stack.StackValue,
                 OldLabel = oldLabel,
@@ -462,8 +467,9 @@ internal sealed class BankOrganizer
             bool inSelectedTab = !createNew && oldTab == destTab;
             bool movable = !current.Stack.IsPlaceholder &&
                            (!current.Stack.IsLocked || settings.BankMoveLockedItems);
-            bool autoHandled = IsAutoBuried(item, settings) || IsAutoOpened(item, settings);
-            bool matches = MatchesCategory(item, category, settings);
+            string searchText = SearchText(item);
+            bool autoHandled = IsAutoBuried(item, settings, searchText) || IsAutoOpened(item, settings);
+            bool matches = MatchesCategory(item, category, settings, searchText);
 
             if (movable)
             {
@@ -472,7 +478,7 @@ internal sealed class BankOrganizer
                 else if (inSelectedTab) destination = 0;
             }
 
-            int subRank = destination == destTab ? SubRank(category, SearchText(item)) : 0;
+            int subRank = destination == destTab ? SubRank(category, searchText) : 0;
             int gameOrder = destination == destTab
                 ? (_bank.DefaultSortOrder.TryGetValue(item, out int order) ? order : int.MaxValue)
                 : rowIndex;
@@ -488,7 +494,7 @@ internal sealed class BankOrganizer
                 OldTab = oldTab,
                 DestTab = destination,
                 SubRank = subRank,
-                Tier = TierRank(item),
+                Tier = TierRank(searchText),
                 GameOrder = gameOrder,
                 OriginalIndex = rowIndex,
                 StackValue = current.Stack.StackValue,
@@ -733,24 +739,48 @@ internal sealed class BankOrganizer
 
     void RouteInbox()
     {
-        if (_bank == null || Conflict) return;
+        if (_bank == null || Conflict)
+        {
+            _pendingItems.Clear();
+            return;
+        }
 
         Settings settings = _settings();
-        if (!settings.BankOrganizerEnabled || !settings.BankAutoRoute) return;
+        if (!settings.BankOrganizerEnabled || !settings.BankAutoRoute)
+        {
+            _pendingItems.Clear();
+            return;
+        }
+
+        var pending = _pendingItems.ToList();
+        _pendingItems.Clear();
+        if (pending.Count == 0) return;
 
         BankTabInventory inbox = _bank.InventoryTabs[0];
         var targets = new List<(Item Item, int Tab)>();
         var tabs = _bank.InventoryTabs;
 
-        foreach (IReadonlyItemStack stack in inbox.Stacks)
+        foreach (Item item in pending)
         {
+            int index = -1;
+            for (int i = 0; i < inbox.Stacks.Count; i++)
+            {
+                if (ReferenceEquals(inbox.Stacks[i].Item, item))
+                {
+                    index = i;
+                    break;
+                }
+            }
+            if (index < 0) continue;
+
+            IReadonlyItemStack stack = inbox.Stacks[index];
             if (stack.Quantity <= 0 || stack.IsPlaceholder) continue;
             if (stack.IsLocked && !settings.BankMoveLockedItems) continue;
 
-            Item item = stack.Item;
-            if (IsAutoBuried(item, settings) || IsAutoOpened(item, settings)) continue;
+            string searchText = SearchText(item);
+            if (IsAutoBuried(item, settings, searchText) || IsAutoOpened(item, settings)) continue;
 
-            BankCategory category = Classify(item, settings);
+            BankCategory category = Classify(item, settings, searchText);
             if (category == BankCategory.Inbox) continue;
 
             string label = Label(category, settings);
@@ -857,9 +887,8 @@ internal sealed class BankOrganizer
         return labels;
     }
 
-    static int TierRank(Item item)
+    static int TierRank(string text)
     {
-        string text = SearchText(item);
         for (int i = 0; i < TierNames.Length; i++)
         {
             if (text.Contains(TierNames[i], StringComparison.OrdinalIgnoreCase))
@@ -888,10 +917,8 @@ internal sealed class BankOrganizer
         _ => "Inbox"
     };
 
-    static BankCategory Classify(Item item, Settings settings)
+    static BankCategory Classify(Item item, Settings settings, string text)
     {
-        string text = SearchText(item);
-
         if (item.Capabilities.Contains<OpenableCapability>())
         {
             return settings.BankKeepOpenablesInInbox || IsAutoOpened(item, settings)
@@ -996,9 +1023,9 @@ internal sealed class BankOrganizer
     static bool Has(string text, params string[] words) =>
         words.Any(word => text.Contains(word, StringComparison.OrdinalIgnoreCase));
 
-    static bool MatchesCategory(Item item, BankCategory category, Settings settings)
+    static bool MatchesCategory(Item item, BankCategory category, Settings settings, string text)
     {
-        BankCategory actual = Classify(item, settings);
+        BankCategory actual = Classify(item, settings, text);
         if (category == BankCategory.CombatGear)
         {
             return actual == BankCategory.CombatGear ||
@@ -1009,11 +1036,11 @@ internal sealed class BankOrganizer
         return actual == category;
     }
 
-    static bool IsAutoBuried(Item item, Settings settings)
+    static bool IsAutoBuried(Item item, Settings settings, string text)
     {
         if (!settings.AutoBuryBones) return false;
         if (!item.Capabilities.Contains<BuryCapability>()) return false;
-        if (!SearchText(item).Contains("bone", StringComparison.OrdinalIgnoreCase)) return false;
+        if (!text.Contains("bone", StringComparison.OrdinalIgnoreCase)) return false;
         return !IsExcluded(item, settings.ExcludedBones);
     }
 

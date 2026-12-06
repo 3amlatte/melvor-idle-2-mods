@@ -3,7 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>BigText</AssemblyName>
     <RootNamespace>BigText</RootNamespace>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
 
     <!-- Build straight into the game: mods\BigText\BigText.dll -->
     <OutputPath>$(GameDir)\mods\$(AssemblyName)\</OutputPath>

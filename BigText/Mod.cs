@@ -47,15 +47,23 @@ public sealed class BigTextMod : IMod
             Callable.From(() => InjectSettingsRow(view)).CallDeferred();
         }
 
-        ApplyNode(node, _appliedScale);
+        // At 100% there is nothing to scale, and applying overrides to every new
+        // node only adds work. New nodes already use the game's default sizes.
+        if (_appliedScale > 1.001) ApplyNode(node, _appliedScale);
     }
 
     void OnFrame()
     {
-        if (++_frame % 60 != 0) return;   // once a second
+        _frame++;
 
-        ReloadSettingsIfChanged();
-        ScanTree(_ctx.Tree.Root);
+        if (_frame % 60 == 0)
+            ReloadSettingsIfChanged();
+
+        // A full-tree pass is only needed while text is actually enlarged, and
+        // even then NodeAdded covers new nodes. Keep a slow fallback for UI that
+        // rebuilds itself in place.
+        if (_appliedScale > 1.001 && _frame % 300 == 0)
+            ScanTree(_ctx.Tree.Root);
     }
 
     void ReloadSettingsIfChanged()

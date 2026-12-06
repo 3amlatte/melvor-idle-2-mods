@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.5
+﻿MELVOR AUTO 0.3.6
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.6
+  - Reduced background work: UI sweeps run every few seconds, auto-route only
+    examines changed items, and bank classification caches its text lookups.
 
 WHAT'S NEW IN 0.3.5
   - Auto Sorter has a Quick setup: choose which category tabs to create, preview

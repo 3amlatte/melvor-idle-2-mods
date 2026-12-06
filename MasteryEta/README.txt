@@ -1,5 +1,8 @@
-MASTERY ETA 0.1.3
+MASTERY ETA 0.1.5
 for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.5
+  - The footer readout refreshes twice a second instead of four times.
 
 Adds a compact mastery readout inside the game's action footer, next to the item-depletion timer. When the action you are doing is
 part of a Mastery Guild task - for example "Cook 400 Beef" or "Create 400 Rune Defenders" -

@@ -1,5 +1,9 @@
-BIG TEXT 0.1.1
+BIG TEXT 0.1.2
 for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.2
+  - At 100% it no longer walks the whole UI tree every second. Larger text
+    still gets a slow fallback pass, and new controls are picked up as they load.
 
 Makes the interface text bigger without changing the size of icons, buildings,
 buttons or the rest of the UI. It is meant for players who have trouble reading

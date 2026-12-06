@@ -64,6 +64,8 @@ public sealed class MorePetsMod : IMod
     volatile bool _uiDirty = true;
     volatile bool _buffsDirty = true;
     int _frame;
+    string _baPetArt = "Flat";
+    DateTime _baPetArtStamp;
 
     public void OnLoad(ModContext ctx)
     {
@@ -105,7 +107,7 @@ public sealed class MorePetsMod : IMod
 
         if (_frame % 30 == 0) TryBind();
 
-        if (_frame % 15 != 0 || _game == null) return;   // about four times a second
+        if (_frame % 60 != 0 || _game == null) return;   // about once a second
 
         PollSettings();
 
@@ -117,7 +119,11 @@ public sealed class MorePetsMod : IMod
             _buffsDirty = false;
         }
 
-        EnsurePanel();
+        // Rebuilding and restyling the pets page is only useful while it is on
+        // screen. Pet-found popups still flush while another page is open.
+        if (_view == null || !GodotObject.IsInstanceValid(_view) || _view.IsVisibleInTree())
+            EnsurePanel();
+
         FlushFound();
     }
 
@@ -452,25 +458,37 @@ public sealed class MorePetsMod : IMod
         {
             string mods = Directory.GetParent(_dir)?.FullName ?? "";
             string path = Path.Combine(mods, "BetterAstrology", "settings.json");
-            if (!File.Exists(path)) return "Flat";
+            if (!File.Exists(path))
+            {
+                _baPetArt = "Flat";
+                _baPetArtStamp = DateTime.MinValue;
+                return _baPetArt;
+            }
 
+            DateTime stamp = File.GetLastWriteTimeUtc(path);
+            if (stamp == _baPetArtStamp) return _baPetArt;
+
+            _baPetArtStamp = stamp;
             JsonNode? root = JsonNode.Parse(File.ReadAllText(path));
             if (root?["Astrology Pet Art"] is JsonValue artValue &&
                 artValue.TryGetValue(out string? petArt) &&
                 !string.IsNullOrWhiteSpace(petArt))
             {
-                return petArt!;
+                _baPetArt = petArt!;
             }
-
-            if (root?["Astrology Custom Pet Icon"] is JsonValue custom &&
-                custom.TryGetValue(out bool enabled))
+            else if (root?["Astrology Custom Pet Icon"] is JsonValue custom &&
+                     custom.TryGetValue(out bool enabled))
             {
-                return enabled ? "Flat" : "Game";
+                _baPetArt = enabled ? "Flat" : "Game";
+            }
+            else
+            {
+                _baPetArt = "Flat";
             }
         }
         catch { }
 
-        return "Flat";
+        return _baPetArt;
     }
 
     Texture2D? MissingPetArt =>

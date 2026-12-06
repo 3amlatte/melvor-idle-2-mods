@@ -68,6 +68,7 @@ public sealed class MelvorAutoMod : IMod
     int _depth;
     long _lastMillRetry;
     long _lastOpenSweep;
+    long _lastUiSweep;
     bool _millFailureLogged;
     bool _ranchRepairPending;
     bool _ranchPetPending;
@@ -210,7 +211,16 @@ public sealed class MelvorAutoMod : IMod
         if (++_frame % 30 != 0) return;   // twice a second
         TryBind();
         ReloadSettingsIfChanged();
-        HideFreeAutomationCost();
+
+        // Walking the whole UI tree twice a second is wasteful; the farming
+        // strips only need rechecking when the page is shown or rebuilt.
+        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        if (now - _lastUiSweep >= 3)
+        {
+            _lastUiSweep = now;
+            HideFreeAutomationCost();
+        }
+
         SweepOpenables();
         _bankOrganizer?.Tick();
 
