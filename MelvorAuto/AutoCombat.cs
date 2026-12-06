@@ -56,6 +56,12 @@ internal sealed class AutoCombat
         _busy = false;
     }
 
+    /// <summary>Run again as soon as possible, e.g. after offline progress ends.</summary>
+    public void Wake()
+    {
+        _next = DateTime.MinValue;
+    }
+
     public void Tick()
     {
         if (_busy || _bank == null || _combat == null) return;

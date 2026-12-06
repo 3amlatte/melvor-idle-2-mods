@@ -1,5 +1,10 @@
-﻿MELVOR AUTO 0.3.17
+﻿MELVOR AUTO 0.3.18
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.18
+  - Auto Seller processes existing auto-sell stacks after offline progress ends.
+  - Auto Combat re-evaluates the stance and loadout immediately after offline
+    progress, instead of waiting for the next normal combat check.
 
 WHAT'S NEW IN 0.3.17
   - Auto Combat is on by default.
@@ -177,7 +182,8 @@ AUTO COMBAT
 
 AUTO SELLER
   Junk is sold automatically as it reaches the bank (Auto Sell Junk is on by
-  default). To add a specific item, select it in the bank and tick
+  default). Items gained during offline progress are swept after offline
+  progress ends, so they are sold on the next login. To add a specific item, select it in the bank and tick
   "Auto-sell this item" in the item panel. The current stack is sold
   immediately, and any new copies are sold as they arrive. Locked stacks are
   skipped.

@@ -54,6 +54,7 @@ public sealed class MelvorAutoMod : IMod
     BankInventoryComponentView? _bankView;
     CheckBox? _autoSellCheck;
     bool _autoSellSyncing;
+    bool _wasOffline;
     string _settingsPath = "";
     string _availablePath = "";
     DateTime _settingsStamp;
@@ -266,7 +267,20 @@ public sealed class MelvorAutoMod : IMod
 
         SweepOpenables();
         _bankOrganizer?.Tick();
-        if (!GameAccess.IsComputingOffline) _autoCombat?.Tick();
+
+        bool offline = GameAccess.IsComputingOffline;
+        if (!offline)
+        {
+            _autoCombat?.Tick();
+            if (_wasOffline)
+            {
+                // Offline production has finished; now sell its loot and let
+                // Auto Combat re-evaluate the current enemy/loadout.
+                SweepAutoSellExisting();
+                _autoCombat?.Wake();
+            }
+        }
+        _wasOffline = offline;
         UpdateAutoSellCheck();
 
         if (_bankView != null)
@@ -490,7 +504,7 @@ public sealed class MelvorAutoMod : IMod
 
     bool TryAutoSell(Item item, int quantity)
     {
-        if (_bank == null || quantity <= 0) return false;
+        if (_bank == null || quantity <= 0 || GameAccess.IsComputingOffline) return false;
         if (!IsAutoSellItem(item)) return false;
         if (IsItemLocked(item)) return false;
 
@@ -531,7 +545,7 @@ public sealed class MelvorAutoMod : IMod
 
     void SweepAutoSellExisting()
     {
-        if (_bank == null) return;
+        if (_bank == null || GameAccess.IsComputingOffline) return;
 
         var items = new HashSet<Item>();
         foreach (BankTabInventory tab in _bank.Inventory.InventoryTabs)
