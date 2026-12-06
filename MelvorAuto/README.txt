@@ -1,5 +1,10 @@
-﻿MELVOR AUTO 0.3.10
+﻿MELVOR AUTO 0.3.11
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.11
+  - The Auto Sorter bank-tab list is taller and the sample list only appears
+    when there are moves to show.
+  - Removed the redundant "Turn Inbox into Inbox" summary line.
 
 WHAT'S NEW IN 0.3.10
   - Removed the extra Auto Sorter subtitle and explanatory line.

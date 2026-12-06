@@ -56,6 +56,7 @@ internal sealed class BankOrganizerWindow
     readonly PopupPanel _setupPopup;
     readonly VBoxContainer _setupChecks;
     readonly Label _summary;
+    readonly ScrollContainer _sampleScroll;
     readonly VBoxContainer _samples;
     readonly Button _apply;
     readonly Button _createTab;
@@ -102,7 +103,7 @@ internal sealed class BankOrganizerWindow
 
         var panel = new PanelContainer
         {
-            CustomMinimumSize = new Vector2(840, 720),
+            CustomMinimumSize = new Vector2(840, 820),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
         panel.Theme = UiTheme.BuildControls(palette);
@@ -132,7 +133,7 @@ internal sealed class BankOrganizerWindow
 
         var tabScroll = new ScrollContainer
         {
-            CustomMinimumSize = new Vector2(0, 180),
+            CustomMinimumSize = new Vector2(0, 300),
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
@@ -151,16 +152,17 @@ internal sealed class BankOrganizerWindow
         _summary.AddThemeColorOverride("font_color", _palette.Accent);
         column.AddChild(_summary);
 
-        var scroll = new ScrollContainer
+        _sampleScroll = new ScrollContainer
         {
             CustomMinimumSize = new Vector2(0, 100),
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            Visible = false
         };
-        column.AddChild(scroll);
+        column.AddChild(_sampleScroll);
 
         _samples = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _samples.AddThemeConstantOverride("separation", 2);
-        scroll.AddChild(_samples);
+        _sampleScroll.AddChild(_samples);
 
         var buttons = new HBoxContainer();
         buttons.AddThemeConstantOverride("separation", 8);
@@ -588,8 +590,11 @@ internal sealed class BankOrganizerWindow
         }
 
         string target = _plan.RenameTo ?? BankOrganizer.Label(category.Value, settings);
-        _summary.Text = $"Turn \"{_plan.RenameFrom}\" into \"{target}\".";
-        _summary.Text += $"\n{_plan.MovedIn} stack(s) move in, {_plan.MovedOut} move to Inbox, " +
+        _summary.Text = string.Equals(_plan.RenameFrom, target, StringComparison.OrdinalIgnoreCase)
+            ? ""
+            : $"Turn \"{_plan.RenameFrom}\" into \"{target}\".";
+        _summary.Text += $"{(_summary.Text.Length > 0 ? "\n" : "")}" +
+                         $"{_plan.MovedIn} stack(s) move in, {_plan.MovedOut} move to Inbox, " +
                          $"{_plan.LockedSkipped} locked left in place.";
 
         _apply.Text = "Sort this tab";
@@ -603,15 +608,9 @@ internal sealed class BankOrganizerWindow
     {
         ClearSamples();
         var rows = samples.ToList();
-        if (rows.Count == 0)
-        {
-            var none = new Label { Text = "No stacks need to move." };
-            none.AddThemeFontSizeOverride("font_size", 10);
-            none.AddThemeColorOverride("font_color", _palette.Muted);
-            _samples.AddChild(none);
-            return;
-        }
+        if (rows.Count == 0) return;
 
+        _sampleScroll.Visible = true;
         foreach (string sample in rows)
         {
             var row = new Label
@@ -627,6 +626,7 @@ internal sealed class BankOrganizerWindow
 
     void ClearSamples()
     {
+        _sampleScroll.Visible = false;
         foreach (Node child in _samples.GetChildren())
         {
             _samples.RemoveChild(child);
