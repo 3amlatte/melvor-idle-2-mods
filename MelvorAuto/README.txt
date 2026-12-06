@@ -1,5 +1,13 @@
-﻿MELVOR AUTO 0.3.20
+﻿MELVOR AUTO 0.3.22
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.22
+  - Auto Sorter has a Reset button that asks for confirmation, then deletes every
+    tab except one and moves all items back into a single default-style tab.
+
+WHAT'S NEW IN 0.3.21
+  - Auto Sorter now has an X close button in the top-right corner instead of a
+    Close button at the bottom.
 
 WHAT'S NEW IN 0.3.20
   - The Wine purchase card is hidden from the Shop while Farming automation
@@ -195,6 +203,11 @@ AUTO SELLER
   "Auto-sell this item" in the item panel. The current stack is sold
   immediately, and any new copies are sold as they arrive. Locked stacks are
   skipped.
+
+RESET
+  The Reset button in Auto Sorter asks for confirmation, then deletes every tab
+  except one and moves all items into a single tab named "Tab 1". This cannot be
+  undone.
 
 ALL ITEMS
   The All Items tab sits after Collectables in the bank tab bar. It opens a

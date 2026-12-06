@@ -85,6 +85,7 @@ internal sealed class BankOrganizerWindow
     readonly Button _apply;
     readonly Button _createTab;
     readonly Button _undo;
+    readonly ConfirmationDialog _resetDialog;
     readonly Label _status;
     readonly List<(string Key, CheckBox Box)> _boxes = new();
     readonly List<Button> _tabButtons = new();
@@ -138,10 +139,29 @@ internal sealed class BankOrganizerWindow
         column.AddThemeConstantOverride("separation", 8);
         panel.AddChild(column);
 
-        var title = new Label { Text = "Auto Sorter" };
+        var titleRow = new HBoxContainer();
+        titleRow.AddThemeConstantOverride("separation", 8);
+        column.AddChild(titleRow);
+
+        var title = new Label
+        {
+            Text = "Auto Sorter",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
         title.AddThemeFontSizeOverride("font_size", 20);
         title.AddThemeColorOverride("font_color", _palette.Accent);
-        column.AddChild(title);
+        titleRow.AddChild(title);
+
+        var close = new Button
+        {
+            Text = "X",
+            CustomMinimumSize = new Vector2(32, 32),
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkBegin
+        };
+        close.AddThemeFontSizeOverride("font_size", 16);
+        close.Pressed += Hide;
+        titleRow.AddChild(close);
 
         _enable = new CheckBox { Text = "Enable Auto Sorter" };
         _enable.Toggled += _ => OnSettingChanged();
@@ -204,9 +224,9 @@ internal sealed class BankOrganizerWindow
         _undo.Pressed += Undo;
         buttons.AddChild(_undo);
 
-        var close = new Button { Text = "Close" };
-        close.Pressed += Hide;
-        buttons.AddChild(close);
+        var reset = new Button { Text = "Reset" };
+        reset.Pressed += OpenResetDialog;
+        buttons.AddChild(reset);
 
         column.AddChild(new HSeparator());
 
@@ -353,7 +373,19 @@ internal sealed class BankOrganizerWindow
         popupClose.Pressed += () => _setupPopup.Hide();
         popupButtons.AddChild(popupClose);
 
+        _resetDialog = new ConfirmationDialog
+        {
+            Title = "Reset bank",
+            DialogText = "Delete every tab except one and move all items into a single tab?\n\n" +
+                         "This cannot be undone.",
+            OkButtonText = "Reset bank",
+            CancelButtonText = "Cancel",
+            Theme = UiTheme.BuildControls(palette)
+        };
+        _resetDialog.Confirmed += ResetBank;
+
         ctx.Tree.Root.AddChild(_setupPopup);
+        ctx.Tree.Root.AddChild(_resetDialog);
         ctx.Tree.Root.AddChild(_layer);
         SyncFromSettings();
     }
@@ -386,6 +418,7 @@ internal sealed class BankOrganizerWindow
     public void Hide()
     {
         _setupPopup.Hide();
+        _resetDialog.Hide();
         _layer.Visible = false;
     }
 
@@ -793,6 +826,24 @@ internal sealed class BankOrganizerWindow
         }
 
         if (_organizer.Apply(plan, out string message))
+        {
+            Refresh();
+            _status.Text = message;
+        }
+        else
+        {
+            _status.Text = message;
+        }
+    }
+
+    void OpenResetDialog()
+    {
+        _resetDialog.PopupCentered(new Vector2I(460, 200));
+    }
+
+    void ResetBank()
+    {
+        if (_organizer.ResetBank(out string message))
         {
             Refresh();
             _status.Text = message;

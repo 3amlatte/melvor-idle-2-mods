@@ -608,6 +608,61 @@ internal sealed class BankOrganizer
         }
     }
 
+    /// <summary>
+    /// Deletes every tab except the first and moves all stacks into it, returning
+    /// the bank to its default one-tab layout.
+    /// </summary>
+    public bool ResetBank(out string message)
+    {
+        message = "";
+        if (_bank == null)
+        {
+            message = "Load a character first.";
+            return false;
+        }
+        if (Conflict)
+        {
+            message = "Disable Easy Bank Setup or Bank Organizer first.";
+            return false;
+        }
+
+        _busy = true;
+        try
+        {
+            for (int i = _bank.InventoryTabs.Count - 1; i >= 1; i--)
+            {
+                _bank.MoveAllTabStacksToTab(i, 0);
+                _bank.RemoveTab(i);
+            }
+
+            if (_bank.InventoryTabs.Count > 0)
+            {
+                BankTabInventory first = _bank.InventoryTabs[0];
+                first.Label = "Tab 1";
+                first.IconItem = null;
+                first.ClearAssociatedTags();
+            }
+
+            _bank.ItemSortingType = ItemSortingType.Default;
+            _bank.IsConfigurationLocked = false;
+            _undo = null;
+            _undoAfterLabels = null;
+            message = "Bank reset to a single tab. All items are back in Tab 1.";
+            _log(message);
+            return true;
+        }
+        catch (Exception e)
+        {
+            message = "Bank reset failed: " + e.Message;
+            _log(message);
+            return false;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
     public bool RemoveEmptyTabs(out int removed, out string message)
     {
         removed = 0;
