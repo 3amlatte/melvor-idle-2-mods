@@ -183,14 +183,8 @@ internal sealed class BankOrganizer
             return null;
         }
 
-        // Keep the game's first tab as the Inbox. Do not rename a tab the player
-        // deliberately named; only replace the default "Tab 1" label.
-        string firstLabel = target.BankTabsInOrder[0].Label;
-        if (string.IsNullOrWhiteSpace(firstLabel) ||
-            firstLabel.StartsWith("Tab ", StringComparison.OrdinalIgnoreCase))
-        {
-            target.BankTabsInOrder[0].Label = "Inbox";
-        }
+        // Keep the game's first tab label as-is. It is always the Inbox for
+        // routing purposes, but renaming "Tab 1" confused players.
 
         var targetIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var targetLabels = new HashSet<string>(
@@ -443,6 +437,8 @@ internal sealed class BankOrganizer
         }
 
         string label = Label(category, settings);
+        if (!createNew && tabIndex == 0 && category == BankCategory.Inbox)
+            label = target.BankTabsInOrder[0].Label;
         for (int i = 0; i < target.BankTabsInOrder.Count; i++)
         {
             if (createNew || i != tabIndex)

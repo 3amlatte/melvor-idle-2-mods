@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.25
+﻿MELVOR AUTO 0.3.26
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.26
+  - The first bank tab is no longer renamed to "Inbox" when sorting.
+  - The "Turn Tab 1 into Inbox" summary line is gone.
 
 WHAT'S NEW IN 0.3.25
   - Hovering a tab in Auto Sorter reveals a Sort this tab button for that tab.
@@ -244,8 +248,8 @@ AUTO SORTER
   bank and returns non-matching stacks to Inbox.
 
   Sort creates every category ticked in Quick setup in one step,
-  gives each tab an icon, and sorts matching items into them. The first tab is
-  always Inbox. Categories include Combat Gear, Melee/Ranged/Magic Gear,
+  gives each tab an icon, and sorts matching items into them. The first tab
+  acts as the Inbox but keeps its own label. Categories include Combat Gear,
   Skill Tools, Ores & Bars, Wood, Fish & Food, Craft, Fletch, Farming,
   Potions & Magic, Runes, Hunting & Ranching, Monster Drops, Bones and
   Collectables.
