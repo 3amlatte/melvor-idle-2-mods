@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.16
+﻿MELVOR AUTO 0.3.17
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.17
+  - Auto Combat is on by default.
+  - Separate weapon and armour upgrade options, plus a Combat style selector
+    (Auto, Melee, Ranged or Magic).
+  - Auto-selling an item now sells the existing stack too, not just future drops.
 
 WHAT'S NEW IN 0.3.16
   - Auto Combat: picks the best stance and matching weapon for the current
@@ -159,7 +165,9 @@ AUTO RANCHING
       game's own Pet all animals action. Petting waits until offline progress has finished.
 
 AUTO COMBAT
-  Off by default. Enable it in Mod Viewer under Melvor Auto -> Auto Combat.
+  On by default. Configure it in Mod Viewer under Melvor Auto -> Auto Combat.
+  Weapon upgrades and armour upgrades are separate toggles. The Combat style
+  setting can be Auto (use the Melee/Ranged/Magic toggles) or force one style.
   It checks the current enemy's weakness and selects the best stance and a
   matching weapon from your bank. Stance-to-weapon mapping: Block -> 2H sword,
   Stab -> sword, Slash -> scimitar, Crush -> mallet. Melee, Ranged and Magic can
@@ -170,8 +178,9 @@ AUTO COMBAT
 AUTO SELLER
   Junk is sold automatically as it reaches the bank (Auto Sell Junk is on by
   default). To add a specific item, select it in the bank and tick
-  "Auto-sell new drops" in the item panel. Only new copies are sold; existing
-  stacks are left alone.
+  "Auto-sell this item" in the item panel. The current stack is sold
+  immediately, and any new copies are sold as they arrive. Locked stacks are
+  skipped.
 
 ALL ITEMS
   The All Items tab sits after Collectables in the bank tab bar. It opens a
@@ -227,8 +236,9 @@ SETTINGS
     BankOrganizerEnabled=false, BankAutoRoute=true, BankSplitGearByStyle=true,
     BankSortOwnTabs=false, BankMoveLockedItems=false, BankKeepOpenablesInInbox=true,
     BankRemoveEmptyTabs=false,
-    AutoCombatEnabled=false, AutoCombatMelee=true, AutoCombatRanged=true,
-    AutoCombatMagic=true, AutoCombatUpgradeGear=true,
+    AutoCombatEnabled=true, AutoCombatStyle=Auto,
+    AutoCombatMelee=true, AutoCombatRanged=true, AutoCombatMagic=true,
+    AutoCombatWeaponUpgrade=true, AutoCombatArmourUpgrade=true,
     AutoSellJunk=true.
   available.json lists the bones and openable items Mod Viewer shows as icon cards.
 

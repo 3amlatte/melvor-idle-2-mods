@@ -337,6 +337,7 @@ public sealed class MelvorAutoMod : IMod
         _mods = Accessors.ModifiersOf(game);
 
         _bank.Inventory.ItemQuantityChanged += OnItemQuantityChanged;
+        SweepAutoSellExisting();
 
         if (game.Entities.TryGetObjectById("MelvorBase:Ranching", out GameEntity? ranchEntity) &&
             ranchEntity is RanchingEntity ranching)
@@ -528,6 +529,27 @@ public sealed class MelvorAutoMod : IMod
                text.Contains("worthless") || text.Contains("broken");
     }
 
+    void SweepAutoSellExisting()
+    {
+        if (_bank == null) return;
+
+        var items = new HashSet<Item>();
+        foreach (BankTabInventory tab in _bank.Inventory.InventoryTabs)
+        {
+            foreach (IReadonlyItemStack stack in tab.Stacks)
+            {
+                if (stack.Quantity <= 0 || stack.IsPlaceholder || stack.IsLocked) continue;
+                if (IsAutoSellItem(stack.Item)) items.Add(stack.Item);
+            }
+        }
+
+        foreach (Item item in items)
+        {
+            int quantity = _bank.Inventory.GetQuantity(item);
+            if (quantity > 0) TryAutoSell(item, quantity);
+        }
+    }
+
     bool IsItemLocked(Item item)
     {
         if (_bank == null) return false;
@@ -549,8 +571,8 @@ public sealed class MelvorAutoMod : IMod
 
         var check = new CheckBox
         {
-            Text = "Auto-sell new drops",
-            TooltipText = "Sell new copies of this item when they reach the bank. Existing stacks are not sold."
+            Text = "Auto-sell this item",
+            TooltipText = "Sell the current stack and any new copies that reach the bank."
         };
         check.Toggled += pressed =>
         {
@@ -570,6 +592,12 @@ public sealed class MelvorAutoMod : IMod
                     string.Equals(id, stack.Item.Id, StringComparison.OrdinalIgnoreCase));
             }
             SaveSettings(_settings);
+
+            if (pressed)
+            {
+                int quantity = _bank?.Inventory.GetQuantity(stack.Item) ?? 0;
+                if (quantity > 0) TryAutoSell(stack.Item, quantity);
+            }
         };
 
         view.AddChild(check);

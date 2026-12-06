@@ -1,5 +1,9 @@
-MOD VIEWER 0.1.19
+MOD VIEWER 0.1.20
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.20
+  - Auto Combat has separate weapon/armour upgrade toggles and a combat style
+    selector.
 
 WHAT'S NEW IN 0.1.19
   - Melvor Auto settings include Auto Combat and Auto Seller options.

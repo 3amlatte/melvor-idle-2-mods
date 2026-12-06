@@ -361,18 +361,49 @@ internal static class SettingsPage
         combatBody.AddThemeConstantOverride("separation", 6);
         AddSectionHeader(column, "Auto Combat", combatBody,
             "Show or hide the automatic stance, weapon and gear options.");
-        AddToggle(combatBody, toggles, settings, "AutoCombatEnabled", false);
+        AddToggle(combatBody, toggles, settings, "AutoCombatEnabled", true);
+        AddToggle(combatBody, toggles, settings, "AutoCombatWeaponUpgrade", true);
+        AddToggle(combatBody, toggles, settings, "AutoCombatArmourUpgrade", true);
+
+        var styleRow = new HBoxContainer();
+        styleRow.AddThemeConstantOverride("separation", 10);
+        var styleLabel = TextLabel("Combat style");
+        styleLabel.CustomMinimumSize = new Vector2(230, 0);
+        styleRow.AddChild(styleLabel);
+
+        string[] styleValues = { "Auto", "Melee", "Ranged", "Magic" };
+        string currentStyle = String(settings, "AutoCombatStyle");
+        if (string.IsNullOrEmpty(currentStyle)) currentStyle = "Auto";
+
+        var style = new OptionButton { CustomMinimumSize = new Vector2(170, 0) };
+        int styleSelected = 0;
+        for (int i = 0; i < styleValues.Length; i++)
+        {
+            style.AddItem(styleValues[i]);
+            if (styleValues[i].Equals(currentStyle, StringComparison.OrdinalIgnoreCase))
+                styleSelected = i;
+        }
+        style.Selected = styleSelected;
+        style.ItemSelected += index =>
+        {
+            int safe = Math.Clamp((int)index, 0, styleValues.Length - 1);
+            settings["AutoCombatStyle"] = JsonValue.Create(styleValues[safe]);
+        };
+        styleRow.AddChild(style);
+        styleRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        combatBody.AddChild(styleRow);
+        combatBody.AddChild(TextLabel("Auto uses the Melee/Ranged/Magic toggles. A specific style uses only that style."));
+
         AddToggle(combatBody, toggles, settings, "AutoCombatMelee", true);
         AddToggle(combatBody, toggles, settings, "AutoCombatRanged", true);
         AddToggle(combatBody, toggles, settings, "AutoCombatMagic", true);
-        AddToggle(combatBody, toggles, settings, "AutoCombatUpgradeGear", true);
 
         var sellBody = new VBoxContainer();
         sellBody.AddThemeConstantOverride("separation", 6);
         AddSectionHeader(column, "Auto Seller", sellBody,
             "Show or hide the automatic selling options.");
         AddToggle(sellBody, toggles, settings, "AutoSellJunk", true);
-        sellBody.AddChild(TextLabel("Select an item in the bank and tick 'Auto-sell new drops' to add it to the list."));
+        sellBody.AddChild(TextLabel("Select an item in the bank and tick 'Auto-sell this item' to sell the current stack and future drops."));
 
         column.AddChild(new HSeparator());
         column.AddChild(TextLabel("Do not bury"));

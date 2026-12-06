@@ -26,12 +26,16 @@ public sealed class Settings
     public bool AutoRanchPets { get; set; } = true;
 
     /// <summary>Automatically pick the best stance and matching weapon against the current enemy.</summary>
-    public bool AutoCombatEnabled { get; set; }
+    public bool AutoCombatEnabled { get; set; } = true;
     public bool AutoCombatMelee { get; set; } = true;
     public bool AutoCombatRanged { get; set; } = true;
     public bool AutoCombatMagic { get; set; } = true;
-    /// <summary>Equip better weapons and armour from the bank when available.</summary>
-    public bool AutoCombatUpgradeGear { get; set; } = true;
+    /// <summary>Auto, Melee, Ranged or Magic. Auto uses the three style toggles.</summary>
+    public string AutoCombatStyle { get; set; } = "Auto";
+    /// <summary>Equip better weapons from the bank when a matching stance is available.</summary>
+    public bool AutoCombatWeaponUpgrade { get; set; } = true;
+    /// <summary>Equip higher-tier armour from the bank.</summary>
+    public bool AutoCombatArmourUpgrade { get; set; } = true;
 
     /// <summary>Sell junk items as they arrive.</summary>
     public bool AutoSellJunk { get; set; } = true;

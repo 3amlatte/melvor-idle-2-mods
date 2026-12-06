@@ -72,8 +72,8 @@ internal sealed class AutoCombat
         try
         {
             ChooseStanceAndWeapon(enemy, settings);
-            if (settings.AutoCombatUpgradeGear)
-                UpgradeGear(settings);
+            if (settings.AutoCombatArmourUpgrade)
+                UpgradeArmour(settings);
         }
         catch (Exception e)
         {
@@ -90,37 +90,24 @@ internal sealed class AutoCombat
         string weakness = EnemyWeakness(enemy);
         var candidates = new List<Candidate>();
 
-        foreach (BankTabInventory tab in _bank!.InventoryTabs)
+        if (settings.AutoCombatWeaponUpgrade)
         {
-            foreach (IReadonlyItemStack stack in tab.Stacks)
+            foreach (BankTabInventory tab in _bank!.InventoryTabs)
             {
-                if (stack.Quantity <= 0 || stack.IsPlaceholder) continue;
-                if (!stack.Item.Capabilities.TryGet<WeaponCapability>(out WeaponCapability? weapon))
-                    continue;
-                if (!IsAutoWeapon(weapon.Type)) continue;
-
-                foreach (AttackStance stance in weapon.Type.Stances)
+                foreach (IReadonlyItemStack stack in tab.Stacks)
                 {
-                    if (!StyleEnabled(stance.CombatStyle.DisplayName.Text, settings)) continue;
-
-                    string stanceText = (stance.Id + " " + stance.DisplayName.Text).ToLowerInvariant();
-                    string styleText = stance.CombatStyle.DisplayName.Text.ToLowerInvariant();
-                    bool stanceMatch = Matches(stanceText, weakness);
-                    bool styleMatch = Matches(styleText, weakness);
-                    int protection = ProtectionFor(enemy, stanceText, weakness);
-                    int tier = TierRank(stack.Item);
-
-                    candidates.Add(new Candidate
-                    {
-                        Item = stack.Item,
-                        Weapon = weapon,
-                        Stance = stance,
-                        Match = stanceMatch ? 2 : styleMatch ? 1 : 0,
-                        Protection = protection,
-                        Tier = tier
-                    });
+                    if (stack.Quantity <= 0 || stack.IsPlaceholder) continue;
+                    if (!stack.Item.Capabilities.TryGet<WeaponCapability>(out WeaponCapability? weapon))
+                        continue;
+                    AddCandidates(candidates, stack.Item, weapon, enemy, weakness, settings);
                 }
             }
+        }
+        else
+        {
+            var current = _combat!.Equipment.CurrentWeapon;
+            if (current == null) return;
+            AddCandidates(candidates, current.Item, current.Weapon, enemy, weakness, settings);
         }
 
         if (candidates.Count == 0) return;
@@ -134,7 +121,7 @@ internal sealed class AutoCombat
 
         Item? currentItem = _combat!.Equipment.CurrentWeapon?.Item;
         bool sameWeapon = currentItem != null && ReferenceEquals(currentItem, best.Item);
-        if (!sameWeapon)
+        if (settings.AutoCombatWeaponUpgrade && !sameWeapon)
         {
             var slots = _combat.Equipment.GetAvailableSlotsForItem(best.Item);
             if (slots.Count == 0) return;
@@ -151,7 +138,33 @@ internal sealed class AutoCombat
         }
     }
 
-    void UpgradeGear(Settings settings)
+    void AddCandidates(List<Candidate> candidates, Item item, WeaponCapability weapon,
+        Enemy enemy, string weakness, Settings settings)
+    {
+        if (!IsAutoWeapon(weapon.Type)) return;
+
+        foreach (AttackStance stance in weapon.Type.Stances)
+        {
+            if (!StyleEnabled(stance.CombatStyle.DisplayName.Text, settings)) continue;
+
+            string stanceText = (stance.Id + " " + stance.DisplayName.Text).ToLowerInvariant();
+            string styleText = stance.CombatStyle.DisplayName.Text.ToLowerInvariant();
+            bool stanceMatch = Matches(stanceText, weakness);
+            bool styleMatch = Matches(styleText, weakness);
+
+            candidates.Add(new Candidate
+            {
+                Item = item,
+                Weapon = weapon,
+                Stance = stance,
+                Match = stanceMatch ? 2 : styleMatch ? 1 : 0,
+                Protection = ProtectionFor(enemy, stanceText, weakness),
+                Tier = TierRank(item)
+            });
+        }
+    }
+
+    void UpgradeArmour(Settings settings)
     {
         var bestByType = new Dictionary<EquipmentType, Item>();
 
@@ -202,6 +215,18 @@ internal sealed class AutoCombat
     static bool StyleEnabled(string style, Settings settings)
     {
         string text = style.ToLowerInvariant();
+        string preferred = (settings.AutoCombatStyle ?? "Auto").Trim();
+
+        if (!preferred.Equals("Auto", StringComparison.OrdinalIgnoreCase))
+        {
+            if (preferred.Equals("Ranged", StringComparison.OrdinalIgnoreCase))
+                return text.Contains("ranged");
+            if (preferred.Equals("Magic", StringComparison.OrdinalIgnoreCase))
+                return text.Contains("magic");
+            return text.Contains("melee") ||
+                   (!text.Contains("ranged") && !text.Contains("magic"));
+        }
+
         if (text.Contains("ranged")) return settings.AutoCombatRanged;
         if (text.Contains("magic")) return settings.AutoCombatMagic;
         return settings.AutoCombatMelee;
