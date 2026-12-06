@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.18
+﻿MELVOR AUTO 0.3.19
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.19
+  - The wine-cost strip is now hidden as soon as its label appears, with broader
+    text matching and hiding of the surrounding row.
 
 WHAT'S NEW IN 0.3.18
   - Auto Seller processes existing auto-sell stacks after offline progress ends.

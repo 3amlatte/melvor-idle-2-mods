@@ -55,6 +55,7 @@ public sealed class MelvorAutoMod : IMod
     CheckBox? _autoSellCheck;
     bool _autoSellSyncing;
     bool _wasOffline;
+    bool _wineSweepQueued;
     string _settingsPath = "";
     string _availablePath = "";
     DateTime _settingsStamp;
@@ -169,6 +170,16 @@ public sealed class MelvorAutoMod : IMod
         if (node is SelectedItemView selectedItem)
         {
             Callable.From(() => SetupAutoSellOption(selectedItem)).CallDeferred();
+        }
+        if ((node is Label || node is RichTextLabel) &&
+            _settings.NoWineCost && !_wineSweepQueued)
+        {
+            _wineSweepQueued = true;
+            Callable.From(() =>
+            {
+                _wineSweepQueued = false;
+                HideFreeAutomationCost();
+            }).CallDeferred();
         }
     }
 
@@ -653,7 +664,9 @@ public sealed class MelvorAutoMod : IMod
     {
         bool hid = false;
 
-        if (root.Name.ToString().Contains("AutomationCost", StringComparison.OrdinalIgnoreCase) &&
+        string rootName = root.Name.ToString();
+        if ((rootName.Contains("AutomationCost", StringComparison.OrdinalIgnoreCase) ||
+             rootName.Contains("WineCost", StringComparison.OrdinalIgnoreCase)) &&
             root is Control container && container.Visible)
         {
             container.Visible = false;
@@ -679,10 +692,23 @@ public sealed class MelvorAutoMod : IMod
                 _ => null
             };
 
-            if (text != null && text.Contains("consumed per day", StringComparison.OrdinalIgnoreCase))
+            if (text != null && LooksLikeWineCost(text))
             {
                 if (child.GetParent() is Control strip && strip.Visible)
                 {
+                    // Hide the row, not just a single text fragment. Stop before
+                    // walking into the Farming page/category containers.
+                    for (int depth = 0; depth < 2; depth++)
+                    {
+                        if (strip.GetParent() is not Control parent) break;
+                        string parentName = parent.Name.ToString();
+                        if (parentName.Contains("Farming", StringComparison.OrdinalIgnoreCase) ||
+                            parentName.Contains("Category", StringComparison.OrdinalIgnoreCase) ||
+                            parentName.Contains("Plot", StringComparison.OrdinalIgnoreCase) ||
+                            parentName.Contains("Scroll", StringComparison.OrdinalIgnoreCase))
+                            break;
+                        strip = parent;
+                    }
                     strip.Visible = false;
                     hid = true;
                     LogWinePathOnce(strip);
@@ -700,6 +726,15 @@ public sealed class MelvorAutoMod : IMod
         }
 
         return hid;
+    }
+
+    static bool LooksLikeWineCost(string text)
+    {
+        string lower = text.ToLowerInvariant();
+        if (lower.Contains("consumed per day")) return true;
+        return lower.Contains("wine") &&
+               (lower.Contains("estimated") || lower.Contains("consumed") ||
+                lower.Contains("per day") || lower.Contains("automation"));
     }
 
     static bool s_winePathLogged;
