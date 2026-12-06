@@ -43,7 +43,7 @@ internal sealed class BankOrganizerWindow
         ("Production", new[]
         {
             BankCategory.CraftFletch, BankCategory.Fletch, BankCategory.FarmHerbs,
-            BankCategory.PotionsMagic, BankCategory.Runes
+            BankCategory.PotionsMagic
         }),
         ("Other", new[]
         {
@@ -67,7 +67,6 @@ internal sealed class BankOrganizerWindow
         BankCategory.Fletch,
         BankCategory.FarmHerbs,
         BankCategory.PotionsMagic,
-        BankCategory.Runes,
         BankCategory.HuntingRanching,
         BankCategory.MonsterDrops,
         BankCategory.Bones,
@@ -526,8 +525,7 @@ internal sealed class BankOrganizerWindow
             if (category == BankCategory.Inbox) continue;
             if (!settings.BankSplitGearByStyle &&
                 (category == BankCategory.MeleeGear ||
-                 category == BankCategory.RangedGear ||
-                 category == BankCategory.MagicGear))
+                 category == BankCategory.RangedGear))
                 continue;
             yield return category;
         }

@@ -69,14 +69,13 @@ public sealed class Settings
         "Fletch",
         "FarmHerbs",
         "PotionsMagic",
-        "Runes",
         "HuntingRanching",
         "MonsterDrops",
         "Bones",
         "Collectables"
     };
     /// <summary>Version used to keep older category tabs up to date.</summary>
-    public int BankSetupVersion { get; set; } = 3;
+    public int BankSetupVersion { get; set; } = 4;
     /// <summary>Delete empty tabs when applying the recommended setup.</summary>
     public bool BankRemoveEmptyTabs { get; set; }
 
@@ -118,13 +117,13 @@ public sealed class Settings
         BankSetupCategories ??= new List<string>();
 
         bool changed = false;
-        foreach (string removed in new[] { "Ammunition", "Gems" })
+        foreach (string removed in new[] { "Ammunition", "Gems", "Runes" })
         {
             changed |= BankSetupCategories.RemoveAll(existing =>
                 string.Equals(existing, removed, StringComparison.OrdinalIgnoreCase)) > 0;
         }
 
-        foreach (string category in new[] { "Fletch" })
+        foreach (string category in new[] { "Fletch", "MagicGear" })
         {
             if (!BankSetupCategories.Exists(existing =>
                     string.Equals(existing, category, StringComparison.OrdinalIgnoreCase)))
@@ -134,9 +133,9 @@ public sealed class Settings
             }
         }
 
-        if (BankSetupVersion < 3)
+        if (BankSetupVersion < 4)
         {
-            BankSetupVersion = 3;
+            BankSetupVersion = 4;
             changed = true;
         }
         return changed;

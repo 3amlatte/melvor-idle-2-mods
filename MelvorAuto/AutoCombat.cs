@@ -118,14 +118,45 @@ internal sealed class AutoCombat
 
         if (candidates.Count == 0) return;
 
+        Item? currentItem = _combat!.Equipment.CurrentWeapon?.Item;
+        WeaponCapability? currentWeapon = _combat.Equipment.CurrentWeapon?.Weapon;
+        AttackStance? currentStance = currentWeapon != null
+            ? _combat.Player.GetSelectedStance(currentWeapon.Type)
+            : null;
+
+        // Equipped weapons leave the bank, so add the current one back to the
+        // candidate list. Without it, two equal weapons (for example a slash
+        // scimitar and a crush mallet) alternate every tick.
+        if (currentItem != null && currentWeapon != null &&
+            !candidates.Any(c => ReferenceEquals(c.Item, currentItem)))
+        {
+            AddCandidates(candidates, currentItem, currentWeapon, enemy, weakness, settings);
+        }
+
         Candidate best = candidates
             .OrderByDescending(c => c.Match)
             .ThenBy(c => c.Protection)
             .ThenByDescending(c => c.Tier)
             .ThenByDescending(c => c.Item.SellsFor.Quantity)
+            .ThenBy(c => c.Id, StringComparer.OrdinalIgnoreCase)
             .First();
 
-        Item? currentItem = _combat!.Equipment.CurrentWeapon?.Item;
+        // Keep the current weapon/stance when the alternatives are equal. The
+        // deterministic tie-break above still applies when there is no current
+        // candidate (for example on the first tick after equipping).
+        Candidate? currentCandidate = currentItem == null
+            ? null
+            : candidates.FirstOrDefault(c =>
+                ReferenceEquals(c.Item, currentItem) &&
+                ReferenceEquals(c.Stance, currentStance));
+        if (currentCandidate != null &&
+            best.Match == currentCandidate.Match &&
+            best.Protection == currentCandidate.Protection &&
+            best.Tier == currentCandidate.Tier)
+        {
+            best = currentCandidate;
+        }
+
         bool sameWeapon = currentItem != null && ReferenceEquals(currentItem, best.Item);
         if (settings.AutoCombatWeaponUpgrade && !sameWeapon)
         {
@@ -304,6 +335,8 @@ internal sealed class AutoCombat
         public int Match;
         public int Protection;
         public int Tier;
+        public string Id => (Item.Id ?? "") + "|" + (Weapon.Type?.Id ?? "") + "|" +
+                            (Stance.Id ?? "");
     }
 }
 

@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.27
+﻿MELVOR AUTO 0.3.28
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.28
+  - Auto Combat keeps the current stance when an alternative is equally good,
+    so it no longer flips between crush and slash.
+  - Magic and Runes are one Magic tab; Potions has its own tab.
+  - Skill Tools is now Skilling Items, and Hunting & Ranching is now Hunter.
 
 WHAT'S NEW IN 0.3.27
   - Renamed the Advanced option "Auto-route new items" to "Auto sort new items".
@@ -253,8 +259,8 @@ AUTO SORTER
   Sort creates every category ticked in Quick setup in one step,
   gives each tab an icon, and sorts matching items into them. The first tab
   acts as the Inbox but keeps its own label. Categories include Combat Gear,
-  Skill Tools, Ores & Bars, Wood, Fish & Food, Craft, Fletch, Farming,
-  Potions & Magic, Runes, Hunting & Ranching, Monster Drops, Bones and
+  Melee/Ranged/Magic Gear, Skilling Items, Ores & Bars, Wood, Fish & Food,
+  Craft, Fletch, Farming, Potions, Hunter, Monster Drops, Bones and
   Collectables.
 
   Preview shows how many stacks move in, how many return to Inbox and how many

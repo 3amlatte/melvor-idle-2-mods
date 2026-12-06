@@ -32,7 +32,6 @@ internal enum BankCategory
     Fletch,
     FarmHerbs,
     PotionsMagic,
-    Runes,
     HuntingRanching,
     MonsterDrops,
     Bones,
@@ -196,7 +195,12 @@ internal sealed class BankOrganizer
             ["Craft & Fletch"] = "Craft",
             ["Gems"] = "Craft",
             ["Farm & Herbs"] = "Farming",
-            ["Wood & Seeds"] = "Wood"
+            ["Wood & Seeds"] = "Wood",
+            ["Magic Gear"] = "Magic",
+            ["Runes"] = "Magic",
+            ["Potions & Magic"] = "Potions",
+            ["Hunting & Ranching"] = "Hunter",
+            ["Skill Tools"] = "Skilling Items"
         };
         foreach (BankConfiguration.BankTab tab in target.BankTabsInOrder)
         {
@@ -983,17 +987,16 @@ internal sealed class BankOrganizer
         BankCategory.CombatGear => "Combat Gear",
         BankCategory.MeleeGear => settings.BankSplitGearByStyle ? "Melee Gear" : "Combat Gear",
         BankCategory.RangedGear => settings.BankSplitGearByStyle ? "Ranged" : "Combat Gear",
-        BankCategory.MagicGear => settings.BankSplitGearByStyle ? "Magic Gear" : "Combat Gear",
-        BankCategory.SkillTools => "Skill Tools",
+        BankCategory.MagicGear => "Magic",
+        BankCategory.SkillTools => "Skilling Items",
         BankCategory.OresBars => "Ores & Bars",
         BankCategory.WoodSeeds => "Wood",
         BankCategory.FishFood => "Fish & Food",
         BankCategory.CraftFletch => "Craft",
         BankCategory.Fletch => "Fletch",
         BankCategory.FarmHerbs => "Farming",
-        BankCategory.PotionsMagic => "Potions & Magic",
-        BankCategory.Runes => "Runes",
-        BankCategory.HuntingRanching => "Hunting & Ranching",
+        BankCategory.PotionsMagic => "Potions",
+        BankCategory.HuntingRanching => "Hunter",
         BankCategory.MonsterDrops => "Monster Drops",
         BankCategory.Bones => "Bones",
         BankCategory.Collectables => "Collectables",
@@ -1066,7 +1069,7 @@ internal sealed class BankOrganizer
         if (Has(text, "ore", "bar", "coal")) return BankCategory.OresBars;
         if (Has(text, "log", "plank")) return BankCategory.WoodSeeds;
         if (Has(text, "seed", "herb", "compost")) return BankCategory.FarmHerbs;
-        if (Has(text, "rune", "essence")) return BankCategory.Runes;
+        if (Has(text, "rune", "essence")) return BankCategory.MagicGear;
         if (Has(text, "potion")) return BankCategory.PotionsMagic;
         if (Has(text, "arrow", "bolt", "javelin", "dart", "sling"))
             return BankCategory.RangedGear;
