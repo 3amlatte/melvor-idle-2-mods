@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -13,6 +13,7 @@ using GamesByMalcs.Melvor2.Data;
 using GamesByMalcs.Melvor2.Data.Items;
 using GamesByMalcs.Melvor2.Entities;
 using GamesByMalcs.Melvor2.Entities.Bank;
+using GamesByMalcs.Melvor2.Entities.Combat;
 using GamesByMalcs.Melvor2.Entities.Farming;
 using GamesByMalcs.Melvor2.Entities.Ranching;
 using GamesByMalcs.Melvor2.Localization;
@@ -49,7 +50,10 @@ public sealed class MelvorAutoMod : IMod
     BankOrganizerWindow? _bankWindow;
     BankAllItemsWindow? _allItemsWindow;
     BankOrganizer? _bankOrganizer;
+    AutoCombat? _autoCombat;
     BankInventoryComponentView? _bankView;
+    CheckBox? _autoSellCheck;
+    bool _autoSellSyncing;
     string _settingsPath = "";
     string _availablePath = "";
     DateTime _settingsStamp;
@@ -58,6 +62,7 @@ public sealed class MelvorAutoMod : IMod
 
     Game? _game;
     BankEntity? _bank;
+    CombatEntity? _combat;
     FarmingEntity? _farming;
     FarmingPassiveComponent? _passive;
     FarmingGrainMillComponent? _mill;
@@ -91,6 +96,7 @@ public sealed class MelvorAutoMod : IMod
             Path.Combine(modsFolder, "ModViewer", "ModViewer.dll"));
 
         _bankOrganizer = new BankOrganizer(() => _settings, ctx.Log, modsFolder);
+        _autoCombat = new AutoCombat(() => _settings, ctx.Log);
         _bankWindow = new BankOrganizerWindow(
             ctx,
             modsFolder,
@@ -158,6 +164,10 @@ public sealed class MelvorAutoMod : IMod
         {
             _bankView = bankView;
             Callable.From(() => SetupAutoSorterButton(bankView)).CallDeferred();
+        }
+        if (node is SelectedItemView selectedItem)
+        {
+            Callable.From(() => SetupAutoSellOption(selectedItem)).CallDeferred();
         }
     }
 
@@ -256,6 +266,8 @@ public sealed class MelvorAutoMod : IMod
 
         SweepOpenables();
         _bankOrganizer?.Tick();
+        if (!GameAccess.IsComputingOffline) _autoCombat?.Tick();
+        UpdateAutoSellCheck();
 
         if (_bankView != null)
         {
@@ -311,6 +323,14 @@ public sealed class MelvorAutoMod : IMod
 
         _bank = bank;
         _bankOrganizer?.Bind(bank.Inventory);
+
+        if (game.Entities.TryGetObjectById("MelvorBase:Combat", out GameEntity? combatEntity) &&
+            combatEntity is CombatEntity combat)
+        {
+            _combat = combat;
+            _autoCombat?.Bind(bank.Inventory, combat);
+        }
+
         _farming = farming;
         _passive = farming.Passive;
         _mill = farming.GrainMill;
@@ -357,7 +377,10 @@ public sealed class MelvorAutoMod : IMod
             try { _ranchPassive.AnimalsWantingPetsChanged -= OnRanchAnimalsWantingPets; } catch { }
         }
         _bankOrganizer?.Unbind();
+        _autoCombat?.Unbind();
         _bank = null;
+        _combat = null;
+        _autoSellCheck = null;
         _farming = null;
         _passive = null;
         _mill = null;
@@ -427,6 +450,8 @@ public sealed class MelvorAutoMod : IMod
                 Open(item, e.QuantityChange);
             }
 
+            if (TryAutoSell(item, e.QuantityChange)) return;
+
             _bankOrganizer?.NotifyItemChanged(item);
         }
         catch (Exception ex)
@@ -460,6 +485,114 @@ public sealed class MelvorAutoMod : IMod
         try { _bank.ItemOpening.OpenItem(item, quantity); }
         catch (Exception e) { LogOnce($"Open failed for {item.Id}: {e.Message}"); }
         finally { _depth--; }
+    }
+
+    bool TryAutoSell(Item item, int quantity)
+    {
+        if (_bank == null || quantity <= 0) return false;
+        if (!IsAutoSellItem(item)) return false;
+        if (IsItemLocked(item)) return false;
+
+        int available = _bank.Inventory.GetQuantity(item);
+        int sell = Math.Min(quantity, available);
+        if (sell <= 0) return false;
+
+        _depth++;
+        try
+        {
+            var stats = _bank.ItemSales.GetItemStats(item);
+            try { _bank.ItemSales.SellItem(item, stats, sell); }
+            finally { stats.Destroy(); }
+            return true;
+        }
+        catch (Exception e)
+        {
+            LogOnce($"Auto-sell failed for {item.Id}: {e.Message}");
+            return false;
+        }
+        finally { _depth--; }
+    }
+
+    bool IsAutoSellItem(Item item)
+    {
+        var list = _settings.AutoSellItems;
+        if (list != null && list.Contains(item.Id, StringComparer.OrdinalIgnoreCase))
+            return true;
+        if (!_settings.AutoSellJunk) return false;
+
+        string tags = string.Join(" ", item.BankTags.Select(tag =>
+            tag.BankTag.Id + " " + tag.BankTag.DisplayName.Text));
+        string text = (item.Id + " " + item.DisplayName.GetPluralText(1) + " " + tags)
+            .ToLowerInvariant();
+        return text.Contains("junk") || text.Contains("empty nest") ||
+               text.Contains("worthless") || text.Contains("broken");
+    }
+
+    bool IsItemLocked(Item item)
+    {
+        if (_bank == null) return false;
+        foreach (BankTabInventory tab in _bank.Inventory.InventoryTabs)
+        {
+            foreach (IReadonlyItemStack stack in tab.Stacks)
+            {
+                if (ReferenceEquals(stack.Item, item))
+                    return stack.IsLocked;
+            }
+        }
+        return false;
+    }
+
+    void SetupAutoSellOption(SelectedItemView view)
+    {
+        if (!GodotObject.IsInstanceValid(view)) return;
+        if (view.HasMeta("melvor_auto_sell_option")) return;
+
+        var check = new CheckBox
+        {
+            Text = "Auto-sell new drops",
+            TooltipText = "Sell new copies of this item when they reach the bank. Existing stacks are not sold."
+        };
+        check.Toggled += pressed =>
+        {
+            if (_autoSellSyncing) return;
+            var stack = _bank?.Inventory.GetFirstSelectedItemStack();
+            if (stack == null) return;
+
+            _settings.AutoSellItems ??= new List<string>();
+            if (pressed)
+            {
+                if (!_settings.AutoSellItems.Contains(stack.Item.Id, StringComparer.OrdinalIgnoreCase))
+                    _settings.AutoSellItems.Add(stack.Item.Id);
+            }
+            else
+            {
+                _settings.AutoSellItems.RemoveAll(id =>
+                    string.Equals(id, stack.Item.Id, StringComparison.OrdinalIgnoreCase));
+            }
+            SaveSettings(_settings);
+        };
+
+        view.AddChild(check);
+        view.SetMeta("melvor_auto_sell_option", true);
+        _autoSellCheck = check;
+        UpdateAutoSellCheck();
+    }
+
+    void UpdateAutoSellCheck()
+    {
+        if (_autoSellCheck == null) return;
+        if (!GodotObject.IsInstanceValid(_autoSellCheck))
+        {
+            _autoSellCheck = null;
+            return;
+        }
+
+        var stack = _bank?.Inventory.GetFirstSelectedItemStack();
+        _autoSellSyncing = true;
+        _autoSellCheck.Disabled = stack == null;
+        _autoSellCheck.ButtonPressed = stack != null &&
+            (_settings.AutoSellItems?.Contains(stack.Item.Id, StringComparer.OrdinalIgnoreCase) ?? false);
+        _autoSellSyncing = false;
     }
 
     void HideFreeAutomationCost()
@@ -1069,3 +1202,4 @@ public sealed class MelvorAutoMod : IMod
         if (_logged.Add(message)) _ctx.Log(message);
     }
 }
+

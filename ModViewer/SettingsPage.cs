@@ -357,6 +357,23 @@ internal static class SettingsPage
         AddToggle(bankBody, toggles, settings, "BankKeepOpenablesInInbox", true);
         bankBody.AddChild(TextLabel("Open the bank and click the Auto Sorter button next to the All Tabs sort control."));
 
+        var combatBody = new VBoxContainer();
+        combatBody.AddThemeConstantOverride("separation", 6);
+        AddSectionHeader(column, "Auto Combat", combatBody,
+            "Show or hide the automatic stance, weapon and gear options.");
+        AddToggle(combatBody, toggles, settings, "AutoCombatEnabled", false);
+        AddToggle(combatBody, toggles, settings, "AutoCombatMelee", true);
+        AddToggle(combatBody, toggles, settings, "AutoCombatRanged", true);
+        AddToggle(combatBody, toggles, settings, "AutoCombatMagic", true);
+        AddToggle(combatBody, toggles, settings, "AutoCombatUpgradeGear", true);
+
+        var sellBody = new VBoxContainer();
+        sellBody.AddThemeConstantOverride("separation", 6);
+        AddSectionHeader(column, "Auto Seller", sellBody,
+            "Show or hide the automatic selling options.");
+        AddToggle(sellBody, toggles, settings, "AutoSellJunk", true);
+        sellBody.AddChild(TextLabel("Select an item in the bank and tick 'Auto-sell new drops' to add it to the list."));
+
         column.AddChild(new HSeparator());
         column.AddChild(TextLabel("Do not bury"));
         column.AddChild(TextLabel("Big Bone is auto-buried by default. Tick it to stop auto-burying Big Bones."));

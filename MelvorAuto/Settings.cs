@@ -25,6 +25,19 @@ public sealed class Settings
     public bool AutoRanchMaintenance { get; set; } = true;
     public bool AutoRanchPets { get; set; } = true;
 
+    /// <summary>Automatically pick the best stance and matching weapon against the current enemy.</summary>
+    public bool AutoCombatEnabled { get; set; }
+    public bool AutoCombatMelee { get; set; } = true;
+    public bool AutoCombatRanged { get; set; } = true;
+    public bool AutoCombatMagic { get; set; } = true;
+    /// <summary>Equip better weapons and armour from the bank when available.</summary>
+    public bool AutoCombatUpgradeGear { get; set; } = true;
+
+    /// <summary>Sell junk items as they arrive.</summary>
+    public bool AutoSellJunk { get; set; } = true;
+    /// <summary>Item ids explicitly added to the auto-sell list from the bank.</summary>
+    public List<string> AutoSellItems { get; set; } = new();
+
     /// <summary>Opt-in bank organizer. Off by default so existing saves are untouched.</summary>
     public bool BankOrganizerEnabled { get; set; }
     /// <summary>Move new stacks from Inbox to their category tab automatically.</summary>

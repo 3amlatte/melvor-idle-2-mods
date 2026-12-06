@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.15
+﻿MELVOR AUTO 0.3.16
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.16
+  - Auto Combat: picks the best stance and matching weapon for the current
+    enemy's weakness, with Melee/Ranged/Magic toggles and optional gear upgrades.
+  - Auto Seller: sells junk as it arrives, and selected items can be added from
+    the bank item panel with "Auto-sell new drops".
 
 WHAT'S NEW IN 0.3.15
   - Fixed the All Items bank-tab button not appearing by cloning the tab's own
@@ -152,6 +158,21 @@ AUTO RANCHING
       Whenever an animal wants petting, all animals that accept pets are petted through the
       game's own Pet all animals action. Petting waits until offline progress has finished.
 
+AUTO COMBAT
+  Off by default. Enable it in Mod Viewer under Melvor Auto -> Auto Combat.
+  It checks the current enemy's weakness and selects the best stance and a
+  matching weapon from your bank. Stance-to-weapon mapping: Block -> 2H sword,
+  Stab -> sword, Slash -> scimitar, Crush -> mallet. Melee, Ranged and Magic can
+  each be disabled, and Auto Combat can upgrade weapons and armour from your
+  bank when a higher tier is available. Only the sword/scimitar/mallet/2H and
+  matching ranged/magic weapon families are used for stance swapping.
+
+AUTO SELLER
+  Junk is sold automatically as it reaches the bank (Auto Sell Junk is on by
+  default). To add a specific item, select it in the bank and tick
+  "Auto-sell new drops" in the item panel. Only new copies are sold; existing
+  stacks are left alone.
+
 ALL ITEMS
   The All Items tab sits after Collectables in the bank tab bar. It opens a
   read-only, searchable grid of every stack in the bank, across all tabs. It only
@@ -205,7 +226,10 @@ SETTINGS
     AutoMill=true, AutoRanchMaintenance=true, AutoRanchPets=true,
     BankOrganizerEnabled=false, BankAutoRoute=true, BankSplitGearByStyle=true,
     BankSortOwnTabs=false, BankMoveLockedItems=false, BankKeepOpenablesInInbox=true,
-    BankRemoveEmptyTabs=false.
+    BankRemoveEmptyTabs=false,
+    AutoCombatEnabled=false, AutoCombatMelee=true, AutoCombatRanged=true,
+    AutoCombatMagic=true, AutoCombatUpgradeGear=true,
+    AutoSellJunk=true.
   available.json lists the bones and openable items Mod Viewer shows as icon cards.
 
 INSTALL
