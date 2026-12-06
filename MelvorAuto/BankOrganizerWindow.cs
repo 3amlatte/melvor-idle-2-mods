@@ -23,7 +23,9 @@ internal sealed class BankOrganizerWindow
         ("BankMoveLockedItems", "Move locked stacks",
             "Let the organizer move stacks you have locked. Off keeps them where they are."),
         ("BankKeepOpenablesInInbox", "Keep openables in Inbox",
-            "Leave chests and nests in Inbox so Auto Opener can process them.")
+            "Leave chests and nests in Inbox so Auto Opener can process them."),
+        ("BankRemoveEmptyTabs", "Remove empty tabs",
+            "Delete empty tabs when applying the recommended setup.")
     };
 
     static readonly BankCategory[] AllCategories =
@@ -49,6 +51,12 @@ internal sealed class BankOrganizerWindow
     readonly CheckBox _enable;
     readonly VBoxContainer _tabList;
     readonly Button _addTab;
+    readonly Button _removeEmpty;
+    readonly Button _setupButton;
+    readonly Button _setupPreview;
+    readonly Label _setupSummary;
+    readonly PopupPanel _setupPopup;
+    readonly VBoxContainer _setupChecks;
     readonly OptionButton _typePicker;
     readonly Label _summary;
     readonly VBoxContainer _samples;
@@ -57,6 +65,7 @@ internal sealed class BankOrganizerWindow
     readonly Label _status;
     readonly List<(string Key, CheckBox Box)> _boxes = new();
     readonly List<Button> _tabButtons = new();
+    readonly List<(BankCategory Category, CheckBox Box)> _setupBoxes = new();
     readonly List<BankCategory> _typeValues = new();
     int _selectedTab;
     readonly Func<Settings> _settings;
@@ -66,6 +75,7 @@ internal sealed class BankOrganizerWindow
 
     BankPlan? _plan;
     bool _syncing;
+    bool _recommendedPlan;
 
     public BankOrganizerWindow(
         ModContext ctx,
@@ -130,6 +140,33 @@ internal sealed class BankOrganizerWindow
         _enable.Toggled += _ => OnSettingChanged();
         column.AddChild(_enable);
 
+        var quick = new HBoxContainer();
+        quick.AddThemeConstantOverride("separation", 8);
+        var quickLabel = new Label
+        {
+            Text = "Quick setup",
+            CustomMinimumSize = new Vector2(90, 0)
+        };
+        quick.AddChild(quickLabel);
+
+        _setupButton = new Button { Text = "Choose tabs..." };
+        _setupButton.Pressed += OpenSetupPopup;
+        quick.AddChild(_setupButton);
+
+        _setupPreview = new Button { Text = "Preview setup" };
+        _setupPreview.Pressed += PreviewRecommended;
+        quick.AddChild(_setupPreview);
+
+        _setupSummary = new Label
+        {
+            Text = "",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        _setupSummary.AddThemeFontSizeOverride("font_size", 11);
+        _setupSummary.AddThemeColorOverride("font_color", _palette.Muted);
+        quick.AddChild(_setupSummary);
+        column.AddChild(quick);
+
         column.AddChild(new HSeparator());
 
         var tabHeader = new HBoxContainer();
@@ -140,6 +177,10 @@ internal sealed class BankOrganizerWindow
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
         tabHeader.AddChild(tabHeaderLabel);
+
+        _removeEmpty = new Button { Text = "Remove empty" };
+        _removeEmpty.Pressed += RemoveEmptyTabsClicked;
+        tabHeader.AddChild(_removeEmpty);
 
         _addTab = new Button { Text = "+ Add tab" };
         _addTab.Pressed += AddBankTab;
@@ -245,6 +286,65 @@ internal sealed class BankOrganizerWindow
         _status.AddThemeColorOverride("font_color", _palette.Muted);
         footer.AddChild(_status);
 
+        _setupPopup = new PopupPanel
+        {
+            Theme = UiTheme.BuildControls(palette),
+            Size = new Vector2I(380, 520)
+        };
+        var popupMargin = new MarginContainer();
+        popupMargin.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        popupMargin.AddThemeConstantOverride("margin_left", 14);
+        popupMargin.AddThemeConstantOverride("margin_top", 14);
+        popupMargin.AddThemeConstantOverride("margin_right", 14);
+        popupMargin.AddThemeConstantOverride("margin_bottom", 14);
+        _setupPopup.AddChild(popupMargin);
+
+        var popupColumn = new VBoxContainer { CustomMinimumSize = new Vector2(350, 480) };
+        popupColumn.AddThemeConstantOverride("separation", 8);
+        popupMargin.AddChild(popupColumn);
+
+        var popupTitle = new Label { Text = "Tabs to create" };
+        popupTitle.AddThemeFontSizeOverride("font_size", 16);
+        popupTitle.AddThemeColorOverride("font_color", _palette.Accent);
+        popupColumn.AddChild(popupTitle);
+
+        var popupHint = new Label
+        {
+            Text = "Choose the category tabs used by Quick setup.",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        popupHint.AddThemeFontSizeOverride("font_size", 10);
+        popupHint.AddThemeColorOverride("font_color", _palette.Muted);
+        popupColumn.AddChild(popupHint);
+
+        var setupScroll = new ScrollContainer
+        {
+            CustomMinimumSize = new Vector2(0, 350),
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        popupColumn.AddChild(setupScroll);
+        _setupChecks = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _setupChecks.AddThemeConstantOverride("separation", 2);
+        setupScroll.AddChild(_setupChecks);
+
+        var popupButtons = new HBoxContainer();
+        popupButtons.AddThemeConstantOverride("separation", 8);
+        popupColumn.AddChild(popupButtons);
+
+        var popupPreview = new Button { Text = "Preview setup" };
+        popupPreview.Pressed += () =>
+        {
+            _setupPopup.Hide();
+            PreviewRecommended();
+        };
+        popupButtons.AddChild(popupPreview);
+
+        var popupClose = new Button { Text = "Close" };
+        popupClose.Pressed += () => _setupPopup.Hide();
+        popupButtons.AddChild(popupClose);
+
+        ctx.Tree.Root.AddChild(_setupPopup);
         ctx.Tree.Root.AddChild(_layer);
         SyncFromSettings();
     }
@@ -274,7 +374,11 @@ internal sealed class BankOrganizerWindow
         _layer.Visible = !_layer.Visible;
     }
 
-    public void Hide() => _layer.Visible = false;
+    public void Hide()
+    {
+        _setupPopup.Hide();
+        _layer.Visible = false;
+    }
 
     void SelectTab(int index)
     {
@@ -304,6 +408,116 @@ internal sealed class BankOrganizerWindow
         {
             _status.Text = message;
         }
+    }
+
+    void RemoveEmptyTabsClicked()
+    {
+        if (_organizer.RemoveEmptyTabs(out _, out string message))
+        {
+            Refresh();
+            _status.Text = message;
+        }
+        else
+        {
+            _status.Text = message;
+        }
+    }
+
+    void OpenSetupPopup()
+    {
+        RebuildSetupChecks();
+        UpdateSetupSummary();
+        _setupPopup.PopupCentered(new Vector2I(380, 520));
+    }
+
+    void RebuildSetupChecks()
+    {
+        foreach (Node child in _setupChecks.GetChildren())
+        {
+            _setupChecks.RemoveChild(child);
+            child.QueueFree();
+        }
+        _setupBoxes.Clear();
+
+        Settings settings = _settings();
+        var selected = new HashSet<string>(
+            settings.BankSetupCategories ?? new List<string>(),
+            StringComparer.OrdinalIgnoreCase);
+
+        foreach (BankCategory category in ChooserCategories(settings))
+        {
+            var check = new CheckBox
+            {
+                Text = BankOrganizer.Label(category, settings),
+                ButtonPressed = selected.Contains(category.ToString())
+            };
+            check.Toggled += _ => UpdateSetupCategories();
+            _setupBoxes.Add((category, check));
+            _setupChecks.AddChild(check);
+        }
+    }
+
+    static IEnumerable<BankCategory> ChooserCategories(Settings settings)
+    {
+        foreach (BankCategory category in AllCategories)
+        {
+            if (category == BankCategory.Inbox) continue;
+            if (!settings.BankSplitGearByStyle &&
+                (category == BankCategory.MeleeGear ||
+                 category == BankCategory.RangedGear ||
+                 category == BankCategory.MagicGear))
+                continue;
+            yield return category;
+        }
+    }
+
+    void UpdateSetupCategories()
+    {
+        Settings settings = _settings();
+        settings.BankSetupCategories = _setupBoxes
+            .Where(pair => pair.Box.ButtonPressed)
+            .Select(pair => pair.Category.ToString())
+            .ToList();
+        _save(settings);
+        UpdateSetupSummary();
+    }
+
+    void UpdateSetupSummary()
+    {
+        Settings settings = _settings();
+        var selected = new HashSet<string>(
+            settings.BankSetupCategories ?? new List<string>(),
+            StringComparer.OrdinalIgnoreCase);
+        int count = ChooserCategories(settings).Count(category => selected.Contains(category.ToString()));
+        _setupSummary.Text = count == 0
+            ? "No category tabs selected"
+            : $"{count} category tab(s) selected";
+        _setupPreview.Disabled = count == 0;
+    }
+
+    void PreviewRecommended()
+    {
+        ReadSettings();
+        ClearSamples();
+        _plan = _organizer.BuildPlan(out string error);
+        _recommendedPlan = false;
+        _apply.Disabled = true;
+
+        if (_plan == null)
+        {
+            _summary.Text = "";
+            _status.Text = error;
+            return;
+        }
+
+        _recommendedPlan = true;
+        _summary.Text = $"Recommended setup: {_plan.NewTabs} new tab(s), " +
+                         $"{_plan.Moves} stack(s) move, {_plan.LockedSkipped} locked left in place.";
+        _apply.Text = "Apply setup";
+        _apply.Disabled = false;
+        _undo.Disabled = !_organizer.HasUndo;
+        _status.Text = "Preview only. Nothing has been moved yet.";
+        FillSamples(_plan.Samples);
     }
 
     void OnTypeChanged()
@@ -475,11 +689,14 @@ internal sealed class BankOrganizerWindow
 
     void RefreshPreview()
     {
+        _recommendedPlan = false;
         _plan = null;
         ClearSamples();
+        _apply.Text = "Sort this tab";
         _apply.Disabled = true;
         _undo.Disabled = !_organizer.HasUndo;
         _addTab.Disabled = _organizer.Bank == null || _organizer.Conflict;
+        _removeEmpty.Disabled = _organizer.Bank == null || _organizer.Conflict;
 
         if (_organizer.Conflict)
         {
@@ -524,8 +741,14 @@ internal sealed class BankOrganizerWindow
         _apply.Disabled = false;
         _undo.Disabled = !_organizer.HasUndo;
         _status.Text = "Preview only. Nothing has been moved yet.";
+        FillSamples(_plan.Samples);
+    }
 
-        if (_plan.Samples.Count == 0)
+    void FillSamples(IEnumerable<string> samples)
+    {
+        ClearSamples();
+        var rows = samples.ToList();
+        if (rows.Count == 0)
         {
             var none = new Label { Text = "No stacks need to move." };
             none.AddThemeFontSizeOverride("font_size", 10);
@@ -534,7 +757,7 @@ internal sealed class BankOrganizerWindow
             return;
         }
 
-        foreach (string sample in _plan.Samples)
+        foreach (string sample in rows)
         {
             var row = new Label
             {
@@ -559,6 +782,22 @@ internal sealed class BankOrganizerWindow
     void Apply()
     {
         if (_organizer.Bank == null) return;
+
+        if (_recommendedPlan && _plan != null)
+        {
+            BankPlan recommended = _plan;
+            if (_organizer.Apply(recommended, out string setupMessage))
+            {
+                _recommendedPlan = false;
+                Refresh();
+                _status.Text = setupMessage;
+            }
+            else
+            {
+                _status.Text = setupMessage;
+            }
+            return;
+        }
 
         int tabIndex = SelectedTabIndex();
         BankCategory category = SelectedCategory();
@@ -613,6 +852,7 @@ internal sealed class BankOrganizerWindow
         foreach (var (key, box) in _boxes)
             box.ButtonPressed = Read(settings, key);
         _syncing = false;
+        UpdateSetupSummary();
     }
 
     static bool Read(Settings settings, string key) => key switch
@@ -622,6 +862,7 @@ internal sealed class BankOrganizerWindow
         "BankSortOwnTabs" => settings.BankSortOwnTabs,
         "BankMoveLockedItems" => settings.BankMoveLockedItems,
         "BankKeepOpenablesInInbox" => settings.BankKeepOpenablesInInbox,
+        "BankRemoveEmptyTabs" => settings.BankRemoveEmptyTabs,
         _ => false
     };
 
@@ -634,6 +875,7 @@ internal sealed class BankOrganizerWindow
             case "BankSortOwnTabs": settings.BankSortOwnTabs = value; break;
             case "BankMoveLockedItems": settings.BankMoveLockedItems = value; break;
             case "BankKeepOpenablesInInbox": settings.BankKeepOpenablesInInbox = value; break;
+            case "BankRemoveEmptyTabs": settings.BankRemoveEmptyTabs = value; break;
         }
     }
 }

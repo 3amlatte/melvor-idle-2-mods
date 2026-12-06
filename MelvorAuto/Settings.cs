@@ -37,6 +37,26 @@ public sealed class Settings
     public bool BankMoveLockedItems { get; set; }
     /// <summary>Leave openables in Inbox so Auto Opener can process them first.</summary>
     public bool BankKeepOpenablesInInbox { get; set; } = true;
+    /// <summary>Category tabs created by the recommended setup. Stored as BankCategory names.</summary>
+    public List<string> BankSetupCategories { get; set; } = new()
+    {
+        "CombatGear",
+        "MeleeGear",
+        "RangedGear",
+        "MagicGear",
+        "SkillTools",
+        "OresBars",
+        "WoodSeeds",
+        "FishFood",
+        "CraftFletch",
+        "FarmHerbs",
+        "PotionsMagic",
+        "HuntingRanching",
+        "MonsterDrops",
+        "Collectables"
+    };
+    /// <summary>Delete empty tabs when applying the recommended setup.</summary>
+    public bool BankRemoveEmptyTabs { get; set; }
 
     /// <summary>Character name -> Unix time of the last mill stocking.</summary>
     public Dictionary<string, long> MillStockedAtUnix { get; set; } = new();

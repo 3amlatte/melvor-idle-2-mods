@@ -1,5 +1,10 @@
-﻿MELVOR AUTO 0.3.4
+﻿MELVOR AUTO 0.3.5
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.5
+  - Auto Sorter has a Quick setup: choose which category tabs to create, preview
+    the whole setup, then apply it in one go.
+  - Added tier-aware ordering inside the managed tabs and a Remove empty button.
 
 WHAT'S NEW IN 0.3.4
   - Auto Sorter now shows your bank tabs as a list instead of a dropdown,
@@ -103,7 +108,12 @@ AUTO RANCHING
 AUTO SORTER
   Off by default. Open the Bank and click Auto Sorter next to All Tabs.
 
-  Pick the tab you want to sort, then choose what that tab should hold:
+  Quick setup builds several category tabs at once. Choose which tabs you want,
+  preview the whole setup, then apply it. The selection is remembered in
+  settings.json, and "Remove empty" (or the Remove empty tabs option) cleans up
+  empty tabs afterwards.
+
+  For individual tabs, pick the tab you want to sort, then choose what it should hold:
     Inbox (first tab only), Combat Gear (or Melee/Ranged/Magic Gear), Skill Tools,
     Ores & Bars, Wood & Seeds, Fish & Food, Craft & Fletch, Farm & Herbs,
     Potions & Magic, Hunting & Ranching, Monster Drops and Collectables.
@@ -115,6 +125,9 @@ AUTO SORTER
 
   Stacks that match the chosen type are pulled in from the rest of the bank.
   Stacks already in the selected tab that do not match move back to Inbox.
+  Managed tabs are ordered by subtype and tier (ores before bars, each tier in
+  order; raw fish before cooked, and so on), and the bank's own sort buttons use
+  that order while Custom sorting is active.
   Locked stacks stay where they are unless "Move locked stacks" is enabled.
   The organizer only moves stacks; it never sells, deletes or changes quantities.
 
@@ -138,7 +151,8 @@ SETTINGS
     NoWineCost=true, Automations=true,
     AutoMill=true, AutoRanchMaintenance=true, AutoRanchPets=true,
     BankOrganizerEnabled=false, BankAutoRoute=true, BankSplitGearByStyle=true,
-    BankSortOwnTabs=false, BankMoveLockedItems=false, BankKeepOpenablesInInbox=true.
+    BankSortOwnTabs=false, BankMoveLockedItems=false, BankKeepOpenablesInInbox=true,
+    BankRemoveEmptyTabs=false.
   available.json lists the bones and openable items Mod Viewer shows as icon cards.
 
 INSTALL

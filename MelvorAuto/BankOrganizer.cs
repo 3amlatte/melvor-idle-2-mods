@@ -157,6 +157,16 @@ internal sealed class BankOrganizer
 
         BankConfiguration before = _bank.ExportConfiguration("Melvor Auto undo");
         BankConfiguration target = _bank.ExportConfiguration("Melvor Auto layout");
+        List<BankCategory> setupCategories = SetupCategories(settings);
+        if (setupCategories.Count == 0)
+        {
+            error = "Choose at least one category in Quick setup.";
+            return null;
+        }
+
+        var setupLabels = new HashSet<string>(
+            ManagedLabels(settings, setupCategories), StringComparer.OrdinalIgnoreCase);
+        HashSet<string> knownLabels = KnownLabels(settings);
 
         if (target.BankTabsInOrder.Count == 0)
         {
@@ -187,10 +197,10 @@ internal sealed class BankOrganizer
             return added;
         }
 
-        foreach (string label in ManagedLabels(settings))
+        foreach (string label in ManagedLabels(settings, setupCategories))
             EnsureTab(label);
 
-        var managed = new HashSet<string>(ManagedLabels(settings), StringComparer.OrdinalIgnoreCase);
+        var managed = new HashSet<string>(setupLabels, StringComparer.OrdinalIgnoreCase);
         managed.Add("Inbox");
 
         var beforeLabels = before.BankTabsInOrder.Select(t => t.Label).ToList();
@@ -216,7 +226,7 @@ internal sealed class BankOrganizer
             int oldTab = current.Tab;
             int destTab = oldTab;
             bool isManagedOld = oldTab == 0 ||
-                managed.Contains(beforeLabels.ElementAtOrDefault(oldTab) ?? "");
+                knownLabels.Contains(beforeLabels.ElementAtOrDefault(oldTab) ?? "");
             bool leaveUserTab = !settings.BankSortOwnTabs && oldTab != 0 && !isManagedOld;
 
             BankCategory category = BankCategory.Inbox;
@@ -233,6 +243,13 @@ internal sealed class BankOrganizer
                 }
                 else if (category == BankCategory.Inbox)
                 {
+                    destTab = (oldTab == 0 || isManagedOld) ? 0 : oldTab;
+                }
+                else if (!setupCategories.Contains(category))
+                {
+                    // The player did not include this category, so keep it out of
+                    // the managed tabs. Items already in a managed tab fall back
+                    // to Inbox; items in the player's own tabs stay put.
                     destTab = (oldTab == 0 || isManagedOld) ? 0 : oldTab;
                 }
                 else
@@ -265,6 +282,7 @@ internal sealed class BankOrganizer
                 OldTab = oldTab,
                 DestTab = destTab,
                 SubRank = subRank,
+                Tier = TierRank(item),
                 GameOrder = gameOrder,
                 StackValue = current.Stack.StackValue,
                 OldLabel = oldLabel,
@@ -273,11 +291,36 @@ internal sealed class BankOrganizer
             });
         }
 
+        if (settings.BankRemoveEmptyTabs)
+        {
+            for (int i = target.BankTabsInOrder.Count - 1; i >= 1; i--)
+            {
+                string tabLabel = target.BankTabsInOrder[i].Label;
+                if (setupLabels.Contains(tabLabel)) continue;
+                if (rows.Any(r => r.DestTab == i)) continue;
+
+                target.BankTabsInOrder.RemoveAt(i);
+                foreach (PlanRow row in rows)
+                {
+                    if (row.DestTab > i) row.DestTab--;
+                    else if (row.DestTab == i) row.DestTab = 0;
+                }
+            }
+
+            foreach (PlanRow row in rows)
+            {
+                row.Row.BankTabIndex = row.DestTab;
+                row.NewLabel = target.BankTabsInOrder.ElementAtOrDefault(row.DestTab)?.Label ?? "Inbox";
+            }
+        }
+
         rows.Sort((a, b) =>
         {
             int compare = a.DestTab.CompareTo(b.DestTab);
             if (compare != 0) return compare;
             compare = a.SubRank.CompareTo(b.SubRank);
+            if (compare != 0) return compare;
+            compare = a.Tier.CompareTo(b.Tier);
             if (compare != 0) return compare;
             compare = a.GameOrder.CompareTo(b.GameOrder);
             if (compare != 0) return compare;
@@ -445,6 +488,7 @@ internal sealed class BankOrganizer
                 OldTab = oldTab,
                 DestTab = destination,
                 SubRank = subRank,
+                Tier = TierRank(item),
                 GameOrder = gameOrder,
                 OriginalIndex = rowIndex,
                 StackValue = current.Stack.StackValue,
@@ -462,6 +506,8 @@ internal sealed class BankOrganizer
             if (a.DestTab == destTab)
             {
                 compare = a.SubRank.CompareTo(b.SubRank);
+                if (compare != 0) return compare;
+                compare = a.Tier.CompareTo(b.Tier);
                 if (compare != 0) return compare;
                 compare = a.GameOrder.CompareTo(b.GameOrder);
                 if (compare != 0) return compare;
@@ -527,50 +573,61 @@ internal sealed class BankOrganizer
             return false;
         }
 
-        BankConfiguration before = _bank.ExportConfiguration("Melvor Auto undo");
-        BankConfiguration target = _bank.ExportConfiguration("Melvor Auto new tab");
-        label = NextTabLabel(target);
-        target.BankTabsInOrder.Add(new BankConfiguration.BankTab { Label = label });
-
-        _busy = true;
         try
         {
-            _undo = before;
-            _undoAfterLabels = target.BankTabsInOrder.Select(t => t.Label).ToList();
-            _bank.ImportConfiguration(target);
-            _bank.IsConfigurationLocked = false;
+            int beforeCount = _bank.InventoryTabs.Count;
+            _bank.AddNewTab();
+            if (_bank.InventoryTabs.Count <= beforeCount)
+            {
+                message = "The bank did not allow another tab.";
+                return false;
+            }
+
+            label = _bank.InventoryTabs[^1].Label;
             message = $"Added bank tab \"{label}\".";
             _log(message);
             return true;
         }
         catch (Exception e)
         {
-            try
-            {
-                _bank.ImportConfiguration(before);
-                _bank.IsConfigurationLocked = false;
-            }
-            catch { }
-            _undo = null;
-            _undoAfterLabels = null;
             message = "Could not add a bank tab: " + e.Message;
             _log(message);
             return false;
         }
-        finally
-        {
-            _busy = false;
-        }
     }
 
-    static string NextTabLabel(BankConfiguration config)
+    public bool RemoveEmptyTabs(out int removed, out string message)
     {
-        var used = new HashSet<string>(
-            config.BankTabsInOrder.Select(t => t.Label),
-            StringComparer.OrdinalIgnoreCase);
-        int number = config.BankTabsInOrder.Count + 1;
-        while (used.Contains($"Tab {number}")) number++;
-        return $"Tab {number}";
+        removed = 0;
+        message = "";
+        if (_bank == null)
+        {
+            message = "Load a character first.";
+            return false;
+        }
+
+        try
+        {
+            for (int i = _bank.InventoryTabs.Count - 1; i >= 1; i--)
+            {
+                if (_bank.InventoryTabs[i].StackCount == 0)
+                {
+                    _bank.RemoveTab(i);
+                    removed++;
+                }
+            }
+            message = removed == 0
+                ? "There are no empty tabs to remove."
+                : $"Removed {removed} empty tab(s).";
+            _log(message);
+            return true;
+        }
+        catch (Exception e)
+        {
+            message = "Could not remove empty tabs: " + e.Message;
+            _log(message);
+            return false;
+        }
     }
 
     public bool Apply(BankPlan plan, out string message)
@@ -754,25 +811,61 @@ internal sealed class BankOrganizer
         _log($"Bank Organizer: routed {targets.Count} new stacks.");
     }
 
-    static IEnumerable<string> ManagedLabels(Settings settings)
+    static readonly string[] TierNames =
     {
-        yield return "Combat Gear";
-        if (settings.BankSplitGearByStyle)
+        "bronze", "iron", "steel", "black", "mithril", "adamant", "rune",
+        "dragon", "corundum", "augite", "meteorite", "divinite"
+    };
+
+    static List<BankCategory> SetupCategories(Settings settings)
+    {
+        var result = new List<BankCategory>();
+        foreach (string name in settings.BankSetupCategories ?? new List<string>())
         {
-            yield return "Melee Gear";
-            yield return "Ranged Gear";
-            yield return "Magic Gear";
+            if (Enum.TryParse(name, true, out BankCategory category) &&
+                category != BankCategory.Inbox &&
+                !result.Contains(category))
+                result.Add(category);
         }
-        yield return "Skill Tools";
-        yield return "Ores & Bars";
-        yield return "Wood & Seeds";
-        yield return "Fish & Food";
-        yield return "Craft & Fletch";
-        yield return "Farm & Herbs";
-        yield return "Potions & Magic";
-        yield return "Hunting & Ranching";
-        yield return "Monster Drops";
-        yield return "Collectables";
+
+        if (!settings.BankSplitGearByStyle)
+            result.RemoveAll(c => c == BankCategory.MeleeGear ||
+                                  c == BankCategory.RangedGear ||
+                                  c == BankCategory.MagicGear);
+
+        return result;
+    }
+
+    static IEnumerable<string> ManagedLabels(Settings settings, List<BankCategory> categories)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (BankCategory category in categories)
+        {
+            string label = Label(category, settings);
+            if (seen.Add(label)) yield return label;
+        }
+    }
+
+    static HashSet<string> KnownLabels(Settings settings)
+    {
+        var labels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (BankCategory category in Enum.GetValues<BankCategory>())
+        {
+            if (category != BankCategory.Inbox)
+                labels.Add(Label(category, settings));
+        }
+        return labels;
+    }
+
+    static int TierRank(Item item)
+    {
+        string text = SearchText(item);
+        for (int i = 0; i < TierNames.Length; i++)
+        {
+            if (text.Contains(TierNames[i], StringComparison.OrdinalIgnoreCase))
+                return i;
+        }
+        return TierNames.Length;
     }
 
     internal static string Label(BankCategory category, Settings settings) => category switch
@@ -942,6 +1035,7 @@ internal sealed class BankOrganizer
         public int OldTab;
         public int DestTab;
         public int SubRank;
+        public int Tier;
         public int GameOrder;
         public int OriginalIndex;
         public long StackValue;
