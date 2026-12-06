@@ -403,6 +403,7 @@ internal static class SettingsPage
         AddSectionHeader(column, "Auto Seller", sellBody,
             "Show or hide the automatic selling options.");
         AddToggle(sellBody, toggles, settings, "AutoSellJunk", true);
+        AddToggle(sellBody, toggles, settings, "AutoSellKeepOne", false);
         sellBody.AddChild(TextLabel("Select an item in the bank and tick 'Auto-sell this item' to sell the current stack and future drops."));
 
         column.AddChild(new HSeparator());
@@ -537,11 +538,13 @@ internal static class SettingsPage
         "AutoRanchMaintenance" => "Repair all enclosures",
         "AutoRanchPets" => "Pet all animals",
         "BankOrganizerEnabled" => "Enable Auto Sorter",
-        "BankAutoRoute" => "Auto-route new items",
+        "BankAutoRoute" => "Auto sort new items",
         "BankSplitGearByStyle" => "Split combat gear by style",
         "BankSortOwnTabs" => "Sort items in my own tabs",
         "BankMoveLockedItems" => "Move locked stacks",
         "BankKeepOpenablesInInbox" => "Keep openables in Inbox",
+        "AutoSellJunk" => "Auto-sell junk",
+        "AutoSellKeepOne" => "Auto-sell but keep 1",
         _ => key
     };
 
@@ -555,11 +558,13 @@ internal static class SettingsPage
         "AutoRanchMaintenance" => "Repair all enclosures after each hourly maintenance tick.",
         "AutoRanchPets" => "Pet animals as soon as they want attention.",
         "BankOrganizerEnabled" => "Build category tabs and sort the bank. Off by default.",
-        "BankAutoRoute" => "Move new items from Inbox to their category tab automatically.",
+        "BankAutoRoute" => "Sort new items into their category tab automatically.",
         "BankSplitGearByStyle" => "Create separate Melee, Ranged and Magic Gear tabs.",
         "BankSortOwnTabs" => "Move items that belong in a managed tab out of your own tabs.",
         "BankMoveLockedItems" => "Let the organizer move stacks you have locked. Off keeps them in place.",
         "BankKeepOpenablesInInbox" => "Leave chests and nests in Inbox so Auto Opener can process them.",
+        "AutoSellJunk" => "Sell junk items as they arrive.",
+        "AutoSellKeepOne" => "Sell auto-sell items and existing stacks, but always leave one in the bank.",
         _ => ""
     };
 

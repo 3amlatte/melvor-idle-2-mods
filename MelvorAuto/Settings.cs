@@ -39,6 +39,8 @@ public sealed class Settings
 
     /// <summary>Sell junk items as they arrive.</summary>
     public bool AutoSellJunk { get; set; } = true;
+    /// <summary>When auto-selling, leave one of each item in the bank.</summary>
+    public bool AutoSellKeepOne { get; set; }
     /// <summary>Item ids explicitly added to the auto-sell list from the bank.</summary>
     public List<string> AutoSellItems { get; set; } = new();
 

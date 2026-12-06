@@ -443,6 +443,10 @@ public sealed class MelvorAutoMod : IMod
                 ApplyAutomation();
             }
 
+            // Settings may have turned on auto-sell or "keep 1"; sell any
+            // matching stacks that are already in the bank.
+            SweepAutoSellExisting();
+
             // A toggle may just have been switched on; apply it straight away.
             TryRepairRanch();
             TryPetRanchAnimals();
@@ -525,7 +529,9 @@ public sealed class MelvorAutoMod : IMod
         if (IsItemLocked(item)) return false;
 
         int available = _bank.Inventory.GetQuantity(item);
-        int sell = Math.Min(quantity, available);
+        int sell = _settings.AutoSellKeepOne
+            ? Math.Max(0, available - 1)
+            : Math.Min(quantity, available);
         if (sell <= 0) return false;
 
         _depth++;

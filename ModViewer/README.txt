@@ -1,5 +1,9 @@
-MOD VIEWER 0.1.21
+MOD VIEWER 0.1.22
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.22
+  - Added the "Auto-sell but keep 1" toggle and clearer Auto Seller labels.
+  - Renamed the Auto Sorter option to "Auto sort new items".
 
 WHAT'S NEW IN 0.1.21
   - Fixed the corrupted characters in the collapsible section headings.

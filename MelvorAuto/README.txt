@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.31
+﻿MELVOR AUTO 0.3.32
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.32
+  - Auto Seller has an "Auto-sell but keep 1" option. It sells matching stacks
+    and future drops, always leaving one in the bank.
 
 WHAT'S NEW IN 0.3.31
   - Added a Cooking tab for cooked food and meals. Raw fish and meat stay in
