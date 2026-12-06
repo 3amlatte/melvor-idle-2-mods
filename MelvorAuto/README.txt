@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.13
+﻿MELVOR AUTO 0.3.14
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.14
+  - Quick setup has a clearer grouped layout, Select all / Clear actions and a
+    highlighted Preview setup button.
 
 WHAT'S NEW IN 0.3.13
   - All Items is now a tab-style button at the end of the bank tab bar, after

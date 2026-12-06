@@ -28,6 +28,30 @@ internal sealed class BankOrganizerWindow
             "Delete empty tabs when applying the recommended setup.")
     };
 
+    static readonly (string Title, BankCategory[] Categories)[] SetupGroups =
+    {
+        ("Combat", new[]
+        {
+            BankCategory.CombatGear, BankCategory.MeleeGear,
+            BankCategory.RangedGear, BankCategory.MagicGear
+        }),
+        ("Gathering", new[]
+        {
+            BankCategory.SkillTools, BankCategory.OresBars,
+            BankCategory.WoodSeeds, BankCategory.FishFood
+        }),
+        ("Production", new[]
+        {
+            BankCategory.CraftFletch, BankCategory.FarmHerbs,
+            BankCategory.PotionsMagic
+        }),
+        ("Other", new[]
+        {
+            BankCategory.HuntingRanching, BankCategory.MonsterDrops,
+            BankCategory.Collectables
+        })
+    };
+
     static readonly BankCategory[] AllCategories =
     {
         BankCategory.Inbox,
@@ -229,55 +253,95 @@ internal sealed class BankOrganizerWindow
         _setupPopup = new PopupPanel
         {
             Theme = UiTheme.BuildControls(palette),
-            Size = new Vector2I(380, 520)
+            Size = new Vector2I(620, 720)
         };
+        _setupPopup.AddThemeStyleboxOverride("panel", UiTheme.PanelBox(palette));
+
         var popupMargin = new MarginContainer();
         popupMargin.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        popupMargin.AddThemeConstantOverride("margin_left", 14);
-        popupMargin.AddThemeConstantOverride("margin_top", 14);
-        popupMargin.AddThemeConstantOverride("margin_right", 14);
-        popupMargin.AddThemeConstantOverride("margin_bottom", 14);
+        popupMargin.AddThemeConstantOverride("margin_left", 20);
+        popupMargin.AddThemeConstantOverride("margin_top", 18);
+        popupMargin.AddThemeConstantOverride("margin_right", 20);
+        popupMargin.AddThemeConstantOverride("margin_bottom", 18);
         _setupPopup.AddChild(popupMargin);
 
-        var popupColumn = new VBoxContainer { CustomMinimumSize = new Vector2(350, 480) };
-        popupColumn.AddThemeConstantOverride("separation", 8);
+        var popupColumn = new VBoxContainer { CustomMinimumSize = new Vector2(580, 680) };
+        popupColumn.AddThemeConstantOverride("separation", 10);
         popupMargin.AddChild(popupColumn);
 
         var popupTitle = new Label { Text = "Quick setup" };
-        popupTitle.AddThemeFontSizeOverride("font_size", 16);
+        popupTitle.AddThemeFontSizeOverride("font_size", 22);
         popupTitle.AddThemeColorOverride("font_color", _palette.Accent);
         popupColumn.AddChild(popupTitle);
 
         var popupHint = new Label
         {
-            Text = "Choose the category tabs, then preview the setup.",
+            Text = "Choose the category tabs to create. Existing tabs with the same name are reused.",
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
-        popupHint.AddThemeFontSizeOverride("font_size", 10);
+        popupHint.AddThemeFontSizeOverride("font_size", 12);
         popupHint.AddThemeColorOverride("font_color", _palette.Muted);
         popupColumn.AddChild(popupHint);
 
+        var popupTools = new HBoxContainer();
+        popupTools.AddThemeConstantOverride("separation", 8);
+        popupColumn.AddChild(popupTools);
+
+        var selectAll = new Button { Text = "Select all" };
+        selectAll.Pressed += () => SetAllSetup(true);
+        popupTools.AddChild(selectAll);
+
+        var clearAll = new Button { Text = "Clear" };
+        clearAll.Pressed += () => SetAllSetup(false);
+        popupTools.AddChild(clearAll);
+
+        _setupSummary = new Label
+        {
+            Text = "",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        _setupSummary.AddThemeFontSizeOverride("font_size", 12);
+        _setupSummary.AddThemeColorOverride("font_color", _palette.Muted);
+        popupTools.AddChild(_setupSummary);
+
         var setupScroll = new ScrollContainer
         {
-            CustomMinimumSize = new Vector2(0, 340),
+            CustomMinimumSize = new Vector2(0, 470),
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
         popupColumn.AddChild(setupScroll);
         _setupChecks = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        _setupChecks.AddThemeConstantOverride("separation", 2);
+        _setupChecks.AddThemeConstantOverride("separation", 8);
         setupScroll.AddChild(_setupChecks);
-
-        _setupSummary = new Label { Text = "" };
-        _setupSummary.AddThemeFontSizeOverride("font_size", 11);
-        _setupSummary.AddThemeColorOverride("font_color", _palette.Muted);
-        popupColumn.AddChild(_setupSummary);
 
         var popupButtons = new HBoxContainer();
         popupButtons.AddThemeConstantOverride("separation", 8);
         popupColumn.AddChild(popupButtons);
 
-        _setupPreview = new Button { Text = "Preview setup" };
+        _setupPreview = new Button { Text = "Preview setup", CustomMinimumSize = new Vector2(150, 32) };
+        var primary = new StyleBoxFlat
+        {
+            BgColor = _palette.Accent,
+            BorderColor = _palette.Accent
+        };
+        primary.SetBorderWidthAll(1);
+        primary.SetCornerRadiusAll(5);
+        primary.SetContentMarginAll(6);
+        var primaryHover = primary.Duplicate() as StyleBoxFlat;
+        if (primaryHover != null)
+        {
+            primaryHover.BgColor = _palette.Accent.Lightened(0.12f);
+            primaryHover.BorderColor = _palette.Accent.Lightened(0.12f);
+        }
+        _setupPreview.AddThemeStyleboxOverride("normal", primary);
+        _setupPreview.AddThemeStyleboxOverride("hover", primaryHover ?? primary);
+        _setupPreview.AddThemeStyleboxOverride("pressed", primary);
+        _setupPreview.AddThemeStyleboxOverride("focus", primary);
+        _setupPreview.AddThemeColorOverride("font_color", _palette.Panel);
+        _setupPreview.AddThemeColorOverride("font_hover_color", _palette.Panel);
+        _setupPreview.AddThemeColorOverride("font_pressed_color", _palette.Panel);
         _setupPreview.Pressed += () =>
         {
             _setupPopup.Hide();
@@ -345,7 +409,7 @@ internal sealed class BankOrganizerWindow
     {
         RebuildSetupChecks();
         UpdateSetupSummary();
-        _setupPopup.PopupCentered(new Vector2I(380, 520));
+        _setupPopup.PopupCentered(new Vector2I(620, 720));
     }
 
     void RebuildSetupChecks()
@@ -361,18 +425,54 @@ internal sealed class BankOrganizerWindow
         var selected = new HashSet<string>(
             settings.BankSetupCategories ?? new List<string>(),
             StringComparer.OrdinalIgnoreCase);
+        var available = new HashSet<BankCategory>(ChooserCategories(settings));
+        bool firstGroup = true;
 
-        foreach (BankCategory category in ChooserCategories(settings))
+        foreach (var group in SetupGroups)
         {
-            var check = new CheckBox
+            var categories = group.Categories.Where(available.Contains).ToList();
+            if (categories.Count == 0) continue;
+
+            if (!firstGroup)
+                _setupChecks.AddChild(new HSeparator());
+            firstGroup = false;
+
+            var header = new Label { Text = group.Title.ToUpperInvariant() };
+            header.AddThemeFontSizeOverride("font_size", 11);
+            header.AddThemeColorOverride("font_color", _palette.Accent);
+            _setupChecks.AddChild(header);
+
+            var grid = new GridContainer
             {
-                Text = BankOrganizer.Label(category, settings),
-                ButtonPressed = selected.Contains(category.ToString())
+                Columns = 2,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
             };
-            check.Toggled += _ => UpdateSetupCategories();
-            _setupBoxes.Add((category, check));
-            _setupChecks.AddChild(check);
+            grid.AddThemeConstantOverride("h_separation", 12);
+            grid.AddThemeConstantOverride("v_separation", 2);
+            _setupChecks.AddChild(grid);
+
+            foreach (BankCategory category in categories)
+            {
+                var check = new CheckBox
+                {
+                    Text = BankOrganizer.Label(category, settings),
+                    ButtonPressed = selected.Contains(category.ToString()),
+                    CustomMinimumSize = new Vector2(0, 28),
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+                };
+                check.AddThemeFontSizeOverride("font_size", 13);
+                check.Toggled += _ => UpdateSetupCategories();
+                _setupBoxes.Add((category, check));
+                grid.AddChild(check);
+            }
         }
+    }
+
+    void SetAllSetup(bool pressed)
+    {
+        foreach (var (_, box) in _setupBoxes)
+            box.SetPressedNoSignal(pressed);
+        UpdateSetupCategories();
     }
 
     static IEnumerable<BankCategory> ChooserCategories(Settings settings)
@@ -406,10 +506,11 @@ internal sealed class BankOrganizerWindow
         var selected = new HashSet<string>(
             settings.BankSetupCategories ?? new List<string>(),
             StringComparer.OrdinalIgnoreCase);
+        int total = ChooserCategories(settings).Count();
         int count = ChooserCategories(settings).Count(category => selected.Contains(category.ToString()));
         _setupSummary.Text = count == 0
-            ? "No category tabs selected"
-            : $"{count} category tab(s) selected";
+            ? "No tabs selected"
+            : $"{count} of {total} tabs selected";
         _setupPreview.Disabled = count == 0;
     }
 
