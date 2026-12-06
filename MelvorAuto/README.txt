@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.12
+﻿MELVOR AUTO 0.3.13
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.13
+  - All Items is now a tab-style button at the end of the bank tab bar, after
+    Collectables, instead of a button in the sort row.
 
 WHAT'S NEW IN 0.3.12
   - Added an All Items button next to Auto Sorter. It opens a read-only,
@@ -141,9 +145,9 @@ AUTO RANCHING
       game's own Pet all animals action. Petting waits until offline progress has finished.
 
 ALL ITEMS
-  Click All Items next to Auto Sorter for a read-only, searchable grid of every
-  stack in the bank, across all tabs. It only displays items; nothing is moved,
-  sold or duplicated.
+  The All Items tab sits after Collectables in the bank tab bar. It opens a
+  read-only, searchable grid of every stack in the bank, across all tabs. It only
+  displays items; nothing is moved, sold or duplicated.
 
 AUTO SORTER
   Off by default. Open the Bank and click Auto Sorter next to All Tabs.

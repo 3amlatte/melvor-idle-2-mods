@@ -186,39 +186,47 @@ public sealed class MelvorAutoMod : IMod
         button.Disabled = false;
         button.Pressed += ToggleAutoSorter;
 
-        Button allButton = sortAll.Duplicate(0) as Button ?? new Button();
-        allButton.Name = "MelvorAutoAllItemsButton";
-        allButton.Text = "All Items";
-        allButton.Icon = null;
-        allButton.ExpandIcon = false;
-        allButton.ToggleMode = false;
-        allButton.ButtonPressed = false;
-        allButton.ButtonGroup = null;
-        allButton.Shortcut = null;
-        allButton.UniqueNameInOwner = false;
-        allButton.Disabled = false;
-        allButton.Pressed += ToggleAllItems;
-
         Node? parent = sortAll.GetParent();
         if (parent is Container container)
         {
             container.AddChild(button);
-            container.AddChild(allButton);
             int index = sortAll.GetIndex();
-            if (index >= 0)
-            {
-                container.MoveChild(button, index + 1);
-                container.MoveChild(allButton, index + 1);
-            }
+            if (index >= 0) container.MoveChild(button, index + 1);
         }
         else
         {
             view.AddChild(button);
-            view.AddChild(allButton);
         }
 
         view.SetMeta("melvor_auto_sorter_button", true);
         _ctx.Log("Auto Sorter button added to the bank.");
+    }
+
+    void SetupAllItemsTab(BankInventoryComponentView view)
+    {
+        if (!GodotObject.IsInstanceValid(view)) return;
+
+        Node? tabContainer = view.FindChild("TabButtonContainer", true, false);
+        if (tabContainer == null || tabContainer.GetChildCount() == 0) return;
+        if (tabContainer.FindChild("MelvorAutoAllItemsTab", true, false) != null) return;
+
+        if (tabContainer.GetChild(tabContainer.GetChildCount() - 1) is not TabButton template)
+            return;
+
+        TabButton tab = template.Duplicate(0) as TabButton ?? new TabButton();
+        tab.Name = "MelvorAutoAllItemsTab";
+        tab.CanEdit = false;
+        tab.CanDrag = false;
+        tab.CanDrop = false;
+        tab.SetSelected(false);
+
+        if (tab.FindChild("TabLabel", true, false) is Label label)
+            label.Text = "All Items";
+        if (tab.FindChild("DeleteTabButton", true, false) is CanvasItem deleteButton)
+            deleteButton.Visible = false;
+
+        tab.Pressed += (_, _) => ToggleAllItems();
+        tabContainer.AddChild(tab);
     }
 
     static Node? FindButtonByText(Node root, string text)
@@ -255,7 +263,12 @@ public sealed class MelvorAutoMod : IMod
         if (_bankView != null)
         {
             if (!GodotObject.IsInstanceValid(_bankView)) _bankView = null;
-            else if (!_bankView.HasMeta("melvor_auto_sorter_button")) SetupAutoSorterButton(_bankView);
+            else
+            {
+                if (!_bankView.HasMeta("melvor_auto_sorter_button"))
+                    SetupAutoSorterButton(_bankView);
+                SetupAllItemsTab(_bankView);
+            }
         }
 
         // The farming flags are applied once when a character opens. Plots bought later are
