@@ -50,7 +50,7 @@ internal sealed class BankOrganizerWindow
     readonly CanvasLayer _layer;
     readonly CheckBox _enable;
     readonly VBoxContainer _tabList;
-    readonly Button _setupButton;
+    readonly Button _quickSetup;
     readonly Button _setupPreview;
     readonly Label _setupSummary;
     readonly PopupPanel _setupPopup;
@@ -118,51 +118,13 @@ internal sealed class BankOrganizerWindow
         title.AddThemeColorOverride("font_color", _palette.Accent);
         column.AddChild(title);
 
-        var subtitle = new Label { Text = "Pick a bank tab, then choose what it should hold." };
-        subtitle.AddThemeFontSizeOverride("font_size", 14);
-        subtitle.AddThemeColorOverride("font_color", _palette.Text);
-        column.AddChild(subtitle);
-
-        var hint = new Label
-        {
-            Text = "Matching stacks move into the tab and everything else moves back to the Inbox. " +
-                   "Preview first; Apply only moves stacks, and Undo lasts until the game restarts.",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart
-        };
-        hint.AddThemeFontSizeOverride("font_size", 10);
-        hint.AddThemeColorOverride("font_color", _palette.Muted);
-        column.AddChild(hint);
-
         _enable = new CheckBox { Text = "Enable Auto Sorter" };
         _enable.Toggled += _ => OnSettingChanged();
         column.AddChild(_enable);
 
-        var quick = new HBoxContainer();
-        quick.AddThemeConstantOverride("separation", 8);
-        var quickLabel = new Label
-        {
-            Text = "Quick setup",
-            CustomMinimumSize = new Vector2(90, 0)
-        };
-        quick.AddChild(quickLabel);
-
-        _setupButton = new Button { Text = "Choose tabs..." };
-        _setupButton.Pressed += OpenSetupPopup;
-        quick.AddChild(_setupButton);
-
-        _setupPreview = new Button { Text = "Preview setup" };
-        _setupPreview.Pressed += PreviewRecommended;
-        quick.AddChild(_setupPreview);
-
-        _setupSummary = new Label
-        {
-            Text = "",
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
-        };
-        _setupSummary.AddThemeFontSizeOverride("font_size", 11);
-        _setupSummary.AddThemeColorOverride("font_color", _palette.Muted);
-        quick.AddChild(_setupSummary);
-        column.AddChild(quick);
+        _quickSetup = new Button { Text = "Quick setup" };
+        _quickSetup.Pressed += OpenSetupPopup;
+        column.AddChild(_quickSetup);
 
         column.AddChild(new HSeparator());
 
@@ -279,14 +241,14 @@ internal sealed class BankOrganizerWindow
         popupColumn.AddThemeConstantOverride("separation", 8);
         popupMargin.AddChild(popupColumn);
 
-        var popupTitle = new Label { Text = "Tabs to create" };
+        var popupTitle = new Label { Text = "Quick setup" };
         popupTitle.AddThemeFontSizeOverride("font_size", 16);
         popupTitle.AddThemeColorOverride("font_color", _palette.Accent);
         popupColumn.AddChild(popupTitle);
 
         var popupHint = new Label
         {
-            Text = "Choose the category tabs used by Quick setup.",
+            Text = "Choose the category tabs, then preview the setup.",
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         popupHint.AddThemeFontSizeOverride("font_size", 10);
@@ -295,7 +257,7 @@ internal sealed class BankOrganizerWindow
 
         var setupScroll = new ScrollContainer
         {
-            CustomMinimumSize = new Vector2(0, 350),
+            CustomMinimumSize = new Vector2(0, 340),
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
@@ -304,17 +266,22 @@ internal sealed class BankOrganizerWindow
         _setupChecks.AddThemeConstantOverride("separation", 2);
         setupScroll.AddChild(_setupChecks);
 
+        _setupSummary = new Label { Text = "" };
+        _setupSummary.AddThemeFontSizeOverride("font_size", 11);
+        _setupSummary.AddThemeColorOverride("font_color", _palette.Muted);
+        popupColumn.AddChild(_setupSummary);
+
         var popupButtons = new HBoxContainer();
         popupButtons.AddThemeConstantOverride("separation", 8);
         popupColumn.AddChild(popupButtons);
 
-        var popupPreview = new Button { Text = "Preview setup" };
-        popupPreview.Pressed += () =>
+        _setupPreview = new Button { Text = "Preview setup" };
+        _setupPreview.Pressed += () =>
         {
             _setupPopup.Hide();
             PreviewRecommended();
         };
-        popupButtons.AddChild(popupPreview);
+        popupButtons.AddChild(_setupPreview);
 
         var popupClose = new Button { Text = "Close" };
         popupClose.Pressed += () => _setupPopup.Hide();

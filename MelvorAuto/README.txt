@@ -1,5 +1,10 @@
-﻿MELVOR AUTO 0.3.9
+﻿MELVOR AUTO 0.3.10
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.10
+  - Removed the extra Auto Sorter subtitle and explanatory line.
+  - Quick setup is now a single button; the tab chooser and Preview setup live
+    inside its window.
 
 WHAT'S NEW IN 0.3.9
   - The bank-tab list now fills the spare space in the Auto Sorter window.
