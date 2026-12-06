@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.22
+﻿MELVOR AUTO 0.3.23
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.23
+  - Added Ammunition, Gems, Runes and Bones tabs.
+  - Weapon style now comes from the weapon type/stances, so bows and crossbows
+    go to Ranged Gear instead of Melee Gear.
+  - Existing Quick setup selections automatically include the four new tabs.
 
 WHAT'S NEW IN 0.3.22
   - Auto Sorter has a Reset button that asks for confirmation, then deletes every
@@ -227,7 +233,10 @@ AUTO SORTER
 
   Auto-create tabs creates every category ticked in Quick setup in one step,
   gives each tab an icon, and sorts matching items into them. The first tab is
-  always Inbox.
+  always Inbox. Categories include Combat Gear, Melee/Ranged/Magic Gear,
+  Ammunition, Skill Tools, Ores & Bars, Gems, Wood & Seeds, Fish & Food,
+  Craft & Fletch, Farm & Herbs, Potions & Magic, Runes, Hunting & Ranching,
+  Monster Drops, Bones and Collectables.
 
   Preview shows how many stacks move in, how many return to Inbox and how many
   locked stacks stay. Nothing moves until Apply. Other tabs keep their contents and

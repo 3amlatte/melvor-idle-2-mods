@@ -24,15 +24,19 @@ internal enum BankCategory
     MeleeGear,
     RangedGear,
     MagicGear,
+    Ammunition,
     SkillTools,
     OresBars,
+    Gems,
     WoodSeeds,
     FishFood,
     CraftFletch,
     FarmHerbs,
     PotionsMagic,
+    Runes,
     HuntingRanching,
     MonsterDrops,
+    Bones,
     Collectables
 }
 
@@ -924,6 +928,7 @@ internal sealed class BankOrganizer
                                   c == BankCategory.RangedGear ||
                                   c == BankCategory.MagicGear);
 
+        result.Sort();
         return result;
     }
 
@@ -965,15 +970,19 @@ internal sealed class BankOrganizer
         BankCategory.MeleeGear => settings.BankSplitGearByStyle ? "Melee Gear" : "Combat Gear",
         BankCategory.RangedGear => settings.BankSplitGearByStyle ? "Ranged Gear" : "Combat Gear",
         BankCategory.MagicGear => settings.BankSplitGearByStyle ? "Magic Gear" : "Combat Gear",
+        BankCategory.Ammunition => "Ammunition",
         BankCategory.SkillTools => "Skill Tools",
         BankCategory.OresBars => "Ores & Bars",
+        BankCategory.Gems => "Gems",
         BankCategory.WoodSeeds => "Wood & Seeds",
         BankCategory.FishFood => "Fish & Food",
         BankCategory.CraftFletch => "Craft & Fletch",
         BankCategory.FarmHerbs => "Farm & Herbs",
         BankCategory.PotionsMagic => "Potions & Magic",
+        BankCategory.Runes => "Runes",
         BankCategory.HuntingRanching => "Hunting & Ranching",
         BankCategory.MonsterDrops => "Monster Drops",
+        BankCategory.Bones => "Bones",
         BankCategory.Collectables => "Collectables",
         _ => "Inbox"
     };
@@ -993,17 +1002,37 @@ internal sealed class BankOrganizer
         if (item.Capabilities.TryGet<EquipmentCapability>(out EquipmentCapability? equipment) &&
             equipment.AmmoType != null)
         {
-            return BankCategory.CraftFletch;
+            return BankCategory.Ammunition;
         }
 
         if (item.Capabilities.TryGet<WeaponCapability>(out WeaponCapability? weapon))
         {
             if (!settings.BankSplitGearByStyle) return BankCategory.CombatGear;
 
-            string style = ((weapon.DamageType?.Id ?? "") + " " +
-                            (weapon.DamageType?.DisplayName.Text ?? "")).ToLowerInvariant();
-            if (style.Contains("ranged")) return BankCategory.RangedGear;
-            if (style.Contains("magic")) return BankCategory.MagicGear;
+            // Weapon type is more reliable than DamageType: bows/crossbows can
+            // report a generic damage type and were landing in Melee Gear.
+            string type = (weapon.Type?.Id + " " + weapon.Type?.DisplayName.Text).ToLowerInvariant();
+            if (type.Contains("bow") || type.Contains("crossbow") ||
+                type.Contains("javelin") || type.Contains("dart") ||
+                type.Contains("thrown") || type.Contains("sling"))
+                return BankCategory.RangedGear;
+            if (type.Contains("staff") || type.Contains("wand") || type.Contains("spell"))
+                return BankCategory.MagicGear;
+
+            IEnumerable<AttackStance> stances = weapon.Type != null
+                ? weapon.Type.Stances
+                : Enumerable.Empty<AttackStance>();
+            foreach (AttackStance stance in stances)
+            {
+                string style = stance.CombatStyle.DisplayName.Text.ToLowerInvariant();
+                if (style.Contains("ranged")) return BankCategory.RangedGear;
+                if (style.Contains("magic")) return BankCategory.MagicGear;
+            }
+
+            string damage = ((weapon.DamageType?.Id ?? "") + " " +
+                             (weapon.DamageType?.DisplayName.Text ?? "")).ToLowerInvariant();
+            if (damage.Contains("ranged")) return BankCategory.RangedGear;
+            if (damage.Contains("magic")) return BankCategory.MagicGear;
             return BankCategory.MeleeGear;
         }
 
@@ -1022,10 +1051,14 @@ internal sealed class BankOrganizer
             return BankCategory.FishFood;
 
         if (Has(text, "ore", "bar", "coal")) return BankCategory.OresBars;
+        if (Has(text, "gem")) return BankCategory.Gems;
         if (Has(text, "log", "plank")) return BankCategory.WoodSeeds;
         if (Has(text, "seed", "herb", "compost")) return BankCategory.FarmHerbs;
-        if (Has(text, "potion", "rune", "essence")) return BankCategory.PotionsMagic;
-        if (Has(text, "arrow", "bolt", "javelin", "string", "leather", "hide", "gem", "glass", "feather"))
+        if (Has(text, "rune", "essence")) return BankCategory.Runes;
+        if (Has(text, "potion")) return BankCategory.PotionsMagic;
+        if (Has(text, "arrow", "bolt", "javelin", "dart", "sling"))
+            return BankCategory.Ammunition;
+        if (Has(text, "string", "leather", "hide", "glass", "feather"))
             return BankCategory.CraftFletch;
         if (Has(text, "fish", "meat", "food", "cooked", "raw", "bait"))
             return BankCategory.FishFood;
@@ -1033,7 +1066,8 @@ internal sealed class BankOrganizer
             return BankCategory.HuntingRanching;
         if (Has(text, "chest", "nest", "seaweed", "key"))
             return BankCategory.Collectables;
-        if (Has(text, "bone"))
+        if (Has(text, "bone")) return BankCategory.Bones;
+        if (Has(text, "monster", "demon", "dragon", "fang", "claw", "tusk", "scale"))
             return BankCategory.MonsterDrops;
 
         return BankCategory.Inbox;

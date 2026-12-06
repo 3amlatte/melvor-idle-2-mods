@@ -61,17 +61,23 @@ public sealed class Settings
         "MeleeGear",
         "RangedGear",
         "MagicGear",
+        "Ammunition",
         "SkillTools",
         "OresBars",
+        "Gems",
         "WoodSeeds",
         "FishFood",
         "CraftFletch",
         "FarmHerbs",
         "PotionsMagic",
+        "Runes",
         "HuntingRanching",
         "MonsterDrops",
+        "Bones",
         "Collectables"
     };
+    /// <summary>Version used to add newer category tabs to an existing setup list.</summary>
+    public int BankSetupVersion { get; set; } = 2;
     /// <summary>Delete empty tabs when applying the recommended setup.</summary>
     public bool BankRemoveEmptyTabs { get; set; }
 
@@ -91,7 +97,11 @@ public sealed class Settings
             if (File.Exists(path))
             {
                 Settings? settings = JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), s_options);
-                if (settings != null) return settings;
+                if (settings != null)
+                {
+                    if (settings.MigrateBankSetup()) settings.Save(path, log);
+                    return settings;
+                }
             }
         }
         catch (Exception e)
@@ -102,6 +112,21 @@ public sealed class Settings
         var fresh = new Settings();
         fresh.Save(path, log);
         return fresh;
+    }
+
+    bool MigrateBankSetup()
+    {
+        if (BankSetupVersion >= 2) return false;
+
+        BankSetupCategories ??= new List<string>();
+        foreach (string category in new[] { "Ammunition", "Gems", "Runes", "Bones" })
+        {
+            if (!BankSetupCategories.Exists(existing =>
+                    string.Equals(existing, category, StringComparison.OrdinalIgnoreCase)))
+                BankSetupCategories.Add(category);
+        }
+        BankSetupVersion = 2;
+        return true;
     }
 
     public void Save(string path, Action<string> log)
