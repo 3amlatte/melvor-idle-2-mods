@@ -166,7 +166,6 @@ public sealed class MelvorAutoMod : IMod
         Button button = sortAll.Duplicate(0) as Button ?? new Button();
         button.Name = "MelvorAutoSorterButton";
         button.Text = "Auto Sorter";
-        button.TooltipText = "Open the Melvor Auto bank sorter";
         button.Icon = null;
         button.ExpandIcon = false;
         button.ToggleMode = false;

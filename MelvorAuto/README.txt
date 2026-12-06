@@ -1,5 +1,13 @@
-﻿MELVOR AUTO 0.3.7
+﻿MELVOR AUTO 0.3.8
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.8
+  - Removed the per-tab type dropdown. Tabs are typed by their name; use Quick
+    setup or Auto-create tabs to make a typed tab, then Sort this tab.
+  - Auto-create tabs now uses the categories ticked in Quick setup.
+  - New tabs now get an icon, and style-specific armour is sent to the matching
+    Melee/Ranged/Magic Gear tab using the game's defence and power ratings.
+  - Removed the Auto Sorter hover tooltips.
 
 WHAT'S NEW IN 0.3.7
   - Auto Sorter has an Auto-create tab button: pick a type, then let it create
@@ -121,13 +129,13 @@ AUTO SORTER
   settings.json, and "Remove empty" (or the Remove empty tabs option) cleans up
   empty tabs afterwards.
 
-  For individual tabs, pick the tab you want to sort, then choose what it should hold:
-    Inbox (first tab only), Combat Gear (or Melee/Ranged/Magic Gear), Skill Tools,
-    Ores & Bars, Wood & Seeds, Fish & Food, Craft & Fletch, Farm & Herbs,
-    Potions & Magic, Hunting & Ranching, Monster Drops and Collectables.
-  Click "+ Add tab" to create an empty tab, then pick a type for it. Or pick a
-  type and click Auto-create tab to create the named tab and sort items into it
-  in one step.
+  For individual tabs, select a tab whose name is already a category (for example
+  "Ores & Bars") and click Sort this tab. It rebuilds that tab from the rest of the
+  bank and returns non-matching stacks to Inbox.
+
+  Click "+ Add tab" to create an empty tab. Auto-create tabs creates every category
+  ticked in Quick setup in one step, gives each tab an icon, and sorts matching
+  items into them. The first tab is always Inbox.
 
   Preview shows how many stacks move in, how many return to Inbox and how many
   locked stacks stay. Nothing moves until Apply. Other tabs keep their contents and

@@ -57,7 +57,6 @@ internal sealed class BankOrganizerWindow
     readonly Label _setupSummary;
     readonly PopupPanel _setupPopup;
     readonly VBoxContainer _setupChecks;
-    readonly OptionButton _typePicker;
     readonly Label _summary;
     readonly VBoxContainer _samples;
     readonly Button _apply;
@@ -67,7 +66,6 @@ internal sealed class BankOrganizerWindow
     readonly List<(string Key, CheckBox Box)> _boxes = new();
     readonly List<Button> _tabButtons = new();
     readonly List<(BankCategory Category, CheckBox Box)> _setupBoxes = new();
-    readonly List<BankCategory> _typeValues = new();
     int _selectedTab;
     readonly Func<Settings> _settings;
     readonly Action<Settings> _save;
@@ -199,16 +197,6 @@ internal sealed class BankOrganizerWindow
         _tabList.AddThemeConstantOverride("separation", 3);
         tabScroll.AddChild(_tabList);
 
-        _typePicker = new OptionButton
-        {
-            CustomMinimumSize = new Vector2(0, 28),
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            TooltipText = "What this tab should hold. The tab is renamed to this type " +
-                          "and matching items are moved into it."
-        };
-        _typePicker.ItemSelected += _ => OnTypeChanged();
-        column.AddChild(Row("2. Tab type", _typePicker));
-
         _summary = new Label
         {
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
@@ -238,12 +226,8 @@ internal sealed class BankOrganizerWindow
         _apply.Pressed += Apply;
         buttons.AddChild(_apply);
 
-        _createTab = new Button
-        {
-            Text = "Auto-create tab",
-            TooltipText = "Create a new tab for the selected type and move matching items into it."
-        };
-        _createTab.Pressed += AutoCreateTab;
+        _createTab = new Button { Text = "Auto-create tabs" };
+        _createTab.Pressed += AutoCreateSelectedTabs;
         buttons.AddChild(_createTab);
 
         _undo = new Button { Text = "Undo" };
@@ -271,7 +255,6 @@ internal sealed class BankOrganizerWindow
             var check = new CheckBox
             {
                 Text = label,
-                TooltipText = tooltip,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
             };
             check.Toggled += _ => OnAdvancedToggled(key);
@@ -395,7 +378,6 @@ internal sealed class BankOrganizerWindow
     {
         _selectedTab = index;
         UpdateTabSelection();
-        RefreshTypes();
         RefreshPreview();
     }
 
@@ -531,12 +513,6 @@ internal sealed class BankOrganizerWindow
         FillSamples(_plan.Samples);
     }
 
-    void OnTypeChanged()
-    {
-        if (_syncing) return;
-        RefreshPreview();
-    }
-
     void OnSettingChanged()
     {
         if (_syncing) return;
@@ -548,7 +524,6 @@ internal sealed class BankOrganizerWindow
     {
         if (_syncing) return;
         ReadSettings();
-        if (key == "BankSplitGearByStyle") RefreshTypes();
         RefreshPreview();
     }
 
@@ -556,7 +531,6 @@ internal sealed class BankOrganizerWindow
     {
         SyncFromSettings();
         RefreshTabs(selectLabel);
-        RefreshTypes();
         RefreshPreview();
     }
 
@@ -566,11 +540,23 @@ internal sealed class BankOrganizerWindow
         return Math.Clamp(_selectedTab, 0, _organizer.Bank.InventoryTabs.Count - 1);
     }
 
-    BankCategory SelectedCategory()
+    BankCategory? CategoryForTab(int tabIndex)
     {
-        int selected = _typePicker.Selected;
-        if (selected < 0 || selected >= _typeValues.Count) return BankCategory.Inbox;
-        return _typeValues[selected];
+        if (_organizer.Bank == null || tabIndex < 0 ||
+            tabIndex >= _organizer.Bank.InventoryTabs.Count)
+            return null;
+        if (tabIndex == 0) return BankCategory.Inbox;
+
+        string label = _organizer.Bank.InventoryTabs[tabIndex].Label;
+        Settings settings = _settings();
+        foreach (BankCategory category in AllCategories)
+        {
+            if (category == BankCategory.Inbox) continue;
+            if (string.Equals(BankOrganizer.Label(category, settings), label,
+                    StringComparison.OrdinalIgnoreCase))
+                return category;
+        }
+        return null;
     }
 
     void RefreshTabs(string? selectLabel)
@@ -628,76 +614,6 @@ internal sealed class BankOrganizerWindow
         UpdateTabSelection();
     }
 
-    void RefreshTypes(string? preferredLabel = null)
-    {
-        Settings settings = _settings();
-        int tabIndex = SelectedTabIndex();
-        BankCategory? preferred = null;
-
-        if (preferredLabel != null)
-            preferred = MatchCategory(preferredLabel, settings);
-        else if (tabIndex >= 0 && _organizer.Bank != null &&
-                 tabIndex < _organizer.Bank.InventoryTabs.Count)
-            preferred = MatchCategory(_organizer.Bank.InventoryTabs[tabIndex].Label, settings);
-
-        _syncing = true;
-        _typePicker.Clear();
-        _typeValues.Clear();
-
-        if (tabIndex == 0)
-        {
-            AddType(BankCategory.Inbox, settings);
-            _typePicker.Disabled = true;
-        }
-        else
-        {
-            AddType(BankCategory.CombatGear, settings);
-            if (settings.BankSplitGearByStyle)
-            {
-                AddType(BankCategory.MeleeGear, settings);
-                AddType(BankCategory.RangedGear, settings);
-                AddType(BankCategory.MagicGear, settings);
-            }
-            foreach (BankCategory category in AllCategories)
-            {
-                if (category == BankCategory.Inbox ||
-                    category == BankCategory.CombatGear ||
-                    category == BankCategory.MeleeGear ||
-                    category == BankCategory.RangedGear ||
-                    category == BankCategory.MagicGear)
-                    continue;
-                AddType(category, settings);
-            }
-            _typePicker.Disabled = false;
-        }
-
-        int choice = 0;
-        if (preferred != null)
-        {
-            int found = _typeValues.IndexOf(preferred.Value);
-            if (found >= 0) choice = found;
-        }
-        _typePicker.Selected = Math.Clamp(choice, 0, Math.Max(0, _typeValues.Count - 1));
-        _syncing = false;
-    }
-
-    void AddType(BankCategory category, Settings settings)
-    {
-        _typePicker.AddItem(BankOrganizer.Label(category, settings));
-        _typeValues.Add(category);
-    }
-
-    BankCategory? MatchCategory(string label, Settings settings)
-    {
-        foreach (BankCategory category in AllCategories)
-        {
-            if (string.Equals(BankOrganizer.Label(category, settings), label,
-                    StringComparison.OrdinalIgnoreCase))
-                return category;
-        }
-        return null;
-    }
-
     void RefreshPreview()
     {
         _recommendedPlan = false;
@@ -709,7 +625,7 @@ internal sealed class BankOrganizerWindow
         _addTab.Disabled = _organizer.Bank == null || _organizer.Conflict;
         _removeEmpty.Disabled = _organizer.Bank == null || _organizer.Conflict;
         _createTab.Disabled = _organizer.Bank == null || _organizer.Conflict ||
-                              SelectedCategory() == BankCategory.Inbox;
+                              (_settings().BankSetupCategories?.Count ?? 0) == 0;
 
         if (_organizer.Conflict)
         {
@@ -733,8 +649,15 @@ internal sealed class BankOrganizerWindow
         }
 
         int tabIndex = SelectedTabIndex();
-        BankCategory category = SelectedCategory();
-        _plan = _organizer.BuildPlanForTab(tabIndex, category, out string error);
+        BankCategory? category = CategoryForTab(tabIndex);
+        if (category == null)
+        {
+            _summary.Text = "";
+            _status.Text = "This tab has no type yet. Use Quick setup or Auto-create tabs to make a typed tab.";
+            return;
+        }
+
+        _plan = _organizer.BuildPlanForTab(tabIndex, category.Value, out string error);
 
         if (_plan == null)
         {
@@ -743,14 +666,12 @@ internal sealed class BankOrganizerWindow
             return;
         }
 
-        string target = _plan.RenameTo ?? BankOrganizer.Label(category, settings);
-        _summary.Text = tabIndex < 0
-            ? $"Create a new \"{target}\" tab."
-            : $"Turn \"{_plan.RenameFrom}\" into \"{target}\".";
+        string target = _plan.RenameTo ?? BankOrganizer.Label(category.Value, settings);
+        _summary.Text = $"Turn \"{_plan.RenameFrom}\" into \"{target}\".";
         _summary.Text += $"\n{_plan.MovedIn} stack(s) move in, {_plan.MovedOut} move to Inbox, " +
                          $"{_plan.LockedSkipped} locked left in place.";
 
-        _apply.Text = tabIndex < 0 ? "Create tab and sort" : "Sort this tab";
+        _apply.Text = "Sort this tab";
         _apply.Disabled = false;
         _undo.Disabled = !_organizer.HasUndo;
         _status.Text = "Preview only. Nothing has been moved yet.";
@@ -813,8 +734,14 @@ internal sealed class BankOrganizerWindow
         }
 
         int tabIndex = SelectedTabIndex();
-        BankCategory category = SelectedCategory();
-        BankPlan? plan = _organizer.BuildPlanForTab(tabIndex, category, out string error);
+        BankCategory? category = CategoryForTab(tabIndex);
+        if (category == null)
+        {
+            _status.Text = "This tab has no type yet. Use Quick setup or Auto-create tabs to make a typed tab.";
+            return;
+        }
+
+        BankPlan? plan = _organizer.BuildPlanForTab(tabIndex, category.Value, out string error);
         if (plan == null)
         {
             _status.Text = error;
@@ -833,16 +760,10 @@ internal sealed class BankOrganizerWindow
         }
     }
 
-    void AutoCreateTab()
+    void AutoCreateSelectedTabs()
     {
-        BankCategory category = SelectedCategory();
-        if (category == BankCategory.Inbox)
-        {
-            _status.Text = "The Inbox tab already exists.";
-            return;
-        }
-
-        BankPlan? plan = _organizer.BuildPlanForTab(-1, category, out string error);
+        ReadSettings();
+        BankPlan? plan = _organizer.BuildPlan(out string error);
         if (plan == null)
         {
             _status.Text = error;
@@ -851,7 +772,7 @@ internal sealed class BankOrganizerWindow
 
         if (_organizer.Apply(plan, out string message))
         {
-            Refresh(plan.RenameTo);
+            Refresh();
             _status.Text = message;
         }
         else

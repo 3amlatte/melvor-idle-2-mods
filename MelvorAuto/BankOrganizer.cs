@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using GamesByMalcs.Melvor2.Components.CombatFood;
+using GamesByMalcs.Melvor2.Components.CombatStats;
 using GamesByMalcs.Melvor2.Components.Equipment;
 using GamesByMalcs.Melvor2.Components.Inventories;
 using GamesByMalcs.Melvor2.Components.ItemBurying;
@@ -11,6 +12,7 @@ using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Data;
 using GamesByMalcs.Melvor2.Data.Items;
 using GamesByMalcs.Melvor2.Entities.Bank;
+using GamesByMalcs.Melvor2.Entities.Combat;
 using MelvorModLoader;
 
 namespace MelvorAuto;
@@ -319,6 +321,8 @@ internal sealed class BankOrganizer
             }
         }
 
+        AssignTabIcons(target, rows, settings);
+
         rows.Sort((a, b) =>
         {
             int compare = a.DestTab.CompareTo(b.DestTab);
@@ -503,6 +507,8 @@ internal sealed class BankOrganizer
                 Locked = current.Stack.IsLocked
             });
         }
+
+        AssignTabIcons(target, rows, settings);
 
         rows.Sort((a, b) =>
         {
@@ -947,7 +953,15 @@ internal sealed class BankOrganizer
         }
 
         if (item.Capabilities.Contains<EquipmentCapability>())
+        {
+            if (settings.BankSplitGearByStyle &&
+                item.Capabilities.TryGet<EquipmentCapability>(out EquipmentCapability? gear))
+            {
+                BankCategory? style = GearStyle(gear);
+                if (style != null) return style.Value;
+            }
             return BankCategory.CombatGear;
+        }
 
         if (item.Capabilities.Contains<FoodCapability>())
             return BankCategory.FishFood;
@@ -1034,6 +1048,74 @@ internal sealed class BankOrganizer
                    actual == BankCategory.MagicGear;
         }
         return actual == category;
+    }
+
+    static BankCategory? GearStyle(EquipmentCapability gear)
+    {
+        bool melee = false;
+        bool ranged = false;
+        bool magic = false;
+
+        foreach (DamageTypeStatValue rating in gear.Stats.ProtectionRatings)
+            MarkGearStyle(rating.DamageType, ref melee, ref ranged, ref magic);
+        foreach (DamageTypeStatValue rating in gear.Stats.PowerRatings)
+            MarkGearStyle(rating.DamageType, ref melee, ref ranged, ref magic);
+
+        int styles = (melee ? 1 : 0) + (ranged ? 1 : 0) + (magic ? 1 : 0);
+        if (styles != 1) return null;
+        if (ranged) return BankCategory.RangedGear;
+        if (magic) return BankCategory.MagicGear;
+        return BankCategory.MeleeGear;
+    }
+
+    static void MarkGearStyle(DamageType damageType, ref bool melee, ref bool ranged, ref bool magic)
+    {
+        string text = (damageType.Id + " " + damageType.DisplayName.Text).ToLowerInvariant();
+        if (text.Contains("ranged")) ranged = true;
+        else if (text.Contains("magic")) magic = true;
+        else if (text.Contains("melee") || text.Contains("slash") ||
+                 text.Contains("stab") || text.Contains("crush"))
+            melee = true;
+    }
+
+    static BankCategory? CategoryForLabel(string label, Settings settings)
+    {
+        foreach (BankCategory category in Enum.GetValues<BankCategory>())
+        {
+            if (category == BankCategory.Inbox) continue;
+            if (string.Equals(Label(category, settings), label, StringComparison.OrdinalIgnoreCase))
+                return category;
+        }
+        return null;
+    }
+
+    void AssignTabIcons(BankConfiguration target, List<PlanRow> rows, Settings settings)
+    {
+        for (int i = 1; i < target.BankTabsInOrder.Count; i++)
+        {
+            BankConfiguration.BankTab tab = target.BankTabsInOrder[i];
+            if (!string.IsNullOrWhiteSpace(tab.IconItemId)) continue;
+
+            PlanRow? first = rows.FirstOrDefault(row => row.DestTab == i);
+            if (first != null)
+            {
+                tab.IconItemId = first.Item.Id;
+                continue;
+            }
+
+            BankCategory? category = CategoryForLabel(tab.Label, settings);
+            if (category == null || _bank == null) continue;
+
+            foreach (Item item in _bank.ItemRegistry.GetAllObjects())
+            {
+                string text = SearchText(item);
+                if (MatchesCategory(item, category.Value, settings, text))
+                {
+                    tab.IconItemId = item.Id;
+                    break;
+                }
+            }
+        }
     }
 
     static bool IsAutoBuried(Item item, Settings settings, string text)
