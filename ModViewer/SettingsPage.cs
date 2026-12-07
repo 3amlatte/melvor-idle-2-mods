@@ -50,6 +50,8 @@ internal static class SettingsPage
 
         if (entry.Name.Equals("BetterAstrology", StringComparison.OrdinalIgnoreCase))
             BuildBetterAstrology(path, column, status);
+        else if (entry.Name.Equals("BiggerPastures", StringComparison.OrdinalIgnoreCase))
+            BuildBiggerPastures(path, column, status);
         else if (entry.Name.Equals("MelvorAuto", StringComparison.OrdinalIgnoreCase))
             BuildMelvorAuto(folder, path, column, log, status);
         else
@@ -253,6 +255,62 @@ internal static class SettingsPage
 
     static double Number(JsonObject obj, string key, double fallback) =>
         obj[key] is JsonValue value && value.TryGetValue(out double number) ? number : fallback;
+
+    static void BuildBiggerPastures(string path, VBoxContainer column, Action<string> status)
+    {
+        JsonObject settings = LoadObject(path, _ => { });
+
+        var title = TextLabel("Pasture size");
+        title.AddThemeFontSizeOverride("font_size", 16);
+        title.AddThemeColorOverride("font_color", ViewerTheme.Current.Accent);
+        column.AddChild(title);
+
+        column.AddChild(TextLabel("How many times the normal animal limit each Ranching enclosure gets."));
+
+        int[] values = { 2, 3, 4, 5 };
+        int current = Int(settings, "AnimalLimitMultiplier");
+        int selected = 0;
+        for (int i = 0; i < values.Length; i++)
+        {
+            if (values[i] == current) selected = i;
+        }
+
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 10);
+        var label = TextLabel("Animal limit");
+        label.CustomMinimumSize = new Vector2(220, 0);
+        row.AddChild(label);
+
+        var option = new OptionButton { CustomMinimumSize = new Vector2(170, 0) };
+        for (int i = 0; i < values.Length; i++)
+        {
+            option.AddItem(values[i] == 2 ? "2x (default)" : $"{values[i]}x");
+        }
+        option.Selected = selected;
+        row.AddChild(option);
+        row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        column.AddChild(row);
+
+        var note = TextLabel("2x is the original default. Changes apply immediately.");
+        note.AddThemeFontSizeOverride("font_size", 11);
+        note.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
+        column.AddChild(note);
+
+        var save = new Button { Text = "Save", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
+        save.Pressed += () =>
+        {
+            try
+            {
+                int index = Math.Clamp(option.Selected, 0, values.Length - 1);
+                int multiplier = values[index];
+                settings["AnimalLimitMultiplier"] = JsonValue.Create(multiplier);
+                File.WriteAllText(path, settings.ToJsonString(WriteOptions));
+                status($"Saved. Pastures now hold {multiplier}x the normal animals.");
+            }
+            catch (Exception e) { status("Could not save: " + e.Message); }
+        };
+        column.AddChild(save);
+    }
 
     static void BuildGeneric(string path, VBoxContainer column, Action<string> log, Action<string> status)
     {

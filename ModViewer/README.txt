@@ -1,5 +1,8 @@
-MOD VIEWER 0.1.28
+MOD VIEWER 0.1.29
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.29
+  - Bigger Pastures has a settings page with 2x/3x/4x/5x animal limits.
 
 WHAT'S NEW IN 0.1.28
   - Auto Seller lists every item currently on the auto-sell list, with a Remove
