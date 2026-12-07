@@ -39,7 +39,7 @@ internal sealed class BankOrganizerWindow
         {
             BankCategory.SkillTools, BankCategory.OresBars,
             BankCategory.WoodSeeds, BankCategory.FishFood,
-            BankCategory.Astrology, BankCategory.Beastcrafting
+            BankCategory.Astrology
         }),
         ("Production", new[]
         {
@@ -62,7 +62,6 @@ internal sealed class BankOrganizerWindow
         BankCategory.RangedGear,
         BankCategory.MagicGear,
         BankCategory.Astrology,
-        BankCategory.Beastcrafting,
         BankCategory.SkillTools,
         BankCategory.OresBars,
         BankCategory.WoodSeeds,

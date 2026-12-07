@@ -63,7 +63,6 @@ public sealed class Settings
         "RangedGear",
         "MagicGear",
         "Astrology",
-        "Beastcrafting",
         "SkillTools",
         "OresBars",
         "WoodSeeds",
@@ -80,7 +79,7 @@ public sealed class Settings
         "Collectables"
     };
     /// <summary>Version used to keep older category tabs up to date.</summary>
-    public int BankSetupVersion { get; set; } = 7;
+    public int BankSetupVersion { get; set; } = 8;
     /// <summary>Delete empty tabs when applying the recommended setup.</summary>
     public bool BankRemoveEmptyTabs { get; set; }
 
@@ -140,26 +139,30 @@ public sealed class Settings
         BankSetupCategories ??= new List<string>();
 
         bool changed = false;
-        foreach (string removed in new[] { "Ammunition", "Gems", "Runes", "Slayer" })
+        if (BankSetupVersion < 8)
         {
-            changed |= BankSetupCategories.RemoveAll(existing =>
-                string.Equals(existing, removed, StringComparison.OrdinalIgnoreCase)) > 0;
-        }
-
-        foreach (string category in new[]
-                 { "Fletch", "MagicGear", "Astrology", "Beastcrafting", "Misc", "Cooking" })
-        {
-            if (!BankSetupCategories.Exists(existing =>
-                    string.Equals(existing, category, StringComparison.OrdinalIgnoreCase)))
+            foreach (string removed in new[]
+                     { "Ammunition", "Gems", "Runes", "Slayer", "Beastcrafting" })
             {
-                BankSetupCategories.Add(category);
-                changed = true;
+                changed |= BankSetupCategories.RemoveAll(existing =>
+                    string.Equals(existing, removed, StringComparison.OrdinalIgnoreCase)) > 0;
             }
-        }
 
-        if (BankSetupVersion < 7)
-        {
-            BankSetupVersion = 7;
+            // Older builds stored only a partial category list. From this version
+            // on, Quick setup starts with every category enabled.
+            foreach (BankCategory category in Enum.GetValues<BankCategory>())
+            {
+                if (category == BankCategory.Inbox) continue;
+                string name = category.ToString();
+                if (!BankSetupCategories.Exists(existing =>
+                        string.Equals(existing, name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    BankSetupCategories.Add(name);
+                    changed = true;
+                }
+            }
+
+            BankSetupVersion = 8;
             changed = true;
         }
         return changed;

@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.36
+﻿MELVOR AUTO 0.3.37
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.37
+  - Quick setup now starts with every category enabled.
+  - Wood is now Woodcutting, Craft is Craft / Beastcraft, and Beastcrafting
+    items go into that tab.
+  - Potions is now Herb.
 
 WHAT'S NEW IN 0.3.36
   - Auto Combat no longer has a separate on/off setting. It runs whenever Melee,
@@ -299,9 +305,9 @@ AUTO SORTER
   Sort creates every category ticked in Quick setup in one step,
   gives each tab an icon, and sorts matching items into them. The first tab
   acts as the Inbox but keeps its own label. Categories include Combat Gear,
-  Melee/Ranged/Magic Gear, Astrology, Beastcrafting, Skilling Items,
-  Ores & Bars, Wood, Fish & Food, Cooking, Craft, Fletch, Farming, Potions,
-  Hunter, Monster Drops, Bones, Misc and Collectables.
+  Melee/Ranged/Magic Gear, Astrology, Skilling Items,
+  Ores & Bars, Woodcutting, Fish & Food, Cooking, Craft / Beastcraft, Fletch,
+  Farming, Herb, Hunter, Monster Drops, Bones, Misc and Collectables.
 
   Preview shows how many stacks move in, how many return to Inbox and how many
   locked stacks stay. Nothing moves until Apply. Other tabs keep their contents and

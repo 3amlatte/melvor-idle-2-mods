@@ -25,7 +25,6 @@ internal enum BankCategory
     RangedGear,
     MagicGear,
     Astrology,
-    Beastcrafting,
     SkillTools,
     OresBars,
     WoodSeeds,
@@ -205,7 +204,11 @@ internal sealed class BankOrganizer
             ["Potions & Magic"] = "Potions",
             ["Hunting & Ranching"] = "Hunter",
             ["Skill Tools"] = "Skilling Items",
-            ["Slayer"] = "Misc"
+            ["Slayer"] = "Misc",
+            ["Wood"] = "Woodcutting",
+            ["Craft"] = "Craft / Beastcraft",
+            ["Beastcrafting"] = "Craft / Beastcraft",
+            ["Potions"] = "Herb"
         };
         foreach (BankConfiguration.BankTab tab in target.BankTabsInOrder)
         {
@@ -994,16 +997,15 @@ internal sealed class BankOrganizer
         BankCategory.RangedGear => settings.BankSplitGearByStyle ? "Ranged" : "Combat Gear",
         BankCategory.MagicGear => "Magic",
         BankCategory.Astrology => "Astrology",
-        BankCategory.Beastcrafting => "Beastcrafting",
         BankCategory.SkillTools => "Skilling Items",
         BankCategory.OresBars => "Ores & Bars",
-        BankCategory.WoodSeeds => "Wood",
+        BankCategory.WoodSeeds => "Woodcutting",
         BankCategory.FishFood => "Fish & Food",
         BankCategory.Cooking => "Cooking",
-        BankCategory.CraftFletch => "Craft",
+        BankCategory.CraftFletch => "Craft / Beastcraft",
         BankCategory.Fletch => "Fletch",
         BankCategory.FarmHerbs => "Farming",
-        BankCategory.PotionsMagic => "Potions",
+        BankCategory.PotionsMagic => "Herb",
         BankCategory.HuntingRanching => "Hunter",
         BankCategory.MonsterDrops => "Monster Drops",
         BankCategory.Bones => "Bones",
@@ -1094,7 +1096,7 @@ internal sealed class BankOrganizer
         if (Has(text, "stardust", "meteorite", "constellation"))
             return BankCategory.Astrology;
         if (Has(text, "beast", "claw", "fang", "tusk", "pelt", "mane"))
-            return BankCategory.Beastcrafting;
+            return BankCategory.CraftFletch;
         if (Has(text, "arrow", "bolt", "javelin", "dart", "sling"))
             return BankCategory.RangedGear;
         if (Has(text, "string", "feather", "arrowtip", "bow"))
