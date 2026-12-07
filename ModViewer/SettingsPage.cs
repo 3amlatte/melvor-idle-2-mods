@@ -383,6 +383,86 @@ internal static class SettingsPage
         else
         {
             JsonObject available = LoadObject(availablePath, log);
+
+            var itemLookup = new Dictionary<string, (string Name, string Icon)>(
+                StringComparer.OrdinalIgnoreCase);
+            if (available["Items"] is JsonArray itemArray)
+            {
+                foreach (JsonNode? node in itemArray)
+                {
+                    if (node is not JsonObject info) continue;
+                    string infoId = String(info, "Id");
+                    if (infoId == "") continue;
+                    itemLookup[infoId] = (String(info, "Name"), String(info, "IconPath"));
+                }
+            }
+
+            sellBody.AddChild(new HSeparator());
+            sellBody.AddChild(TextLabel("Items on the auto-sell list"));
+            var sellIds = StringSet(settings, "AutoSellItems")
+                .OrderBy(id => id, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (sellIds.Count == 0)
+            {
+                sellBody.AddChild(TextLabel("No items are on the auto-sell list."));
+            }
+            else
+            {
+                var sellList = new VBoxContainer();
+                sellList.AddThemeConstantOverride("separation", 2);
+                sellBody.AddChild(sellList);
+
+                foreach (string id in sellIds)
+                {
+                    string itemName = itemLookup.TryGetValue(id, out var info)
+                        ? info.Name
+                        : id;
+                    string iconPath = itemLookup.TryGetValue(id, out var iconInfo)
+                        ? iconInfo.Icon
+                        : "";
+
+                    var row = new HBoxContainer();
+                    row.AddThemeConstantOverride("separation", 8);
+
+                    var icon = new TextureRect
+                    {
+                        Texture = LoadIcon(iconPath),
+                        CustomMinimumSize = new Vector2(24, 24),
+                        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
+                    };
+                    row.AddChild(icon);
+
+                    var label = new Label
+                    {
+                        Text = itemName,
+                        SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                    row.AddChild(label);
+
+                    var remove = new Button { Text = "Remove" };
+                    remove.Pressed += () =>
+                    {
+                        try
+                        {
+                            RemoveString(settings, "AutoSellItems", id);
+                            RemoveString(settings, "AutoSellKeepOneItems", id);
+                            File.WriteAllText(path, settings.ToJsonString(WriteOptions));
+                            row.QueueFree();
+                            status($"Removed {itemName} from the auto-sell list.");
+                        }
+                        catch (Exception e)
+                        {
+                            status("Could not save: " + e.Message);
+                        }
+                    };
+                    row.AddChild(remove);
+
+                    sellList.AddChild(row);
+                }
+            }
+
             var excludedBones = StringSet(settings, "ExcludedBones");
             var excludedOpen = StringSet(settings, "ExcludedOpenables");
 
@@ -648,6 +728,18 @@ internal static class SettingsPage
         var array = new JsonArray();
         foreach (string id in ids) array.Add(JsonValue.Create(id));
         return array;
+    }
+
+    static void RemoveString(JsonObject obj, string key, string id)
+    {
+        if (obj[key] is not JsonArray array) return;
+        for (int i = array.Count - 1; i >= 0; i--)
+        {
+            if (array[i] is JsonValue value &&
+                value.TryGetValue(out string? text) &&
+                string.Equals(text, id, StringComparison.OrdinalIgnoreCase))
+                array.RemoveAt(i);
+        }
     }
 }
 

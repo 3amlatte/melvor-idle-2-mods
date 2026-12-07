@@ -953,6 +953,13 @@ public sealed class MelvorAutoMod : IMod
 
         foreach (Item item in game.Data.GetDataRegistryOutput<Item>().GetAllObjects())
         {
+            available.Items.Add(new ItemInfo
+            {
+                Id = item.Id,
+                Name = item.DisplayName.GetPluralText(1),
+                IconPath = IconPathOf(item)
+            });
+
             if (item.Capabilities.TryGet<BuryCapability>(out BuryCapability? bury) && IsBone(item))
             {
                 available.Bones.Add(new BoneInfo
@@ -976,6 +983,7 @@ public sealed class MelvorAutoMod : IMod
         }
 
         available.Bones.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+        available.Items.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
         available.Openables.Sort((a, b) =>
         {
             int rank = OpenableRank(a.Id).CompareTo(OpenableRank(b.Id));

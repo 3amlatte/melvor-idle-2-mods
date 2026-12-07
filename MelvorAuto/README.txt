@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.37
+﻿MELVOR AUTO 0.3.38
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.38
+  - available.json now includes item names and icons so Mod Viewer can list the
+    auto-sell items.
 
 WHAT'S NEW IN 0.3.37
   - Quick setup now starts with every category enabled.

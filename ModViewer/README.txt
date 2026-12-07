@@ -1,5 +1,9 @@
-MOD VIEWER 0.1.27
+MOD VIEWER 0.1.28
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.28
+  - Auto Seller lists every item currently on the auto-sell list, with a Remove
+    button for each one.
 
 WHAT'S NEW IN 0.1.27
   - Removed the Auto Combat on/off toggle; the Melee/Ranged/Magic toggles now

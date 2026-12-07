@@ -20,6 +20,13 @@ public sealed class OpenableInfo
     public string IconPath { get; set; } = "";
 }
 
+public sealed class ItemInfo
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string IconPath { get; set; } = "";
+}
+
 /// <summary>
 /// Written next to the DLL so the 3am Mods hub (and any external tool) can list the bones and
 /// openable items without needing to know the game's data itself.
@@ -28,6 +35,8 @@ public sealed class Available
 {
     public List<BoneInfo> Bones { get; set; } = new();
     public List<OpenableInfo> Openables { get; set; } = new();
+    /// <summary>Every known item id/name/icon, used to label auto-sell lists.</summary>
+    public List<ItemInfo> Items { get; set; } = new();
 
     static readonly JsonSerializerOptions s_options = new() { WriteIndented = true };
 
