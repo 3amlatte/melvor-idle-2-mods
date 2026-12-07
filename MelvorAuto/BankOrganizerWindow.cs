@@ -282,7 +282,7 @@ internal sealed class BankOrganizerWindow
         _setupPopup = new PopupPanel
         {
             Theme = UiTheme.BuildControls(palette),
-            Size = new Vector2I(620, 720)
+            Size = new Vector2I(620, 700)
         };
         _setupPopup.AddThemeStyleboxOverride("panel", UiTheme.PanelBox(palette));
 
@@ -294,7 +294,7 @@ internal sealed class BankOrganizerWindow
         popupMargin.AddThemeConstantOverride("margin_bottom", 18);
         _setupPopup.AddChild(popupMargin);
 
-        var popupColumn = new VBoxContainer { CustomMinimumSize = new Vector2(580, 680) };
+        var popupColumn = new VBoxContainer { CustomMinimumSize = new Vector2(580, 0) };
         popupColumn.AddThemeConstantOverride("separation", 10);
         popupMargin.AddChild(popupColumn);
 
@@ -336,13 +336,13 @@ internal sealed class BankOrganizerWindow
 
         var setupScroll = new ScrollContainer
         {
-            CustomMinimumSize = new Vector2(0, 470),
+            CustomMinimumSize = new Vector2(0, 360),
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
         popupColumn.AddChild(setupScroll);
         _setupChecks = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        _setupChecks.AddThemeConstantOverride("separation", 8);
+        _setupChecks.AddThemeConstantOverride("separation", 6);
         setupScroll.AddChild(_setupChecks);
 
         var popupButtons = new HBoxContainer();
@@ -474,7 +474,22 @@ internal sealed class BankOrganizerWindow
     {
         RebuildSetupChecks();
         UpdateSetupSummary();
-        _setupPopup.PopupCentered(new Vector2I(620, 720));
+        _setupPopup.PopupCentered(new Vector2I(620, 700));
+        Callable.From(FitSetupPopup).CallDeferred();
+    }
+
+    void FitSetupPopup()
+    {
+        if (!_setupPopup.Visible) return;
+        Vector2 viewport = _setupPopup.GetViewport().GetVisibleRect().Size;
+        if (viewport.X <= 0 || viewport.Y <= 0) return;
+
+        int width = Math.Min(620, Math.Max(480, (int)viewport.X - 64));
+        int height = Math.Min(700, Math.Max(420, (int)viewport.Y - 64));
+        _setupPopup.Size = new Vector2I(width, height);
+        _setupPopup.Position = new Vector2I(
+            Math.Max(0, ((int)viewport.X - width) / 2),
+            Math.Max(0, ((int)viewport.Y - height) / 2));
     }
 
     void RebuildSetupChecks()
@@ -522,7 +537,7 @@ internal sealed class BankOrganizerWindow
                 {
                     Text = BankOrganizer.Label(category, settings),
                     ButtonPressed = selected.Contains(category.ToString()),
-                    CustomMinimumSize = new Vector2(0, 28),
+                    CustomMinimumSize = new Vector2(0, 24),
                     SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
                 };
                 check.AddThemeFontSizeOverride("font_size", 13);

@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.38
+﻿MELVOR AUTO 0.3.39
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.39
+  - Quick setup now sizes itself to the game window on the first open, instead
+    of sometimes appearing as tall as the screen.
 
 WHAT'S NEW IN 0.3.38
   - available.json now includes item names and icons so Mod Viewer can list the
