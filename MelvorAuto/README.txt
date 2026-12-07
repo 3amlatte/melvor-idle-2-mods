@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.41
+﻿MELVOR AUTO 0.3.42
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.42
+  - Quick setup opens centered again; it no longer jumps to the top-left of
+    the screen.
 
 WHAT'S NEW IN 0.3.41
   - Auto Combat now keeps the equipped weapon in the candidate list even when

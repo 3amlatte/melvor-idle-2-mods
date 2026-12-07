@@ -475,21 +475,6 @@ internal sealed class BankOrganizerWindow
         RebuildSetupChecks();
         UpdateSetupSummary();
         _setupPopup.PopupCentered(new Vector2I(620, 700));
-        Callable.From(FitSetupPopup).CallDeferred();
-    }
-
-    void FitSetupPopup()
-    {
-        if (!_setupPopup.Visible) return;
-        Vector2 viewport = _setupPopup.GetViewport().GetVisibleRect().Size;
-        if (viewport.X <= 0 || viewport.Y <= 0) return;
-
-        int width = Math.Min(620, Math.Max(480, (int)viewport.X - 64));
-        int height = Math.Min(700, Math.Max(420, (int)viewport.Y - 64));
-        _setupPopup.Size = new Vector2I(width, height);
-        _setupPopup.Position = new Vector2I(
-            Math.Max(0, ((int)viewport.X - width) / 2),
-            Math.Max(0, ((int)viewport.Y - height) / 2));
     }
 
     void RebuildSetupChecks()
