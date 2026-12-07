@@ -18,7 +18,7 @@ zips on Nexus, which contain exactly the files the game needs.
 | [TimeSkip](TimeSkip) | Skip the character forward by 1 hour up to 7 days; opened from Mod Viewer. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/28) |
 | [PassiveSmelting](PassiveSmelting) | Runs the selected smelting recipe passively while you train another skill; 1–3 bars by level. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/34) |
 | [PassiveCooking](PassiveCooking) | Runs the selected recipe base or basic food passively, with the same tiers and a Cooking milestones entry. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/61) |
-| [BiggerPastures](BiggerPastures) | Doubles the animal limit of every Ranching enclosure. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/41) |
+| [BiggerPastures](BiggerPastures) | Choose 2x, 3x, 4x or 5x the animal limit of every Ranching enclosure; 2x default, changed in Mod Viewer. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/41) |
 | [MorePets](MorePets) | Dungeon Bosses pet collection with permanent stance and global buffs, plus custom flat art for missing base skill pets; shown in Completion Log -> Pets. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/59) |
 | [MelvorAuto](MelvorAuto) | Auto bone burial, auto opener, free farming automation, mill stocking, ranch repairs and petting, plus an optional bank organizer. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/44) |
 | [MasteryEta](MasteryEta) | Compact Mastery Guild task readout in the action footer: task icon, progress bar and live ETA; supports multiple simultaneous actions; click to open the category. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/71) |
