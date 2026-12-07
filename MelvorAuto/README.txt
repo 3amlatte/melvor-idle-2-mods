@@ -1,5 +1,10 @@
-﻿MELVOR AUTO 0.3.39
+﻿MELVOR AUTO 0.3.40
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.40
+  - Auto Combat now compares melee stances against the enemy's slash/crush/stab
+    protection even when a different combat style is the enemy's overall
+    weakness, so it can switch melee stance again.
 
 WHAT'S NEW IN 0.3.39
   - Quick setup now sizes itself to the game window on the first open, instead

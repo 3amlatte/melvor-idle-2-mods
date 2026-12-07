@@ -195,7 +195,7 @@ internal sealed class AutoCombat
                 Weapon = weapon,
                 Stance = stance,
                 Match = stanceMatch ? 2 : styleMatch ? 1 : 0,
-                Protection = ProtectionFor(enemy, stanceText, weakness),
+                Protection = ProtectionFor(enemy, stanceText, styleText, weakness),
                 Tier = TierRank(item)
             });
         }
@@ -286,17 +286,47 @@ internal sealed class AutoCombat
         return "melee";
     }
 
-    static int ProtectionFor(Enemy enemy, string stanceText, string weakness)
+    static int ProtectionFor(Enemy enemy, string stanceText, string styleText, string weakness)
     {
-        int best = int.MaxValue;
+        int stanceBest = int.MaxValue;
+        int styleBest = int.MaxValue;
+        bool stanceFound = false;
+        bool styleFound = false;
+
         foreach (DamageTypeStatValue rating in enemy.Stats.ProtectionRatings)
         {
             string text = (rating.DamageType.Id + " " +
                            rating.DamageType.DisplayName.Text).ToLowerInvariant();
-            if (Matches(text, weakness) || Matches(text, stanceText))
-                best = Math.Min(best, rating.Value);
+
+            if (StanceMatches(text, stanceText))
+            {
+                stanceBest = Math.Min(stanceBest, rating.Value);
+                stanceFound = true;
+            }
+
+            if (Matches(text, styleText))
+            {
+                styleBest = Math.Min(styleBest, rating.Value);
+                styleFound = true;
+            }
         }
-        return best == int.MaxValue ? 0 : best;
+
+        // Prefer the rating for this exact stance (slash, crush, stab, block).
+        // If the enemy only has a generic melee/ranged/magic rating, fall back
+        // to that, which still lets equal styles keep the current stance.
+        if (stanceFound) return stanceBest;
+        if (styleFound) return styleBest;
+        return int.MaxValue;
+    }
+
+    static bool StanceMatches(string ratingText, string stanceText)
+    {
+        foreach (string word in new[] { "stab", "slash", "crush", "block", "ranged", "magic" })
+        {
+            if (stanceText.Contains(word) && ratingText.Contains(word))
+                return true;
+        }
+        return false;
     }
 
     static bool Matches(string text, string weakness)

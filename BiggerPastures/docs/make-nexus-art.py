@@ -166,6 +166,132 @@ def feature_card(im, x, y, w, h, s=1.0, compact=False):
            width=max(1, int(1.5 * s)))
 
 
+def draw_cow(d, cx, base, h, lw):
+    w = h * 1.55
+    left = cx - w / 2
+    top = base - h
+    body = (242, 236, 224)
+    shade = (201, 176, 138)
+    pink = (224, 150, 146)
+    outline = (58, 40, 26)
+
+    for fx in (0.29, 0.41, 0.63, 0.75):
+        d.rounded_rectangle([left + fx * w, top + 0.60 * h,
+                             left + (fx + 0.07) * w, top + 0.94 * h],
+                            radius=h * 0.025, fill=body, outline=outline, width=lw)
+
+    d.ellipse([left + 0.15 * w, top + 0.28 * h, left + 0.92 * w, top + 0.72 * h],
+              fill=body, outline=outline, width=lw)
+    d.ellipse([left + 0.00 * w, top + 0.18 * h, left + 0.30 * w, top + 0.56 * h],
+              fill=body, outline=outline, width=lw)
+    d.ellipse([left - 0.01 * w, top + 0.37 * h, left + 0.16 * w, top + 0.51 * h],
+              fill=pink, outline=outline, width=lw)
+
+    d.ellipse([left + 0.20 * w, top + 0.39 * h, left + 0.36 * w, top + 0.55 * h],
+              fill=shade, outline=outline, width=lw)
+    d.ellipse([left + 0.48 * w, top + 0.33 * h, left + 0.62 * w, top + 0.46 * h],
+              fill=shade, outline=outline, width=lw)
+    d.ellipse([left + 0.69 * w, top + 0.50 * h, left + 0.82 * w, top + 0.62 * h],
+              fill=shade, outline=outline, width=lw)
+
+    d.line([left + 0.06 * w, top + 0.21 * h, left + 0.13 * w, top + 0.10 * h],
+           fill=outline, width=int(lw * 1.4))
+    d.line([left + 0.22 * w, top + 0.18 * h, left + 0.18 * w, top + 0.07 * h],
+           fill=outline, width=int(lw * 1.4))
+    d.line([left + 0.90 * w, top + 0.38 * h, left + 0.97 * w, top + 0.50 * h,
+            left + 0.93 * w, top + 0.58 * h],
+           fill=outline, width=int(lw * 1.4), joint="curve")
+
+
+def draw_pig(d, cx, base, h, lw):
+    w = h * 1.35
+    left = cx - w / 2
+    top = base - h
+    body = (226, 142, 140)
+    dark = (190, 106, 106)
+    outline = (70, 42, 30)
+
+    for fx in (0.28, 0.40, 0.63, 0.75):
+        d.rounded_rectangle([left + fx * w, top + 0.62 * h,
+                             left + (fx + 0.08) * w, top + 0.94 * h],
+                            radius=h * 0.025, fill=body, outline=outline, width=lw)
+
+    d.ellipse([left + 0.14 * w, top + 0.32 * h, left + 0.92 * w, top + 0.78 * h],
+              fill=body, outline=outline, width=lw)
+    d.ellipse([left + 0.00 * w, top + 0.24 * h, left + 0.34 * w, top + 0.68 * h],
+              fill=body, outline=outline, width=lw)
+    d.ellipse([left - 0.02 * w, top + 0.46 * h, left + 0.15 * w, top + 0.60 * h],
+              fill=dark, outline=outline, width=lw)
+
+    d.polygon([(left + 0.08 * w, top + 0.28 * h),
+               (left + 0.17 * w, top + 0.12 * h),
+               (left + 0.25 * w, top + 0.30 * h)],
+              fill=body, outline=outline)
+    d.polygon([(left + 0.22 * w, top + 0.26 * h),
+               (left + 0.33 * w, top + 0.13 * h),
+               (left + 0.37 * w, top + 0.32 * h)],
+              fill=body, outline=outline)
+
+    d.ellipse([left + 0.03 * w, top + 0.32 * h, left + 0.08 * w, top + 0.38 * h],
+              fill=outline)
+    d.ellipse([left + 0.12 * w, top + 0.32 * h, left + 0.17 * w, top + 0.38 * h],
+              fill=outline)
+    d.arc([left + 0.88 * w, top + 0.32 * h, left + 1.00 * w, top + 0.48 * h],
+          300, 120, fill=outline, width=int(lw * 1.4))
+
+
+def draw_bee(d, cx, base, h, lw):
+    w = h * 1.15
+    left = cx - w / 2
+    top = base - h
+    gold = (232, 194, 106)
+    dark = (70, 46, 28)
+    wing = (242, 236, 224, 165)
+    wing_edge = (94, 69, 40, 190)
+
+    d.ellipse([left + 0.38 * w, top - 0.34 * h, left + 1.02 * w, top + 0.30 * h],
+              fill=wing, outline=wing_edge, width=max(1, int(lw * 0.8)))
+    d.ellipse([left + 0.66 * w, top - 0.28 * h, left + 1.30 * w, top + 0.34 * h],
+              fill=wing, outline=wing_edge, width=max(1, int(lw * 0.8)))
+
+    d.ellipse([left + 0.16 * w, top + 0.24 * h, left + 0.82 * w, top + 0.78 * h],
+              fill=gold, outline=dark, width=lw)
+    d.arc([left + 0.34 * w, top + 0.20 * h, left + 0.48 * w, top + 0.82 * h],
+          250, 110, fill=dark, width=int(lw * 1.8))
+    d.arc([left + 0.52 * w, top + 0.20 * h, left + 0.66 * w, top + 0.82 * h],
+          250, 110, fill=dark, width=int(lw * 1.8))
+    d.ellipse([left + 0.04 * w, top + 0.34 * h, left + 0.22 * w, top + 0.58 * h],
+              fill=dark)
+    d.line([left + 0.10 * w, top + 0.34 * h, left + 0.05 * w, top + 0.20 * h],
+           fill=dark, width=int(lw * 1.2))
+    d.line([left + 0.16 * w, top + 0.34 * h, left + 0.22 * w, top + 0.20 * h],
+           fill=dark, width=int(lw * 1.2))
+
+
+def animal_cluster(im, cx, baseline, height):
+    height = max(20, int(height))
+    width = int(height * 4.6)
+    pad = int(height * 0.5)
+    layer = Image.new("RGBA", (width * 4, (height + pad) * 4), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    lw = max(2, int(height * 0.045 * 4))
+    base = (height + pad) * 4
+    scale = 4
+
+    d.ellipse([width * 4 * 0.12, base - height * 0.10 * scale,
+               width * 4 * 0.88, base + height * 0.08 * scale],
+              fill=(0, 0, 0, 80))
+    draw_cow(d, width * 4 * 0.28, base - height * 0.08 * scale,
+             height * 0.72 * scale, lw)
+    draw_pig(d, width * 4 * 0.56, base - height * 0.08 * scale,
+             height * 0.60 * scale, lw)
+    draw_bee(d, width * 4 * 0.80, base - height * 0.70 * scale,
+             height * 0.38 * scale, lw)
+
+    layer = layer.resize((width, height + pad), Image.LANCZOS)
+    im.alpha_composite(layer, (int(cx - width / 2), int(baseline - height - pad / 2)))
+
+
 def build_card(w, h, compact=False, path=None):
     im = background((w, h))
     s = h / 720
@@ -182,6 +308,8 @@ def build_card(w, h, compact=False, path=None):
     card_y = int(205 * s)
     card_h = int((150 if compact else 176) * s)
     feature_card(im, card_x, card_y, card_w, card_h, s, compact)
+    animal_cluster(im, card_x + card_w * 0.43,
+                   card_y + card_h - 12 * s, 72 * s)
 
     box_w = int(142 * s)
     box_h = int(84 * s)
@@ -231,6 +359,7 @@ def build_header(w=2800, h=800, path=None):
     card_x = 320
     card_w = w - card_x * 2
     feature_card(im, card_x, 322, card_w, 160, s=1.55, compact=True)
+    animal_cluster(im, card_x + card_w * 0.43, 468, 92)
 
     box_w, box_h, gap = 230, 92, 28
     total = box_w * 4 + gap * 3
