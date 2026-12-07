@@ -11,6 +11,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 CROPS = {
     "cow": (775, 292, 1130, 580),
+    "sheep": (735, 285, 1115, 585),
     "pig": (715, 314, 1135, 580),
     "bee": (765, 268, 1135, 585),
 }
@@ -41,7 +42,9 @@ def extract(name, box):
 
     # Remove the card's teal accent line and stray foliage caught at the edges.
     alpha_arr = np.asarray(alpha).copy()
-    alpha_arr[:10, :] = 0
+    alpha_arr[:14, :] = 0
+    if name == "sheep":
+        alpha_arr[:22, :] = 0
     if name == "bee":
         alpha_arr[:40, int(alpha.width * 0.54):] = 0
     alpha = Image.fromarray(alpha_arr, "L")

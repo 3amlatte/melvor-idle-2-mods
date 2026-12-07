@@ -285,17 +285,23 @@ def fit(im, max_w, max_h):
 
 def animal_cluster(im, cx, baseline, height):
     height = max(20, int(height))
-    cow = fit(game_animal("cow"), height * 1.45, height * 0.90)
-    pig = fit(game_animal("pig"), height * 1.30, height * 0.78)
-    bee = fit(game_animal("bee"), height * 0.78, height * 0.55)
 
-    cow_x = cx - height * 0.92 - cow.width / 2
-    pig_x = cx + height * 0.18 - pig.width / 2
-    bee_x = cx + height * 1.02 - bee.width / 2
+    def put(name, x, base, target_h):
+        art = fit(game_animal(name), target_h * 1.8, target_h)
+        im.alpha_composite(art, (int(x - art.width / 2), int(base - art.height)))
 
-    im.alpha_composite(cow, (int(cow_x), int(baseline - cow.height)))
-    im.alpha_composite(pig, (int(pig_x), int(baseline - pig.height)))
-    im.alpha_composite(bee, (int(bee_x), int(baseline - height * 0.52 - bee.height)))
+    # Back row, then the main herd, then the bees above.
+    put("cow", cx - height * 1.45, baseline - height * 0.02, height * 0.55)
+    put("sheep", cx - height * 0.32, baseline - height * 0.03, height * 0.48)
+    put("pig", cx + height * 1.45, baseline - height * 0.02, height * 0.48)
+
+    put("cow", cx - height * 0.85, baseline, height * 0.66)
+    put("sheep", cx, baseline, height * 0.62)
+    put("pig", cx + height * 0.85, baseline, height * 0.56)
+
+    put("bee", cx - height * 0.52, baseline - height * 0.72, height * 0.32)
+    put("bee", cx + height * 0.14, baseline - height * 0.88, height * 0.30)
+    put("bee", cx + height * 0.78, baseline - height * 0.68, height * 0.28)
 
 
 def build_card(w, h, compact=False, path=None):
