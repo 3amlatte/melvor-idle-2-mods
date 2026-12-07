@@ -1,5 +1,10 @@
-﻿MELVOR AUTO 0.3.40
+﻿MELVOR AUTO 0.3.41
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.41
+  - Auto Combat now keeps the equipped weapon in the candidate list even when
+    no other weapon is in the bank, so it can change stance on its own. It also
+    switches to a better bank weapon such as a crush mallet when one is found.
 
 WHAT'S NEW IN 0.3.40
   - Auto Combat now compares melee stances against the enemy's slash/crush/stab

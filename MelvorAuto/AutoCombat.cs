@@ -116,8 +116,6 @@ internal sealed class AutoCombat
             AddCandidates(candidates, current.Item, current.Weapon, enemy, weakness, settings);
         }
 
-        if (candidates.Count == 0) return;
-
         Item? currentItem = _combat!.Equipment.CurrentWeapon?.Item;
         WeaponCapability? currentWeapon = _combat.Equipment.CurrentWeapon?.Weapon;
         AttackStance? currentStance = currentWeapon != null
@@ -125,13 +123,15 @@ internal sealed class AutoCombat
             : null;
 
         // Equipped weapons leave the bank, so add the current one back to the
-        // candidate list. Without it, two equal weapons (for example a slash
-        // scimitar and a crush mallet) alternate every tick.
+        // candidate list. Without it, a character whose only weapon is equipped
+        // cannot change stance at all.
         if (currentItem != null && currentWeapon != null &&
             !candidates.Any(c => ReferenceEquals(c.Item, currentItem)))
         {
             AddCandidates(candidates, currentItem, currentWeapon, enemy, weakness, settings);
         }
+
+        if (candidates.Count == 0) return;
 
         Candidate best = candidates
             .OrderByDescending(c => c.Match)

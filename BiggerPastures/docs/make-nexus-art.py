@@ -268,28 +268,34 @@ def draw_bee(d, cx, base, h, lw):
            fill=dark, width=int(lw * 1.2))
 
 
+ANIMALS = ROOT / "BiggerPastures" / "docs" / "game-animals"
+
+
+def game_animal(name):
+    im = Image.open(ANIMALS / f"{name}.png").convert("RGBA")
+    bbox = im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    return im.crop(bbox) if bbox else im
+
+
+def fit(im, max_w, max_h):
+    scale = min(max_w / im.width, max_h / im.height)
+    return im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))),
+                     Image.LANCZOS)
+
+
 def animal_cluster(im, cx, baseline, height):
     height = max(20, int(height))
-    width = int(height * 4.6)
-    pad = int(height * 0.5)
-    layer = Image.new("RGBA", (width * 4, (height + pad) * 4), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    lw = max(2, int(height * 0.045 * 4))
-    base = (height + pad) * 4
-    scale = 4
+    cow = fit(game_animal("cow"), height * 1.45, height * 0.90)
+    pig = fit(game_animal("pig"), height * 1.30, height * 0.78)
+    bee = fit(game_animal("bee"), height * 0.78, height * 0.55)
 
-    d.ellipse([width * 4 * 0.12, base - height * 0.10 * scale,
-               width * 4 * 0.88, base + height * 0.08 * scale],
-              fill=(0, 0, 0, 80))
-    draw_cow(d, width * 4 * 0.28, base - height * 0.08 * scale,
-             height * 0.72 * scale, lw)
-    draw_pig(d, width * 4 * 0.56, base - height * 0.08 * scale,
-             height * 0.60 * scale, lw)
-    draw_bee(d, width * 4 * 0.80, base - height * 0.70 * scale,
-             height * 0.38 * scale, lw)
+    cow_x = cx - height * 0.92 - cow.width / 2
+    pig_x = cx + height * 0.18 - pig.width / 2
+    bee_x = cx + height * 1.02 - bee.width / 2
 
-    layer = layer.resize((width, height + pad), Image.LANCZOS)
-    im.alpha_composite(layer, (int(cx - width / 2), int(baseline - height - pad / 2)))
+    im.alpha_composite(cow, (int(cow_x), int(baseline - cow.height)))
+    im.alpha_composite(pig, (int(pig_x), int(baseline - pig.height)))
+    im.alpha_composite(bee, (int(bee_x), int(baseline - height * 0.52 - bee.height)))
 
 
 def build_card(w, h, compact=False, path=None):
