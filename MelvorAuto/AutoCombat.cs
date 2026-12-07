@@ -69,7 +69,7 @@ internal sealed class AutoCombat
         _next = DateTime.UtcNow.AddSeconds(2);
 
         Settings settings = _settings();
-        if (!settings.AutoCombatEnabled) return;
+        if (!AnyStyleEnabled(settings)) return;
 
         Enemy? enemy = _combat.Enemy.Enemy;
         if (enemy == null) return;
@@ -248,6 +248,9 @@ internal sealed class AutoCombat
                  $"{candidate.DisplayName.GetPluralText(1)}.");
         }
     }
+
+    static bool AnyStyleEnabled(Settings settings) =>
+        settings.AutoCombatMelee || settings.AutoCombatRanged || settings.AutoCombatMagic;
 
     static bool StyleEnabled(string style, Settings settings)
     {

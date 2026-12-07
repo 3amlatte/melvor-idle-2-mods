@@ -1,5 +1,9 @@
-MOD VIEWER 0.1.26
+MOD VIEWER 0.1.27
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.27
+  - Removed the Auto Combat on/off toggle; the Melee/Ranged/Magic toggles now
+    decide whether it runs.
 
 WHAT'S NEW IN 0.1.26
   - Removed the Auto Combat style dropdown and replaced the raw option names

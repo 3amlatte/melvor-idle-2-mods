@@ -26,7 +26,6 @@ public sealed class Settings
     public bool AutoRanchPets { get; set; } = true;
 
     /// <summary>Automatically pick the best stance and matching weapon against the current enemy.</summary>
-    public bool AutoCombatEnabled { get; set; } = true;
     public bool AutoCombatMelee { get; set; } = true;
     public bool AutoCombatRanged { get; set; } = true;
     public bool AutoCombatMagic { get; set; } = true;

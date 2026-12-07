@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.35
+﻿MELVOR AUTO 0.3.36
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.36
+  - Auto Combat no longer has a separate on/off setting. It runs whenever Melee,
+    Ranged or Magic is enabled, and stops when all three are off.
 
 WHAT'S NEW IN 0.3.35
   - Auto Combat always uses the Melee/Ranged/Magic toggles; the separate

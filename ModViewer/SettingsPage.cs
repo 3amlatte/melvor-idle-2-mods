@@ -355,7 +355,6 @@ internal static class SettingsPage
         combatBody.AddThemeConstantOverride("separation", 6);
         AddSectionHeader(column, "Auto Combat", combatBody,
             "Show or hide the automatic stance, weapon and gear options.");
-        AddToggle(combatBody, toggles, settings, "AutoCombatEnabled", true);
         AddToggle(combatBody, toggles, settings, "AutoCombatWeaponUpgrade", true);
         AddToggle(combatBody, toggles, settings, "AutoCombatArmourUpgrade", true);
         AddToggle(combatBody, toggles, settings, "AutoCombatMelee", true);
@@ -506,7 +505,6 @@ internal static class SettingsPage
         "BankMoveLockedItems" => "Move locked stacks",
         "BankKeepOpenablesInInbox" => "Keep openables in Inbox",
         "AutoSellJunk" => "Auto-sell junk",
-        "AutoCombatEnabled" => "Auto Combat",
         "AutoCombatWeaponUpgrade" => "Upgrade weapons",
         "AutoCombatArmourUpgrade" => "Upgrade armour",
         "AutoCombatMelee" => "Melee",
@@ -531,7 +529,6 @@ internal static class SettingsPage
         "BankMoveLockedItems" => "Let the organizer move stacks you have locked. Off keeps them in place.",
         "BankKeepOpenablesInInbox" => "Leave chests and nests in Inbox so Auto Opener can process them.",
         "AutoSellJunk" => "Sell junk items as they arrive.",
-        "AutoCombatEnabled" => "Automatically pick the best stance, weapon and armour.",
         "AutoCombatWeaponUpgrade" => "Equip better weapons from the bank.",
         "AutoCombatArmourUpgrade" => "Equip higher-tier armour from the bank.",
         "AutoCombatMelee" => "Allow melee weapons and stances.",
