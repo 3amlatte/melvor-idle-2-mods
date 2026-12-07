@@ -148,21 +148,21 @@ def feature_card(im, x, y, w, h, s=1.0, compact=False):
                         fill=(*PANEL, 238), outline=BORDER, width=max(2, int(2 * s)))
 
     left = x + int(48 * s)
-    d.text((left, y + h * 0.33), "Animal limit",
+    d.text((left, y + h * 0.24), "Animal limit",
            font=font(FONT_BOLD, int((40 if not compact else 34) * s)),
            fill=CREAM, anchor="lm")
-    d.text((left, y + h * 0.66), "Per Ranching enclosure",
+    d.text((left, y + h * 0.44), "Per Ranching enclosure",
            font=font(FONT_SEMI, int(20 * s)), fill=MUTED, anchor="lm")
 
     right = x + w - int(48 * s)
-    d.text((right, y + h * 0.31), "2x to 5x",
+    d.text((right, y + h * 0.22), "2x to 5x",
            font=font(FONT_BOLD, int((58 if not compact else 48) * s)),
            fill=GOLD, anchor="rm")
-    d.text((right, y + h * 0.66), "choose in Mod Viewer",
+    d.text((right, y + h * 0.44), "choose in Mod Viewer",
            font=font(FONT_SEMI, int(18 * s)), fill=GOLD_SOFT, anchor="rm")
 
     mid = x + int(w * 0.64)
-    d.line([mid, y + h * 0.22, mid, y + h * 0.78], fill=BORDER_SOFT,
+    d.line([mid, y + h * 0.14, mid, y + h * 0.52], fill=BORDER_SOFT,
            width=max(1, int(1.5 * s)))
 
 
@@ -283,30 +283,33 @@ def fit(im, max_w, max_h):
                      Image.LANCZOS)
 
 
-def animal_cluster(im, cx, baseline, height):
-    height = max(20, int(height))
+def animal_herd(im, x, y, w, h, animal_h, bee_scale=1.0):
+    def put(name, fx, size, base_offset=0.0):
+        art = fit(game_animal(name), animal_h * size * 1.8, animal_h * size)
+        cx = x + fx * w
+        base = y + h - 8 - base_offset
+        im.alpha_composite(art, (int(cx - art.width / 2), int(base - art.height)))
 
-    def put(name, x, base, target_h):
-        art = fit(game_animal(name), target_h * 1.8, target_h)
-        im.alpha_composite(art, (int(x - art.width / 2), int(base - art.height)))
+    back = [
+        (0.13, "cow", 0.54), (0.28, "sheep", 0.50), (0.43, "pig", 0.50),
+        (0.58, "cow", 0.54), (0.73, "sheep", 0.50), (0.88, "pig", 0.50),
+    ]
+    front = [
+        (0.08, "cow", 0.70), (0.21, "sheep", 0.64), (0.34, "cow", 0.72),
+        (0.47, "pig", 0.60), (0.60, "sheep", 0.64), (0.73, "cow", 0.70),
+        (0.87, "pig", 0.60), (0.95, "sheep", 0.56),
+    ]
+    bees = [
+        (0.15, 0.80), (0.31, 0.92), (0.47, 0.78),
+        (0.63, 0.94), (0.79, 0.80), (0.92, 0.90),
+    ]
 
-    # Back row, then the main herd, then the bees above.
-    put("cow", cx - height * 1.95, baseline - height * 0.02, height * 0.52)
-    put("sheep", cx - height * 1.15, baseline - height * 0.03, height * 0.46)
-    put("sheep", cx + height * 0.55, baseline - height * 0.03, height * 0.46)
-    put("pig", cx + height * 1.95, baseline - height * 0.02, height * 0.46)
-
-    put("cow", cx - height * 1.45, baseline, height * 0.66)
-    put("cow", cx - height * 0.65, baseline, height * 0.68)
-    put("sheep", cx + height * 0.15, baseline, height * 0.60)
-    put("pig", cx + height * 0.95, baseline, height * 0.54)
-    put("pig", cx + height * 1.75, baseline, height * 0.54)
-
-    put("bee", cx - height * 1.55, baseline - height * 0.72, height * 0.30)
-    put("bee", cx - height * 0.75, baseline - height * 0.88, height * 0.28)
-    put("bee", cx, baseline - height * 0.66, height * 0.26)
-    put("bee", cx + height * 0.72, baseline - height * 0.86, height * 0.28)
-    put("bee", cx + height * 1.45, baseline - height * 0.70, height * 0.26)
+    for fx, name, size in back:
+        put(name, fx, size, animal_h * 0.04)
+    for fx, name, size in front:
+        put(name, fx, size)
+    for fx, lift in bees:
+        put("bee", fx, 0.32, animal_h * lift * bee_scale)
 
 
 def build_card(w, h, compact=False, path=None):
@@ -323,10 +326,9 @@ def build_card(w, h, compact=False, path=None):
     card_x = int(120 * s)
     card_w = w - card_x * 2
     card_y = int(205 * s)
-    card_h = int((150 if compact else 176) * s)
+    card_h = int((200 if compact else 230) * s)
     feature_card(im, card_x, card_y, card_w, card_h, s, compact)
-    animal_cluster(im, card_x + card_w * 0.44,
-                   card_y + card_h - 12 * s, 84 * s)
+    animal_herd(im, card_x, card_y, card_w, card_h, 100 * s)
 
     box_w = int(142 * s)
     box_h = int(84 * s)
@@ -375,13 +377,13 @@ def build_header(w=2800, h=800, path=None):
 
     card_x = 320
     card_w = w - card_x * 2
-    feature_card(im, card_x, 322, card_w, 160, s=1.55, compact=True)
-    animal_cluster(im, card_x + card_w * 0.44, 468, 110)
+    feature_card(im, card_x, 310, card_w, 270, s=1.55, compact=True)
+    animal_herd(im, card_x, 310, card_w, 270, 120, bee_scale=0.72)
 
     box_w, box_h, gap = 230, 92, 28
     total = box_w * 4 + gap * 3
     start = (w - total) / 2
-    box_y = 520
+    box_y = 620
     options = [("2x", "default", True), ("3x", "", False),
                ("4x", "", False), ("5x", "", False)]
     for i, (label, sub, highlight) in enumerate(options):
