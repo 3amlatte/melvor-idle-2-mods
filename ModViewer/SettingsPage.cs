@@ -424,11 +424,13 @@ internal static class SettingsPage
         AddSectionHeader(column, "Auto Seller", sellBody,
             "Show or hide the automatic selling options.");
         AddToggle(sellBody, toggles, settings, "AutoSellJunk", true);
-        sellBody.AddChild(TextLabel("Select an item in the bank and tick 'Auto-sell this item' to sell the current stack and future drops. Tick 'Keep 1 when auto-selling' underneath it to leave one behind."));
+        var sellHint = TextLabel("Tick 'Auto-sell this item' in the bank to sell the current stack and future drops. Tick 'Keep 1 when auto-selling' to leave one behind.");
+        sellHint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        sellHint.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        sellBody.AddChild(sellHint);
 
         column.AddChild(new HSeparator());
         column.AddChild(TextLabel("Do not bury"));
-        column.AddChild(TextLabel("Big Bone is auto-buried by default. Tick it to stop auto-burying Big Bones."));
 
         var boneChecks = new List<(string Id, CheckBox Box)>();
         var openChecks = new List<(string Id, CheckBox Box)>();
@@ -466,7 +468,10 @@ internal static class SettingsPage
             }
             else
             {
-                var sellList = new VBoxContainer();
+                var sellList = new VBoxContainer
+                {
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+                };
                 sellList.AddThemeConstantOverride("separation", 2);
                 sellBody.AddChild(sellList);
 
@@ -494,6 +499,8 @@ internal static class SettingsPage
                     var label = new Label
                     {
                         Text = itemName,
+                        ClipText = true,
+                        TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                         SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                         VerticalAlignment = VerticalAlignment.Center
                     };

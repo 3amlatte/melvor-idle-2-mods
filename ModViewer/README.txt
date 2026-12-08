@@ -1,5 +1,12 @@
-MOD VIEWER 0.1.29
+MOD VIEWER 0.1.31
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.31
+  - Removed the extra explanatory line under "Do not bury".
+
+WHAT'S NEW IN 0.1.30
+  - Wrapped the Auto Seller help text and clipped long item names so the
+    settings page no longer forces the window wide.
 
 WHAT'S NEW IN 0.1.29
   - Bigger Pastures has a settings page with 2x/3x/4x/5x animal limits.

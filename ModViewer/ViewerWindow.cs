@@ -139,6 +139,7 @@ internal sealed class ViewerWindow
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             Visible = false
         };
         _settingsScroll.AddChild(_settings);
