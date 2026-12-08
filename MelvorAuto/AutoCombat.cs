@@ -94,8 +94,8 @@ internal sealed class AutoCombat
 
     void ChooseStanceAndWeapon(Enemy enemy, Settings settings)
     {
-        string weakness = EnemyWeakness(enemy);
         var candidates = new List<Candidate>();
+        TargetCharacterStats? targetStats = _combat!.Player.TargetStats;
 
         if (settings.AutoCombatWeaponUpgrade)
         {
@@ -106,7 +106,7 @@ internal sealed class AutoCombat
                     if (stack.Quantity <= 0 || stack.IsPlaceholder) continue;
                     if (!stack.Item.Capabilities.TryGet<WeaponCapability>(out WeaponCapability? weapon))
                         continue;
-                    AddCandidates(candidates, stack.Item, weapon, enemy, weakness, settings);
+                    AddCandidates(candidates, stack.Item, weapon, targetStats, settings);
                 }
             }
         }
@@ -114,7 +114,7 @@ internal sealed class AutoCombat
         {
             var current = _combat!.Equipment.CurrentWeapon;
             if (current == null) return;
-            AddCandidates(candidates, current.Item, current.Weapon, enemy, weakness, settings);
+            AddCandidates(candidates, current.Item, current.Weapon, targetStats, settings);
         }
 
         Item? currentItem = _combat!.Equipment.CurrentWeapon?.Item;
@@ -129,14 +129,13 @@ internal sealed class AutoCombat
         if (currentItem != null && currentWeapon != null &&
             !candidates.Any(c => ReferenceEquals(c.Item, currentItem)))
         {
-            AddCandidates(candidates, currentItem, currentWeapon, enemy, weakness, settings);
+            AddCandidates(candidates, currentItem, currentWeapon, targetStats, settings);
         }
 
         if (candidates.Count == 0) return;
 
         Candidate best = candidates
-            .OrderByDescending(c => c.Match)
-            .ThenBy(c => c.Protection)
+            .OrderBy(c => c.Evasion)
             .ThenByDescending(c => c.Tier)
             .ThenByDescending(c => c.Item.SellsFor.Quantity)
             .ThenBy(c => c.Id, StringComparer.OrdinalIgnoreCase)
@@ -151,8 +150,7 @@ internal sealed class AutoCombat
                 ReferenceEquals(c.Item, currentItem) &&
                 ReferenceEquals(c.Stance, currentStance));
         if (currentCandidate != null &&
-            best.Match == currentCandidate.Match &&
-            best.Protection == currentCandidate.Protection &&
+            best.Evasion == currentCandidate.Evasion &&
             best.Tier == currentCandidate.Tier)
         {
             best = currentCandidate;
@@ -161,10 +159,9 @@ internal sealed class AutoCombat
         if (!ReferenceEquals(_debugEnemy, enemy))
         {
             _debugEnemy = enemy;
-            _log($"Auto Combat: {enemy.Id}, weakness {weakness}, candidates {candidates.Count}, " +
+            _log($"Auto Combat: {enemy.Id}, candidates {candidates.Count}, " +
                  $"current {currentItem?.Id ?? "-"}/{currentStance?.Id ?? "-"}, " +
-                 $"best {best.Item.Id}/{best.Stance.Id} " +
-                 $"(match {best.Match}, protection {best.Protection}).");
+                 $"best {best.Item.Id}/{best.Stance.Id} (evasion {best.Evasion}).");
         }
 
         bool sameWeapon = currentItem != null && ReferenceEquals(currentItem, best.Item);
@@ -186,7 +183,7 @@ internal sealed class AutoCombat
     }
 
     void AddCandidates(List<Candidate> candidates, Item item, WeaponCapability weapon,
-        Enemy enemy, string weakness, Settings settings)
+        TargetCharacterStats? targetStats, Settings settings)
     {
         if (!IsAutoWeapon(weapon.Type)) return;
 
@@ -194,18 +191,19 @@ internal sealed class AutoCombat
         {
             if (!StyleEnabled(stance.CombatStyle.DisplayName.Text, settings)) continue;
 
-            string stanceText = (stance.Id + " " + stance.DisplayName.Text).ToLowerInvariant();
-            string styleText = stance.CombatStyle.DisplayName.Text.ToLowerInvariant();
-            bool stanceMatch = Matches(stanceText, weakness);
-            bool styleMatch = Matches(styleText, weakness);
+            int evasion = int.MaxValue;
+            if (targetStats != null &&
+                targetStats.DefenderEvasionRatings.Dict.TryGetValue(stance, out var evasionNode))
+            {
+                evasion = evasionNode.Value;
+            }
 
             candidates.Add(new Candidate
             {
                 Item = item,
                 Weapon = weapon,
                 Stance = stance,
-                Match = stanceMatch ? 2 : styleMatch ? 1 : 0,
-                Protection = ProtectionFor(enemy, stanceText, styleText, weakness),
+                Evasion = evasion,
                 Tier = TierRank(item)
             });
         }
@@ -276,78 +274,6 @@ internal sealed class AutoCombat
         return WeaponTypes.Any(word => text.Contains(word));
     }
 
-    static string EnemyWeakness(Enemy enemy)
-    {
-        DamageTypeStatValue? lowest = enemy.Stats.ProtectionRatings
-            .OrderBy(rating => rating.Value)
-            .FirstOrDefault();
-
-        if (lowest != null)
-        {
-            string text = (lowest.DamageType.Id + " " +
-                           lowest.DamageType.DisplayName.Text).ToLowerInvariant();
-            if (text.Contains("stab")) return "stab";
-            if (text.Contains("slash")) return "slash";
-            if (text.Contains("crush")) return "crush";
-            if (text.Contains("block")) return "block";
-            if (text.Contains("ranged")) return "ranged";
-            if (text.Contains("magic")) return "magic";
-        }
-        return "melee";
-    }
-
-    static int ProtectionFor(Enemy enemy, string stanceText, string styleText, string weakness)
-    {
-        int stanceBest = int.MaxValue;
-        int styleBest = int.MaxValue;
-        bool stanceFound = false;
-        bool styleFound = false;
-
-        foreach (DamageTypeStatValue rating in enemy.Stats.ProtectionRatings)
-        {
-            string text = (rating.DamageType.Id + " " +
-                           rating.DamageType.DisplayName.Text).ToLowerInvariant();
-
-            if (StanceMatches(text, stanceText))
-            {
-                stanceBest = Math.Min(stanceBest, rating.Value);
-                stanceFound = true;
-            }
-
-            if (Matches(text, styleText))
-            {
-                styleBest = Math.Min(styleBest, rating.Value);
-                styleFound = true;
-            }
-        }
-
-        // Prefer the rating for this exact stance (slash, crush, stab, block).
-        // If the enemy only has a generic melee/ranged/magic rating, fall back
-        // to that, which still lets equal styles keep the current stance.
-        if (stanceFound) return stanceBest;
-        if (styleFound) return styleBest;
-        return int.MaxValue;
-    }
-
-    static bool StanceMatches(string ratingText, string stanceText)
-    {
-        foreach (string word in new[] { "stab", "slash", "crush", "block", "ranged", "magic" })
-        {
-            if (stanceText.Contains(word) && ratingText.Contains(word))
-                return true;
-        }
-        return false;
-    }
-
-    static bool Matches(string text, string weakness)
-    {
-        if (text.Contains(weakness)) return true;
-        if (weakness == "melee" &&
-            (text.Contains("slash") || text.Contains("stab") || text.Contains("crush")))
-            return true;
-        return false;
-    }
-
     static int TierRank(Item item)
     {
         string text = (item.Id + " " + item.DisplayName.GetPluralText(1)).ToLowerInvariant();
@@ -363,8 +289,7 @@ internal sealed class AutoCombat
         public Item Item = null!;
         public WeaponCapability Weapon = null!;
         public AttackStance Stance = null!;
-        public int Match;
-        public int Protection;
+        public int Evasion;
         public int Tier;
         public string Id => (Item.Id ?? "") + "|" + (Weapon.Type?.Id ?? "") + "|" +
                             (Stance.Id ?? "");
