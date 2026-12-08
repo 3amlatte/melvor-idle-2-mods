@@ -355,11 +355,28 @@ public sealed class MelvorAutoMod : IMod
         _bank = bank;
         _bankOrganizer?.Bind(bank.Inventory);
 
+        CombatEntity? combat = null;
         if (game.Entities.TryGetObjectById("MelvorBase:Combat", out GameEntity? combatEntity) &&
-            combatEntity is CombatEntity combat)
+            combatEntity is CombatEntity byId)
+        {
+            combat = byId;
+        }
+        else
+        {
+            // The entity id differs between game builds; fall back to the only
+            // CombatEntity in the registry.
+            combat = game.Entities.GetAllObjects().OfType<CombatEntity>().FirstOrDefault();
+        }
+
+        if (combat != null)
         {
             _combat = combat;
             _autoCombat?.Bind(bank.Inventory, combat);
+            _ctx.Log($"Auto Combat bound to {combat.Id}.");
+        }
+        else
+        {
+            LogOnce("The Combat entity was not found; Auto Combat is off for this character.");
         }
 
         _farming = farming;

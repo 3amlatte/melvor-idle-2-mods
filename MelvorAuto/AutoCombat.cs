@@ -35,6 +35,7 @@ internal sealed class AutoCombat
     CombatEntity? _combat;
     DateTime _next;
     bool _busy;
+    Enemy? _debugEnemy;
 
     public AutoCombat(Func<Settings> settings, Action<string> log)
     {
@@ -155,6 +156,15 @@ internal sealed class AutoCombat
             best.Tier == currentCandidate.Tier)
         {
             best = currentCandidate;
+        }
+
+        if (!ReferenceEquals(_debugEnemy, enemy))
+        {
+            _debugEnemy = enemy;
+            _log($"Auto Combat: {enemy.Id}, weakness {weakness}, candidates {candidates.Count}, " +
+                 $"current {currentItem?.Id ?? "-"}/{currentStance?.Id ?? "-"}, " +
+                 $"best {best.Item.Id}/{best.Stance.Id} " +
+                 $"(match {best.Match}, protection {best.Protection}).");
         }
 
         bool sameWeapon = currentItem != null && ReferenceEquals(currentItem, best.Item);

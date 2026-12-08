@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.42
+﻿MELVOR AUTO 0.3.43
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.43
+  - Auto Combat now finds the Combat entity even if its id differs from the
+    expected one, so it actually binds to combat and can switch gear/stances.
+  - Added one diagnostic log line per enemy showing the current and best
+    weapon/stance while this is being verified.
 
 WHAT'S NEW IN 0.3.42
   - Quick setup opens centered again; it no longer jumps to the top-left of
