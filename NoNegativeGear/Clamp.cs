@@ -50,7 +50,10 @@ internal static class Clamp
 
             // Kind is the game's own good/bad classification: for a stat where "lower is better"
             // (action interval), a negative value is reported as Positive and stays untouched.
-            bool badBonuses = capability.Bonuses is { } b && b.Component.Any(v => v.Kind == ModifierKind.Negative);
+            // Enemy-applied effects (for example "Applied to enemy: -X% Armour") are beneficial
+            // debuffs, so they must not be clamped.
+            bool badBonuses = capability.Bonuses is { } b &&
+                              b.Component.Any(v => v.Kind == ModifierKind.Negative && !v.IsEnemy);
 
             if (!badStats && !badBonuses) continue;
 
@@ -96,6 +99,11 @@ internal static class Clamp
                 foreach (ComponentModifierValue value in bonuses.Component)
                 {
                     if (value.Kind != ModifierKind.Negative) continue;
+                    if (value.IsEnemy)
+                    {
+                        notes.Add($"left enemy effect: {name} | {value.Stat.Name} | {value.Value:0.##}");
+                        continue;
+                    }
                     changes.Add($"{name} | bonus {value.Stat.Name} | {value.Value:0.##} -> 0");
                     Accessors.ValueOf(value) = 0;
                     bonusesChanged++;
