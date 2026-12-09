@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using GamesByMalcs.Melvor2.Components.Characters;
 using GamesByMalcs.Melvor2.Components.CombatStats;
 using GamesByMalcs.Melvor2.Components.Equipment;
 using GamesByMalcs.Melvor2.Components.Inventories;
@@ -95,7 +96,7 @@ internal sealed class AutoCombat
     void ChooseStanceAndWeapon(Enemy enemy, Settings settings)
     {
         var candidates = new List<Candidate>();
-        TargetCharacterStats? targetStats = _combat!.Player.TargetStats;
+        CharacterStats? enemyStats = _combat!.Enemy.Stats;
 
         if (settings.AutoCombatWeaponUpgrade)
         {
@@ -106,7 +107,7 @@ internal sealed class AutoCombat
                     if (stack.Quantity <= 0 || stack.IsPlaceholder) continue;
                     if (!stack.Item.Capabilities.TryGet<WeaponCapability>(out WeaponCapability? weapon))
                         continue;
-                    AddCandidates(candidates, stack.Item, weapon, targetStats, settings);
+                    AddCandidates(candidates, stack.Item, weapon, enemyStats, settings);
                 }
             }
         }
@@ -114,7 +115,7 @@ internal sealed class AutoCombat
         {
             var current = _combat!.Equipment.CurrentWeapon;
             if (current == null) return;
-            AddCandidates(candidates, current.Item, current.Weapon, targetStats, settings);
+            AddCandidates(candidates, current.Item, current.Weapon, enemyStats, settings);
         }
 
         Item? currentItem = _combat!.Equipment.CurrentWeapon?.Item;
@@ -129,7 +130,7 @@ internal sealed class AutoCombat
         if (currentItem != null && currentWeapon != null &&
             !candidates.Any(c => ReferenceEquals(c.Item, currentItem)))
         {
-            AddCandidates(candidates, currentItem, currentWeapon, targetStats, settings);
+            AddCandidates(candidates, currentItem, currentWeapon, enemyStats, settings);
         }
 
         if (candidates.Count == 0) return;
@@ -183,7 +184,7 @@ internal sealed class AutoCombat
     }
 
     void AddCandidates(List<Candidate> candidates, Item item, WeaponCapability weapon,
-        TargetCharacterStats? targetStats, Settings settings)
+        CharacterStats? enemyStats, Settings settings)
     {
         if (!IsAutoWeapon(weapon.Type)) return;
 
@@ -192,10 +193,24 @@ internal sealed class AutoCombat
             if (!StyleEnabled(stance.CombatStyle.DisplayName.Text, settings)) continue;
 
             int evasion = int.MaxValue;
-            if (targetStats != null &&
-                targetStats.DefenderEvasionRatings.Dict.TryGetValue(stance, out var evasionNode))
+            if (enemyStats != null)
             {
-                evasion = evasionNode.Value;
+                var ratings = enemyStats.EvasionRatings.Dict;
+                if (ratings.TryGetValue(stance, out var evasionNode))
+                {
+                    evasion = evasionNode.Value;
+                }
+                else
+                {
+                    foreach (var pair in ratings)
+                    {
+                        if (string.Equals(pair.Key.Id, stance.Id, StringComparison.OrdinalIgnoreCase))
+                        {
+                            evasion = pair.Value.Value;
+                            break;
+                        }
+                    }
+                }
             }
 
             candidates.Add(new Candidate

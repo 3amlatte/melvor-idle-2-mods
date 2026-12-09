@@ -1,5 +1,10 @@
-﻿MELVOR AUTO 0.3.44
+﻿MELVOR AUTO 0.3.45
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.45
+  - Auto Combat now reads evasion directly from the enemy's character stats, so
+    the per-stance values from the combat screen are used reliably. It should
+    pick Crush when Crush has the lowest evasion.
 
 WHAT'S NEW IN 0.3.44
   - Auto Combat now uses the enemy's real evasion rating for each attack stance,
