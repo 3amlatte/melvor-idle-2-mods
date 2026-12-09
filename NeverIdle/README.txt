@@ -1,4 +1,4 @@
-NEVER IDLE 0.1.1
+NEVER IDLE 0.1.2
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
 
 Starts your chosen activity again whenever the character has no action running, so
@@ -12,7 +12,7 @@ SETTINGS
 
 SUPPORTED SKILLS
   Woodcutting, Mining, Fishing, Cooking, Firemaking, Smithing, Fletching, Crafting,
-  Runecrafting, Herblore, Beastcrafting, Astrology, Agility and Hunting.
+  Runecrafting, Herblore, Beastcrafting, Astrology, Agility, Hunting and Thieving.
 
   The activity list is built from the game's data when a character is opened.
   If an activity's requirements or materials are missing, Never Idle keeps

@@ -61,6 +61,7 @@ public sealed class NeverIdleMod : IMod
         ("MelvorBase:Astrology", "Astrology"),
         ("MelvorBase:Agility", "Agility"),
         ("MelvorBase:Hunting", "Hunting"),
+        ("MelvorBase:Thieving", "Thieving"),
         ("MelvorBase:Herblore", "Herblore")
     };
 
@@ -215,6 +216,8 @@ public sealed class NeverIdleMod : IMod
                     activities = ReadActiveRecipes(action, "Courses");
                 else if (type.Contains("HuntingActionComponent"))
                     activities = ReadActiveRecipes(action, "Animals");
+                else if (type.Contains("ThievingActionComponent"))
+                    activities = ReadActiveRecipes(action);
                 else
                     activities = ReadActiveRecipes(action);
 
@@ -272,6 +275,8 @@ public sealed class NeverIdleMod : IMod
                 started = StartAgility(action, _settings.ActivityId);
             else if (type.Contains("HuntingActionComponent"))
                 started = StartHunting(action, _settings.ActivityId);
+            else if (type.Contains("ThievingActionComponent"))
+                started = StartThieving(action, _settings.ActivityId);
             else
                 started = SelectRecipe(action, _settings.ActivityId);
 
@@ -381,6 +386,17 @@ public sealed class NeverIdleMod : IMod
             if (location != null) Invoke(action, "SelectLocation", location);
             Invoke(action, "SelectAnimal", value);
             Invoke(action, "TryStart", null);
+            return true;
+        }
+        return false;
+    }
+
+    static bool StartThieving(object action, string id)
+    {
+        foreach (var (key, value) in Pairs(action, "ActiveRecipes"))
+        {
+            if (!string.Equals(StringOf(key, "Id"), id, StringComparison.OrdinalIgnoreCase)) continue;
+            Invoke(action, "JumpToRecipe", value);
             return true;
         }
         return false;
