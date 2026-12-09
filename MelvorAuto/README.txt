@@ -1,5 +1,14 @@
-﻿MELVOR AUTO 0.3.45
+﻿MELVOR AUTO 0.3.46
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.46
+  - Auto Sorter rows always show their Sort this tab button instead of only on
+    hover.
+  - Quick setup opens after the tab list has laid out, so it should no longer
+    open at screen height on the first click.
+  - Added a Ranching bank tab. Milk, eggs, wool, manure, fertiliser, beeswax and
+    honey go there.
+  - Watermelon goes to Cooking; logs and Ambervine go to Woodcutting.
 
 WHAT'S NEW IN 0.3.45
   - Auto Combat now reads evasion directly from the enemy's character stats, so

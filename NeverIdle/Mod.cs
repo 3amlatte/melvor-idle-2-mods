@@ -1,0 +1,407 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text.Json;
+using GamesByMalcs.Melvor2;
+using GamesByMalcs.Melvor2.Components.Actions;
+using GamesByMalcs.Melvor2.Entities;
+using Godot;
+using MelvorModLoader;
+
+namespace NeverIdle;
+
+public sealed class NeverIdleMod : IMod
+{
+    internal sealed class ActivityOption
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+    }
+
+    internal sealed class SkillOption
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public List<ActivityOption> Activities { get; set; } = new();
+    }
+
+    internal sealed class Available
+    {
+        public List<SkillOption> Skills { get; set; } = new();
+    }
+
+    internal sealed class Settings
+    {
+        public bool Enabled { get; set; } = true;
+        public string SkillId { get; set; } = "MelvorBase:Woodcutting";
+        public string ActivityId { get; set; } = "";
+    }
+
+    static readonly JsonSerializerOptions s_json = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true
+    };
+
+    static readonly (string Id, string Name)[] SkillIds =
+    {
+        ("MelvorBase:Woodcutting", "Woodcutting"),
+        ("MelvorBase:Mining", "Mining"),
+        ("MelvorBase:Cooking", "Cooking"),
+        ("MelvorBase:Firemaking", "Firemaking"),
+        ("MelvorBase:Smithing", "Smithing"),
+        ("MelvorBase:Fletching", "Fletching"),
+        ("MelvorBase:Crafting", "Crafting"),
+        ("MelvorBase:Runecrafting", "Runecrafting"),
+        ("MelvorBase:Herblore", "Herblore")
+    };
+
+    ModContext _ctx = null!;
+    Game? _game;
+    Settings _settings = new();
+    Available _available = new();
+    NeverIdleWindow? _window;
+    int _frame;
+    string _lastLog = "";
+
+    internal string SettingsPath => Path.Combine(_ctx.Directory, "settings.json");
+    internal string AvailablePath => Path.Combine(_ctx.Directory, "available.json");
+
+    public void OnLoad(ModContext ctx)
+    {
+        _ctx = ctx;
+        _settings = LoadJson<Settings>(SettingsPath) ?? new Settings();
+        if (!File.Exists(SettingsPath)) SaveSettings();
+        _available = LoadJson<Available>(AvailablePath) ?? new Available();
+
+        ctx.Tree.NodeAdded += OnNodeAdded;
+        ctx.Frame += OnFrame;
+
+        string mods = Directory.GetParent(ctx.Directory)?.FullName ?? "";
+        bool modViewer = File.Exists(Path.Combine(mods, "ModViewer", "ModViewer.dll"));
+        if (!modViewer)
+        {
+            _window = new NeverIdleWindow(this, ctx);
+            try
+            {
+                ctx.AddWindow("Never Idle", ToggleWindow, Key.F4);
+            }
+            catch (Exception e)
+            {
+                ctx.Log($"F4 window registration failed: {e.GetType().Name}: {e.Message}");
+            }
+        }
+
+        ctx.Log("Loaded. " + (modViewer
+            ? "Edit the skill and activity in Mod Viewer."
+            : "Press F4 to choose the skill and activity."));
+    }
+
+    void ToggleWindow() => _window?.Toggle();
+
+    void OnNodeAdded(Node node)
+    {
+        if (node is GamesByMalcs.Melvor2.GameMenus.GameView) TryBind();
+    }
+
+    void OnFrame()
+    {
+        if (++_frame % 30 != 0) return;
+        TryBind();
+        if (_game is { IsSaveLoaded: true } && !GameAccess.IsComputingOffline)
+            EnsureAction();
+    }
+
+    void TryBind()
+    {
+        Game? game = GameAccess.CurrentGame;
+        if (game == null || ReferenceEquals(game, _game)) return;
+
+        Detach();
+        _game = game;
+        try { game.SaveLoaded += OnSaveLoaded; } catch { }
+        if (!game.IsSaveLoaded) return;
+
+        BuildAvailable(game);
+        EnsureAction();
+    }
+
+    void OnSaveLoaded(object? sender, EventArgs e)
+    {
+        if (_game == null) return;
+        try
+        {
+            BuildAvailable(_game);
+            // Start before the load-time offline calculation when nothing is active.
+            EnsureAction();
+        }
+        catch (Exception ex)
+        {
+            _ctx.Log("Never Idle could not start before offline progress: " + ex.Message);
+        }
+    }
+
+    void Detach()
+    {
+        if (_game != null)
+        {
+            try { _game.SaveLoaded -= OnSaveLoaded; } catch { }
+        }
+        _game = null;
+    }
+
+    internal Settings ReadSettings()
+    {
+        Settings loaded = LoadJson<Settings>(SettingsPath) ?? _settings;
+        _settings = loaded;
+        return loaded;
+    }
+
+    internal Available ReadAvailable()
+    {
+        Available loaded = LoadJson<Available>(AvailablePath) ?? _available;
+        if (loaded.Skills.Count > 0) _available = loaded;
+        return _available;
+    }
+
+    internal void SaveSettings()
+    {
+        try { File.WriteAllText(SettingsPath, JsonSerializer.Serialize(_settings, s_json)); }
+        catch (Exception e) { _ctx.Log("settings.json save failed: " + e.Message); }
+    }
+
+    internal void SaveSettings(Settings settings)
+    {
+        _settings = settings;
+        SaveSettings();
+    }
+
+    internal void BuildAvailableNow()
+    {
+        Game? game = GameAccess.CurrentGame;
+        if (game is { IsSaveLoaded: true }) BuildAvailable(game);
+    }
+
+    void BuildAvailable(Game game)
+    {
+        var available = new Available();
+        foreach (var (id, display) in SkillIds)
+        {
+            try
+            {
+                if (!game.Entities.TryGetObjectById(id, out GameEntity? entity)) continue;
+                object? action = GetAction(entity);
+                if (action == null) continue;
+
+                var activities = new List<ActivityOption>();
+                string type = action.GetType().Name;
+                if (type.Contains("WoodcuttingActionComponent"))
+                    activities = ReadValues(action, "Trees");
+                else if (type.Contains("MiningActionComponent"))
+                    activities = ReadValues(action, "Rocks");
+                else
+                    activities = ReadActiveRecipes(action);
+
+                if (activities.Count == 0) continue;
+                activities.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+                available.Skills.Add(new SkillOption { Id = id, Name = display, Activities = activities });
+            }
+            catch (Exception e)
+            {
+                _ctx.Log($"Never Idle could not list {display}: {e.Message}");
+            }
+        }
+
+        if (available.Skills.Count == 0) return;
+        _available = available;
+        try { File.WriteAllText(AvailablePath, JsonSerializer.Serialize(available, s_json)); }
+        catch (Exception e) { _ctx.Log("available.json save failed: " + e.Message); }
+
+        bool valid = available.Skills.Any(s =>
+            string.Equals(s.Id, _settings.SkillId, StringComparison.OrdinalIgnoreCase) &&
+            s.Activities.Any(a => string.Equals(a.Id, _settings.ActivityId, StringComparison.OrdinalIgnoreCase)));
+        if (!valid)
+        {
+            SkillOption first = available.Skills[0];
+            _settings.SkillId = first.Id;
+            _settings.ActivityId = first.Activities[0].Id;
+            SaveSettings();
+        }
+    }
+
+    void EnsureAction()
+    {
+        if (_game is not { IsSaveLoaded: true }) return;
+        if (!_settings.Enabled) return;
+        if (_game.ActionManager.HasActiveAction) return;
+        if (_settings.ActivityId.Length == 0) return;
+
+        try
+        {
+            if (!_game.Entities.TryGetObjectById(_settings.SkillId, out GameEntity? entity)) return;
+            object? action = GetAction(entity);
+            if (action == null) return;
+
+            bool started;
+            string type = action.GetType().Name;
+            if (type.Contains("WoodcuttingActionComponent"))
+                started = SelectValue(action, "Trees", "SelectTree", _settings.ActivityId);
+            else if (type.Contains("MiningActionComponent"))
+                started = SelectValue(action, "Rocks", "SelectRock", _settings.ActivityId);
+            else
+                started = SelectRecipe(action, _settings.ActivityId);
+
+            string message = started
+                ? $"Started {_settings.ActivityId}."
+                : $"Could not start {_settings.ActivityId} (requirements or materials missing).";
+            if (message != _lastLog)
+            {
+                _lastLog = message;
+                _ctx.Log(message);
+            }
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Never Idle start failed: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    void ResetAttempt() => _lastLog = "";
+
+    static object? GetAction(GameEntity entity)
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+        for (Type? type = entity.GetType(); type != null; type = type.BaseType)
+        {
+            PropertyInfo? property = type.GetProperty("Action", flags);
+            if (property != null && typeof(ActionComponent).IsAssignableFrom(property.PropertyType))
+                return property.GetValue(entity);
+        }
+
+        foreach (PropertyInfo property in entity.GetType().GetProperties(flags))
+        {
+            if (typeof(ActionComponent).IsAssignableFrom(property.PropertyType))
+                return property.GetValue(entity);
+        }
+        return null;
+    }
+
+    static List<ActivityOption> ReadValues(object action, string dictionaryName)
+    {
+        var result = new List<ActivityOption>();
+        foreach (var (_, value) in Pairs(action, dictionaryName))
+        {
+            string id = StringOf(value, "Id");
+            string name = DisplayNameOf(value);
+            if (id.Length > 0 && name.Length > 0)
+                result.Add(new ActivityOption { Id = id, Name = name });
+        }
+        return result;
+    }
+
+    static List<ActivityOption> ReadActiveRecipes(object action)
+    {
+        var result = new List<ActivityOption>();
+        foreach (var (key, _) in Pairs(action, "ActiveRecipes"))
+        {
+            string id = StringOf(key, "Id");
+            string name = DisplayNameOf(key);
+            if (id.Length > 0 && name.Length > 0)
+                result.Add(new ActivityOption { Id = id, Name = name });
+        }
+        return result;
+    }
+
+    static bool SelectValue(object action, string dictionaryName, string methodName, string id)
+    {
+        foreach (var (_, value) in Pairs(action, dictionaryName))
+        {
+            if (!string.Equals(StringOf(value, "Id"), id, StringComparison.OrdinalIgnoreCase)) continue;
+            return Invoke(action, methodName, value);
+        }
+        return false;
+    }
+
+    static bool SelectRecipe(object action, string id)
+    {
+        foreach (var (key, value) in Pairs(action, "ActiveRecipes"))
+        {
+            if (!string.Equals(StringOf(key, "Id"), id, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!Invoke(action, "SelectRecipe", value)) return false;
+            Invoke(action, "TryStart", null);
+            return (bool?)GetProperty(action, "IsStarted") == true;
+        }
+        return false;
+    }
+
+    static bool Invoke(object target, string name, object? argument)
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+        MethodInfo? method = target.GetType().GetMethod(name, flags);
+        if (method == null) return false;
+        object?[] args = argument == null ? Array.Empty<object?>() : new[] { argument };
+        method.Invoke(target, args);
+        return true;
+    }
+
+    static IEnumerable<(object Key, object Value)> Pairs(object target, string propertyName)
+    {
+        object? dict = GetProperty(target, propertyName);
+        if (dict is IDictionary nonGeneric)
+        {
+            foreach (DictionaryEntry entry in nonGeneric)
+            {
+                if (entry.Key != null && entry.Value != null)
+                    yield return (entry.Key, entry.Value);
+            }
+            yield break;
+        }
+
+        if (dict is IEnumerable enumerable)
+        {
+            foreach (object? entry in enumerable)
+            {
+                if (entry == null) continue;
+                object? key = GetProperty(entry, "Key");
+                object? value = GetProperty(entry, "Value");
+                if (key != null && value != null) yield return (key, value);
+            }
+        }
+    }
+
+    static object? GetProperty(object target, string name)
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+        for (Type? type = target.GetType(); type != null; type = type.BaseType)
+        {
+            PropertyInfo? property = type.GetProperty(name, flags);
+            if (property != null) return property.GetValue(target);
+        }
+        return null;
+    }
+
+    static string StringOf(object target, string propertyName) =>
+        GetProperty(target, propertyName) as string ?? "";
+
+    static string DisplayNameOf(object target)
+    {
+        object? display = GetProperty(target, "DisplayName");
+        if (display == null) return StringOf(target, "Id");
+        return GetProperty(display, "Text") as string
+               ?? display.ToString()
+               ?? StringOf(target, "Id");
+    }
+
+    static T? LoadJson<T>(string path) where T : class
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            return JsonSerializer.Deserialize<T>(File.ReadAllText(path), s_json);
+        }
+        catch { return null; }
+    }
+}

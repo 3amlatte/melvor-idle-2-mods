@@ -71,6 +71,7 @@ public sealed class Settings
         "CraftFletch",
         "Fletch",
         "FarmHerbs",
+        "Ranching",
         "PotionsMagic",
         "HuntingRanching",
         "MonsterDrops",
@@ -79,7 +80,7 @@ public sealed class Settings
         "Collectables"
     };
     /// <summary>Version used to keep older category tabs up to date.</summary>
-    public int BankSetupVersion { get; set; } = 8;
+    public int BankSetupVersion { get; set; } = 9;
     /// <summary>Delete empty tabs when applying the recommended setup.</summary>
     public bool BankRemoveEmptyTabs { get; set; }
 
@@ -163,6 +164,18 @@ public sealed class Settings
             }
 
             BankSetupVersion = 8;
+            changed = true;
+        }
+
+        if (BankSetupVersion < 9)
+        {
+            if (!BankSetupCategories.Exists(existing =>
+                    string.Equals(existing, "Ranching", StringComparison.OrdinalIgnoreCase)))
+            {
+                BankSetupCategories.Add("Ranching");
+                changed = true;
+            }
+            BankSetupVersion = 9;
             changed = true;
         }
         return changed;

@@ -52,6 +52,8 @@ internal static class SettingsPage
             BuildBetterAstrology(path, column, status);
         else if (entry.Name.Equals("BiggerPastures", StringComparison.OrdinalIgnoreCase))
             BuildBiggerPastures(path, column, status);
+        else if (entry.Name.Equals("NeverIdle", StringComparison.OrdinalIgnoreCase))
+            BuildNeverIdle(folder, path, column, status);
         else if (entry.Name.Equals("MelvorAuto", StringComparison.OrdinalIgnoreCase))
             BuildMelvorAuto(folder, path, column, log, status);
         else
@@ -306,6 +308,121 @@ internal static class SettingsPage
                 settings["AnimalLimitMultiplier"] = JsonValue.Create(multiplier);
                 File.WriteAllText(path, settings.ToJsonString(WriteOptions));
                 status($"Saved. Pastures now hold {multiplier}x the normal animals.");
+            }
+            catch (Exception e) { status("Could not save: " + e.Message); }
+        };
+        column.AddChild(save);
+    }
+
+    static void BuildNeverIdle(string folder, string path, VBoxContainer column,
+        Action<string> status)
+    {
+        JsonObject settings = LoadObject(path, _ => { });
+        string availablePath = Path.Combine(folder, "available.json");
+        if (!File.Exists(availablePath))
+        {
+            column.AddChild(TextLabel("Open a character once so Never Idle can list skills and activities."));
+            return;
+        }
+
+        JsonObject available = LoadObject(availablePath, _ => { });
+        var skills = new List<JsonObject>();
+        if (available["Skills"] is JsonArray array)
+        {
+            foreach (JsonNode? node in array)
+                if (node is JsonObject skill) skills.Add(skill);
+        }
+
+        if (skills.Count == 0)
+        {
+            column.AddChild(TextLabel("No supported activities were found."));
+            return;
+        }
+
+        var enabled = new CheckBox
+        {
+            Text = "Enabled",
+            ButtonPressed = Bool(settings, "Enabled", true)
+        };
+        column.AddChild(enabled);
+
+        var skillRow = new HBoxContainer();
+        skillRow.AddThemeConstantOverride("separation", 10);
+        var skillLabel = TextLabel("Skill");
+        skillLabel.CustomMinimumSize = new Vector2(90, 0);
+        skillRow.AddChild(skillLabel);
+        var skillButton = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        skillRow.AddChild(skillButton);
+        column.AddChild(skillRow);
+
+        var activityRow = new HBoxContainer();
+        activityRow.AddThemeConstantOverride("separation", 10);
+        var activityLabel = TextLabel("Activity");
+        activityLabel.CustomMinimumSize = new Vector2(90, 0);
+        activityRow.AddChild(activityLabel);
+        var activityButton = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        activityRow.AddChild(activityButton);
+        column.AddChild(activityRow);
+
+        var activities = new List<JsonObject>();
+        string selectedSkill = String(settings, "SkillId");
+        string selectedActivity = String(settings, "ActivityId");
+
+        void FillActivities()
+        {
+            int index = Math.Clamp(skillButton.Selected, 0, skills.Count - 1);
+            activities.Clear();
+            activityButton.Clear();
+            if (skills[index]["Activities"] is JsonArray list)
+            {
+                foreach (JsonNode? node in list)
+                    if (node is JsonObject activity) activities.Add(activity);
+            }
+
+            int selected = 0;
+            for (int i = 0; i < activities.Count; i++)
+            {
+                string name = String(activities[i], "Name");
+                activityButton.AddItem(name.Length > 0 ? name : String(activities[i], "Id"));
+                if (string.Equals(String(activities[i], "Id"), selectedActivity,
+                        StringComparison.OrdinalIgnoreCase))
+                    selected = i;
+            }
+            if (activities.Count > 0) activityButton.Selected = selected;
+        }
+
+        int skillIndex = 0;
+        for (int i = 0; i < skills.Count; i++)
+        {
+            string name = String(skills[i], "Name");
+            skillButton.AddItem(name.Length > 0 ? name : String(skills[i], "Id"));
+            if (string.Equals(String(skills[i], "Id"), selectedSkill,
+                    StringComparison.OrdinalIgnoreCase))
+                skillIndex = i;
+        }
+        skillButton.Selected = skillIndex;
+        skillButton.ItemSelected += _ => FillActivities();
+        FillActivities();
+
+        var save = new Button { Text = "Save", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
+        save.Pressed += () =>
+        {
+            try
+            {
+                int s = Math.Clamp(skillButton.Selected, 0, skills.Count - 1);
+                string skillId = String(skills[s], "Id");
+                string activityId = "";
+                if (activities.Count > 0)
+                {
+                    int a = Math.Clamp(activityButton.Selected, 0, activities.Count - 1);
+                    activityId = String(activities[a], "Id");
+                }
+
+                settings["Enabled"] = JsonValue.Create(enabled.ButtonPressed);
+                settings["SkillId"] = JsonValue.Create(skillId);
+                settings["ActivityId"] = JsonValue.Create(activityId);
+                File.WriteAllText(path, settings.ToJsonString(WriteOptions));
+                status("Saved. Never Idle applies the next time the character is idle.");
             }
             catch (Exception e) { status("Could not save: " + e.Message); }
         };

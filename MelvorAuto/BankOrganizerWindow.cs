@@ -39,7 +39,7 @@ internal sealed class BankOrganizerWindow
         {
             BankCategory.SkillTools, BankCategory.OresBars,
             BankCategory.WoodSeeds, BankCategory.FishFood,
-            BankCategory.Astrology
+            BankCategory.Astrology, BankCategory.Ranching
         }),
         ("Production", new[]
         {
@@ -70,6 +70,7 @@ internal sealed class BankOrganizerWindow
         BankCategory.CraftFletch,
         BankCategory.Fletch,
         BankCategory.FarmHerbs,
+        BankCategory.Ranching,
         BankCategory.PotionsMagic,
         BankCategory.HuntingRanching,
         BankCategory.MonsterDrops,
@@ -474,6 +475,11 @@ internal sealed class BankOrganizerWindow
     {
         RebuildSetupChecks();
         UpdateSetupSummary();
+        Callable.From(ShowSetupPopup).CallDeferred();
+    }
+
+    void ShowSetupPopup()
+    {
         _setupPopup.PopupCentered(new Vector2I(620, 700));
     }
 
@@ -690,27 +696,11 @@ internal sealed class BankOrganizerWindow
                 ClipText = true,
                 CustomMinimumSize = new Vector2(96, 24),
                 SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
-                TooltipText = "Move matching items into this tab and return the rest to Inbox.",
-                Modulate = new Color(1, 1, 1, 0),
-                MouseFilter = Control.MouseFilterEnum.Ignore
+                TooltipText = "Move matching items into this tab and return the rest to Inbox."
             };
             sort.AddThemeFontSizeOverride("font_size", 12);
             sort.Pressed += () => SortTab(index);
             row.AddChild(sort);
-
-            void ShowSort()
-            {
-                sort.Modulate = new Color(1, 1, 1, 1);
-                sort.MouseFilter = Control.MouseFilterEnum.Stop;
-            }
-            void HideSort()
-            {
-                sort.Modulate = new Color(1, 1, 1, 0);
-                sort.MouseFilter = Control.MouseFilterEnum.Ignore;
-            }
-            row.MouseEntered += ShowSort;
-            row.MouseExited += HideSort;
-            button.MouseEntered += ShowSort;
 
             _tabList.AddChild(row);
             _tabButtons.Add(button);

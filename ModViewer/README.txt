@@ -1,5 +1,8 @@
-MOD VIEWER 0.1.31
+MOD VIEWER 0.1.32
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.32
+  - Never Idle has a settings page with skill and activity selectors.
 
 WHAT'S NEW IN 0.1.31
   - Removed the extra explanatory line under "Do not bury".

@@ -33,6 +33,7 @@ internal enum BankCategory
     CraftFletch,
     Fletch,
     FarmHerbs,
+    Ranching,
     PotionsMagic,
     HuntingRanching,
     MonsterDrops,
@@ -1005,6 +1006,7 @@ internal sealed class BankOrganizer
         BankCategory.CraftFletch => "Craft / Beastcraft",
         BankCategory.Fletch => "Fletch",
         BankCategory.FarmHerbs => "Farming",
+        BankCategory.Ranching => "Ranching",
         BankCategory.PotionsMagic => "Herb",
         BankCategory.HuntingRanching => "Hunter",
         BankCategory.MonsterDrops => "Monster Drops",
@@ -1029,6 +1031,10 @@ internal sealed class BankOrganizer
         if (Has(text, "potion")) return BankCategory.PotionsMagic;
         if (Has(text, "headless", "arrow shaft", "arrowshaft", "arrowtip", "arrow tip"))
             return BankCategory.Fletch;
+        if (Has(text, "ranching", "milk", "wool", "manure", "fertiliser", "fertilizer",
+                "beeswax", "honey"))
+            return BankCategory.Ranching;
+        if (Has(text, "egg") && !Has(text, "eggplant")) return BankCategory.Ranching;
 
         if (item.Capabilities.Contains<ToolbeltCapability>())
             return BankCategory.SkillTools;
@@ -1085,12 +1091,10 @@ internal sealed class BankOrganizer
             return Has(text, "raw") ? BankCategory.FishFood : BankCategory.Cooking;
 
         // Cooking ingredients and recipe bases are often tagged by the game but
-        // are not food themselves (sweet dough, flour, batter, and so on).
-        if (Has(text, "cooking") && !Has(text, "raw"))
-            return BankCategory.Cooking;
-
+        // are not food themselves (sweet dough, flour, batter, and so on). Do not
+        // use a generic "cooking" tag here: logs also carry it as fuel.
         if (Has(text, "ore", "bar", "coal", "sulfur", "sulphur")) return BankCategory.OresBars;
-        if (Has(text, "log", "plank")) return BankCategory.WoodSeeds;
+        if (Has(text, "log", "plank", "ambervine")) return BankCategory.WoodSeeds;
         if (Has(text, "seed", "herb", "compost")) return BankCategory.FarmHerbs;
         if (Has(text, "rune", "essence")) return BankCategory.MagicGear;
         if (Has(text, "stardust", "meteorite", "constellation"))
@@ -1100,13 +1104,14 @@ internal sealed class BankOrganizer
         if (Has(text, "arrow", "bolt", "javelin", "dart", "sling"))
             return BankCategory.RangedGear;
         if (Has(text, "string", "feather", "arrowtip", "bow"))
-            return BankCategory.Fletch;        if (Has(text, "leather", "hide", "glass", "gem"))
+            return BankCategory.Fletch;
+        if (Has(text, "leather", "hide", "glass", "gem"))
             return BankCategory.CraftFletch;
         if (Has(text, "bait", "fish", "meat", "raw"))
             return BankCategory.FishFood;
         if (Has(text, "cooked", "food", "meal", "dough", "flour", "batter",
                 "pastry", "bread", "cake", "pie", "sauce", "stock", "broth",
-                "custard", "cream", "jam", "honey", "syrup", "yeast"))
+                "custard", "cream", "jam", "honey", "syrup", "yeast", "watermelon"))
             return BankCategory.Cooking;
         if (Has(text, "trap", "feed", "ranch", "hunt"))
             return BankCategory.HuntingRanching;
