@@ -25,6 +25,7 @@ internal enum BankCategory
     RangedGear,
     MagicGear,
     Astrology,
+    Slayer,
     SkillTools,
     OresBars,
     WoodSeeds,
@@ -205,7 +206,6 @@ internal sealed class BankOrganizer
             ["Potions & Magic"] = "Potions",
             ["Hunting & Ranching"] = "Hunter",
             ["Skill Tools"] = "Skilling Items",
-            ["Slayer"] = "Misc",
             ["Wood"] = "Woodcutting",
             ["Craft"] = "Craft / Beastcraft",
             ["Beastcrafting"] = "Craft / Beastcraft",
@@ -998,6 +998,7 @@ internal sealed class BankOrganizer
         BankCategory.RangedGear => settings.BankSplitGearByStyle ? "Ranged" : "Combat Gear",
         BankCategory.MagicGear => "Magic",
         BankCategory.Astrology => "Astrology",
+        BankCategory.Slayer => "Slayer",
         BankCategory.SkillTools => "Skilling Items",
         BankCategory.OresBars => "Ores & Bars",
         BankCategory.WoodSeeds => "Woodcutting",
@@ -1018,6 +1019,8 @@ internal sealed class BankOrganizer
 
     static BankCategory Classify(Item item, Settings settings, string text)
     {
+        if (Has(text, "lemon chest")) return BankCategory.Collectables;
+
         if (item.Capabilities.Contains<OpenableCapability>())
         {
             return settings.BankKeepOpenablesInInbox || IsAutoOpened(item, settings)
@@ -1099,6 +1102,7 @@ internal sealed class BankOrganizer
         if (Has(text, "rune", "essence")) return BankCategory.MagicGear;
         if (Has(text, "stardust", "meteorite", "constellation"))
             return BankCategory.Astrology;
+        if (Has(text, "slayer")) return BankCategory.Slayer;
         if (Has(text, "beast", "claw", "fang", "tusk", "pelt", "mane"))
             return BankCategory.CraftFletch;
         if (Has(text, "arrow", "bolt", "javelin", "dart", "sling"))

@@ -63,6 +63,7 @@ public sealed class Settings
         "RangedGear",
         "MagicGear",
         "Astrology",
+        "Slayer",
         "SkillTools",
         "OresBars",
         "WoodSeeds",
@@ -80,7 +81,7 @@ public sealed class Settings
         "Collectables"
     };
     /// <summary>Version used to keep older category tabs up to date.</summary>
-    public int BankSetupVersion { get; set; } = 9;
+    public int BankSetupVersion { get; set; } = 10;
     /// <summary>Delete empty tabs when applying the recommended setup.</summary>
     public bool BankRemoveEmptyTabs { get; set; }
 
@@ -176,6 +177,18 @@ public sealed class Settings
                 changed = true;
             }
             BankSetupVersion = 9;
+            changed = true;
+        }
+
+        if (BankSetupVersion < 10)
+        {
+            if (!BankSetupCategories.Exists(existing =>
+                    string.Equals(existing, "Slayer", StringComparison.OrdinalIgnoreCase)))
+            {
+                BankSetupCategories.Add("Slayer");
+                changed = true;
+            }
+            BankSetupVersion = 10;
             changed = true;
         }
         return changed;

@@ -56,6 +56,11 @@ public sealed class NeverIdleMod : IMod
         ("MelvorBase:Fletching", "Fletching"),
         ("MelvorBase:Crafting", "Crafting"),
         ("MelvorBase:Runecrafting", "Runecrafting"),
+        ("MelvorBase:Beastcrafting", "Beastcrafting"),
+        ("MelvorBase:Fishing", "Fishing"),
+        ("MelvorBase:Astrology", "Astrology"),
+        ("MelvorBase:Agility", "Agility"),
+        ("MelvorBase:Hunting", "Hunting"),
         ("MelvorBase:Herblore", "Herblore")
     };
 
@@ -202,6 +207,14 @@ public sealed class NeverIdleMod : IMod
                     activities = ReadValues(action, "Trees");
                 else if (type.Contains("MiningActionComponent"))
                     activities = ReadValues(action, "Rocks");
+                else if (type.Contains("FishingActionComponent"))
+                    activities = ReadActiveRecipes(action, "Recipes");
+                else if (type.Contains("AstrologyActionComponent"))
+                    activities = ReadActiveRecipes(action, "ActiveConstellations");
+                else if (type.Contains("AgilityActionComponent"))
+                    activities = ReadActiveRecipes(action, "Courses");
+                else if (type.Contains("HuntingActionComponent"))
+                    activities = ReadActiveRecipes(action, "Animals");
                 else
                     activities = ReadActiveRecipes(action);
 
@@ -251,6 +264,14 @@ public sealed class NeverIdleMod : IMod
                 started = SelectValue(action, "Trees", "SelectTree", _settings.ActivityId);
             else if (type.Contains("MiningActionComponent"))
                 started = SelectValue(action, "Rocks", "SelectRock", _settings.ActivityId);
+            else if (type.Contains("FishingActionComponent"))
+                started = StartFishing(action, _settings.ActivityId);
+            else if (type.Contains("AstrologyActionComponent"))
+                started = StartAstrology(action, _settings.ActivityId);
+            else if (type.Contains("AgilityActionComponent"))
+                started = StartAgility(action, _settings.ActivityId);
+            else if (type.Contains("HuntingActionComponent"))
+                started = StartHunting(action, _settings.ActivityId);
             else
                 started = SelectRecipe(action, _settings.ActivityId);
 
@@ -302,10 +323,10 @@ public sealed class NeverIdleMod : IMod
         return result;
     }
 
-    static List<ActivityOption> ReadActiveRecipes(object action)
+    static List<ActivityOption> ReadActiveRecipes(object action, string propertyName = "ActiveRecipes")
     {
         var result = new List<ActivityOption>();
-        foreach (var (key, _) in Pairs(action, "ActiveRecipes"))
+        foreach (var (key, _) in Pairs(action, propertyName))
         {
             string id = StringOf(key, "Id");
             string name = DisplayNameOf(key);
@@ -313,6 +334,56 @@ public sealed class NeverIdleMod : IMod
                 result.Add(new ActivityOption { Id = id, Name = name });
         }
         return result;
+    }
+
+    static bool StartFishing(object action, string id)
+    {
+        foreach (var (key, value) in Pairs(action, "Recipes"))
+        {
+            if (!string.Equals(StringOf(key, "Id"), id, StringComparison.OrdinalIgnoreCase)) continue;
+            object? location = GetProperty(value, "ActiveLocation");
+            if (location != null) Invoke(action, "SetCurrentLocation", location);
+            Invoke(action, "SelectRecipe", value);
+            Invoke(action, "TryStart", null);
+            return true;
+        }
+        return false;
+    }
+
+    static bool StartAstrology(object action, string id)
+    {
+        foreach (var (key, value) in Pairs(action, "ActiveConstellations"))
+        {
+            if (!string.Equals(StringOf(key, "Id"), id, StringComparison.OrdinalIgnoreCase)) continue;
+            Invoke(action, "StudyConstellation", value);
+            return true;
+        }
+        return false;
+    }
+
+    static bool StartAgility(object action, string id)
+    {
+        foreach (var (key, value) in Pairs(action, "Courses"))
+        {
+            if (!string.Equals(StringOf(key, "Id"), id, StringComparison.OrdinalIgnoreCase)) continue;
+            Invoke(action, "SelectCourse", value);
+            return true;
+        }
+        return false;
+    }
+
+    static bool StartHunting(object action, string id)
+    {
+        foreach (var (key, value) in Pairs(action, "Animals"))
+        {
+            if (!string.Equals(StringOf(key, "Id"), id, StringComparison.OrdinalIgnoreCase)) continue;
+            object? location = GetProperty(value, "Location");
+            if (location != null) Invoke(action, "SelectLocation", location);
+            Invoke(action, "SelectAnimal", value);
+            Invoke(action, "TryStart", null);
+            return true;
+        }
+        return false;
     }
 
     static bool SelectValue(object action, string dictionaryName, string methodName, string id)

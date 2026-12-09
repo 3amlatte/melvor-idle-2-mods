@@ -33,7 +33,8 @@ internal sealed class BankOrganizerWindow
         ("Combat", new[]
         {
             BankCategory.CombatGear, BankCategory.MeleeGear,
-            BankCategory.RangedGear, BankCategory.MagicGear
+            BankCategory.RangedGear, BankCategory.MagicGear,
+            BankCategory.Slayer
         }),
         ("Gathering", new[]
         {
@@ -62,6 +63,7 @@ internal sealed class BankOrganizerWindow
         BankCategory.RangedGear,
         BankCategory.MagicGear,
         BankCategory.Astrology,
+        BankCategory.Slayer,
         BankCategory.SkillTools,
         BankCategory.OresBars,
         BankCategory.WoodSeeds,

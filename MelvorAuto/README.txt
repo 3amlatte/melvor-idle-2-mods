@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.46
+﻿MELVOR AUTO 0.3.47
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.47
+  - Added a Slayer bank tab for slayer coins, task items and other slayer items.
+  - Lemon Chest goes to Collectables.
 
 WHAT'S NEW IN 0.3.46
   - Auto Sorter rows always show their Sort this tab button instead of only on
