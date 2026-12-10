@@ -1,5 +1,9 @@
-TIMESKIP 0.2.3
+TIMESKIP 0.2.4
 for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.2.4
+  - The manual skip now marks the game as offline before ticking. Combat relies on that
+    flag, so combat skips no longer leave the offline screen stuck.
 
 WHAT'S NEW IN 0.2.1
   - Mod Viewer integration: click TimeSkip's name to open the window; when Mod Viewer is

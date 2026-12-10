@@ -150,6 +150,12 @@ public sealed class TimeSkipMod : IMod
             _window.SetStatus(_status);
             _window.SetSkipEnabled(false);
 
+            // The game's manual offline request path does not set the offline flag the way
+            // the sleep/wake path does. Combat relies on that flag while it ticks, so set it
+            // before asking for the skip; OnOfflineProgressEnd clears it and shows the summary.
+            if (!GameAccess.IsComputingOffline)
+                game.OnOfflineProgressStart();
+
             // The game copies MaxOfflineTime into its progress counter synchronously before
             // it starts the background tick loop, so the temporary cap does its job here.
             game.RequestOfflineHours(hours);
