@@ -318,7 +318,7 @@ public sealed class MelvorAutoMod : IMod
 
         // The game blocks automation for some crops (for example herbs with unmet
         // automation requirements). When free automation is on, drive the plot actions
-        // directly so those plots still harvest, replant and water.
+        // directly so those plots still harvest, compost, replant and water.
         if (!GameAccess.IsComputingOffline) ForceFarmingAutomation();
 
         // Repairs and petting are event-driven, but are held back during offline progress and
@@ -1142,7 +1142,8 @@ public sealed class MelvorAutoMod : IMod
 
     void ForceFarmingAutomation()
     {
-        if (!_settings.Automations || !_settings.NoWineCost || _passive == null) return;
+        if (!_settings.Automations || _passive == null) return;
+        bool force = _settings.NoWineCost;
 
         foreach (ActiveFarmingPlot plot in _passive.ActivePlots.Values)
         {
@@ -1150,7 +1151,17 @@ public sealed class MelvorAutoMod : IMod
 
             try
             {
+                // The game's auto-compost does nothing until a compost is selected on the plot,
+                // so pick one from the bank. This also feeds the game's own (and offline) automation.
+                if (plot.AutoCompost) EnsureCompostSelected(plot);
+                if (!force) continue;
+
                 if (plot.CanHarvest && plot.AutoHarvest) plot.Harvest();
+                // Compost can only be applied to an empty plot, so it has to go between harvest
+                // and replant. Like the game, only compost when a crop is selected to follow.
+                if (plot.CanCompost && plot.AutoCompost && plot.SelectedRecipe != null &&
+                    _bank != null && _bank.Inventory.GetQuantity(plot.SelectedCompost) > 0)
+                    plot.Compost();
                 if (plot.CanPlant && plot.AutoPlant && plot.SelectedRecipe != null) plot.Plant();
                 if (plot.CanWater && plot.AutoWater) plot.Water();
             }
@@ -1159,6 +1170,46 @@ public sealed class MelvorAutoMod : IMod
                 LogOnce("Farming automation failed: " + e.Message);
             }
         }
+    }
+
+    // Best first. Composts added by other mods or later game versions rank after these.
+    static readonly string[] CompostPriority =
+    {
+        "MelvorBase:UltraCompost",   // +60% crop yield
+        "MelvorBase:SuperCompost",   // +45%
+        "MelvorBase:Compost",        // +40%
+        "MelvorBase:Fertiliser",     // +30%
+    };
+
+    /// <summary>
+    /// Keeps a compost selected on the plot. The player's own choice is kept while it is in the
+    /// bank; when nothing is selected or it runs out, the best compost in the bank is selected.
+    /// </summary>
+    void EnsureCompostSelected(ActiveFarmingPlot plot)
+    {
+        if (_passive == null || _bank == null || !plot.Plot.Category.CanCompost) return;
+
+        Item? current = plot.SelectedCompost;
+        if (current != null && _bank.Inventory.GetQuantity(current) > 0) return;
+
+        Item? best = null;
+        int bestRank = int.MaxValue;
+        foreach (Item item in _passive.CompostItems)
+        {
+            if (_bank.Inventory.GetQuantity(item) <= 0) continue;
+            int rank = Array.IndexOf(CompostPriority, item.Id);
+            if (rank < 0) rank = CompostPriority.Length;
+            if (rank < bestRank)
+            {
+                best = item;
+                bestRank = rank;
+            }
+        }
+
+        if (best == null || ReferenceEquals(best, current)) return;
+
+        plot.SelectCompost(best);
+        _ctx.Log($"{plot.Plot.DisplayName.Text}: auto-compost now uses {best.DisplayName.GetPluralText(1)}.");
     }
 
     void TryStockMill()

@@ -1,5 +1,13 @@
-﻿MELVOR AUTO 0.3.48
+﻿MELVOR AUTO 0.3.49
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.49
+  - Auto Farmer now actually applies compost. Plots with no compost selected
+    (or whose compost ran out) get the best compost in the bank: Ultra Compost,
+    then Super Compost, Compost, Fertiliser. A compost you picked yourself is
+    kept while you still have it.
+  - Plots that the mod harvests and replants itself are now composted between
+    harvest and replant, so compost is no longer skipped on those plots.
 
 WHAT'S NEW IN 0.3.48
   - Weapon upgrades now take priority over a small evasion difference, so a
@@ -291,6 +299,9 @@ AUTO FARMER
       Switches all four automations on for every purchased plot when a character opens, so the
       game's own automation does the work, including during offline progress. A plot bought
       during the session is picked up the next time you open the game.
+      Auto-compost needs a compost selected on the plot. If none is selected, or the selected
+      one runs out, the best compost in the bank is selected (Ultra Compost, Super Compost,
+      Compost, then Fertiliser).
 
   Some recipes and higher-tier plots have their own automation requirements. The mod checks
   them and writes a clear log line for each plot that cannot be automated yet, naming the plot
