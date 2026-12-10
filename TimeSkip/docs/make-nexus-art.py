@@ -183,19 +183,19 @@ def feature_card(im, x, y, w, h, s=1.0):
                         fill=(18, 15, 11, 238), outline=BORDER, width=max(2, int(2 * s)))
 
     left = x + int(w * 0.09)
-    d.text((left, y + h * 0.24), "Offline skip",
+    d.text((left, y + h * 0.40), "Offline skip",
            font=font(FONT_BOLD, int(40 * s)), fill=CREAM, anchor="lm")
-    d.text((left, y + h * 0.44), "Choose 1 hour to 7 days",
+    d.text((left, y + h * 0.58), "Choose 1 hour to 7 days",
            font=font(FONT_SEMI, int(20 * s)), fill=MUTED, anchor="lm")
 
     right = x + w - int(w * 0.09)
-    d.text((right, y + h * 0.22), "1h to 7d",
+    d.text((right, y + h * 0.38), "1h to 7d",
            font=font(FONT_BOLD, int(58 * s)), fill=GOLD, anchor="rm")
-    d.text((right, y + h * 0.44), "then keep playing",
+    d.text((right, y + h * 0.58), "then keep playing",
            font=font(FONT_SEMI, int(18 * s)), fill=GOLD_SOFT, anchor="rm")
 
     divider = x + int(w * 0.62)
-    d.line([divider, y + h * 0.14, divider, y + h * 0.40], fill=BORDER_SOFT,
+    d.line([divider, y + h * 0.20, divider, y + h * 0.76], fill=BORDER_SOFT,
            width=max(1, int(1.5 * s)))
 
     hourglass(im, x + w * 0.50, y + h * 0.62, int(160 * s), s)
