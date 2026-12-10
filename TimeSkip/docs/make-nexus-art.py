@@ -238,7 +238,7 @@ def build_card(w, h, path=None):
     chip_x = (w - total_w) / 2
     for i, (text, kind) in enumerate([("Simulates offline progress", "dot"),
                                       ("Normal offline summary", "square"),
-                                      ("Works in combat", "check")]):
+                                      ("F4 or Mod Viewer", "check")]):
         pill(d, chip_x + i * (chip_w + chip_gap), chips_y, chip_w, chip_h,
              text, kind, s)
 
