@@ -45,7 +45,7 @@ public sealed class TimeSkipMod : IMod
     {
         _ctx = ctx;
         string modsFolder = Directory.GetParent(ctx.Directory)?.FullName ?? "";
-        TimeSkipTheme.Initialize(modsFolder);
+        TimeSkipTheme.Initialize(modsFolder, ctx.Directory);
         _window = new TimeSkipWindow(ctx, Skip);
 
         bool modViewerInstalled = File.Exists(

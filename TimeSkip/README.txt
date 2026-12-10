@@ -1,5 +1,9 @@
-TIMESKIP 0.2.4
+TIMESKIP 0.2.5
 for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.2.5
+  - TimeSkip now applies Mod Viewer's full control palette, matching its buttons and inputs.
+  - Without Mod Viewer, the window has its own theme picker saved in TimeSkip/settings.json.
 
 WHAT'S NEW IN 0.2.4
   - The manual skip now marks the game as offline before ticking. Combat relies on that

@@ -22,6 +22,7 @@ internal sealed class TimeSkipWindow
     readonly Label _selected;
     readonly Button _skip;
     readonly Label _status;
+    readonly OptionButton? _themePicker;
     double _hours = 24;
 
     public TimeSkipWindow(ModContext ctx, Action<double> onSkip)
@@ -82,6 +83,29 @@ internal sealed class TimeSkipWindow
         _hint.AddThemeFontSizeOverride("font_size", 10);
         _hint.AddThemeColorOverride("font_color", TimeSkipTheme.Muted);
         column.AddChild(_hint);
+
+        if (TimeSkipTheme.UsesOwnPicker)
+        {
+            var themeRow = new HBoxContainer();
+            themeRow.AddThemeConstantOverride("separation", 8);
+            themeRow.AddChild(new Label { Text = "Theme", CustomMinimumSize = new Vector2(76, 0) });
+            _themePicker = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            for (int i = 0; i < TimeSkipTheme.All.Count; i++)
+            {
+                _themePicker.AddItem(TimeSkipTheme.All[i].Name);
+                if (string.Equals(TimeSkipTheme.All[i].Id, TimeSkipTheme.CurrentId,
+                        StringComparison.OrdinalIgnoreCase))
+                    _themePicker.Selected = i;
+            }
+            _themePicker.ItemSelected += index =>
+            {
+                int safe = Math.Clamp((int)index, 0, TimeSkipTheme.All.Count - 1);
+                TimeSkipTheme.SelectTheme(TimeSkipTheme.All[safe].Id);
+                ApplyTheme();
+            };
+            themeRow.AddChild(_themePicker);
+            column.AddChild(themeRow);
+        }
 
         var grid = new GridContainer { Columns = 3 };
         grid.AddThemeConstantOverride("h_separation", 6);
@@ -153,6 +177,7 @@ internal sealed class TimeSkipWindow
 
     void ApplyTheme()
     {
+        _panel.Theme = TimeSkipTheme.BuildControlTheme();
         _panelStyle.BgColor = TimeSkipTheme.Panel;
         _panelStyle.BorderColor = TimeSkipTheme.Accent;
         _panel.AddThemeStyleboxOverride("panel", _panelStyle);
