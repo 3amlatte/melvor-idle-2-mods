@@ -1,5 +1,10 @@
-﻿MELVOR AUTO 0.3.47
+﻿MELVOR AUTO 0.3.48
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.48
+  - Weapon upgrades now take priority over a small evasion difference, so a
+    newly usable higher-tier weapon is equipped. The best stance for that weapon
+    is still chosen afterwards.
 
 WHAT'S NEW IN 0.3.47
   - Added a Slayer bank tab for slayer coins, task items and other slayer items.

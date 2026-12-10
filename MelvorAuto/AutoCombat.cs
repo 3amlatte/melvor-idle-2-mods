@@ -136,8 +136,8 @@ internal sealed class AutoCombat
         if (candidates.Count == 0) return;
 
         Candidate best = candidates
-            .OrderBy(c => c.Evasion)
-            .ThenByDescending(c => c.Tier)
+            .OrderByDescending(c => c.Tier)
+            .ThenBy(c => c.Evasion)
             .ThenByDescending(c => c.Item.SellsFor.Quantity)
             .ThenBy(c => c.Id, StringComparer.OrdinalIgnoreCase)
             .First();
