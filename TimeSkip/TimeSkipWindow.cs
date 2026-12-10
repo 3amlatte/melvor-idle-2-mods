@@ -70,7 +70,7 @@ internal sealed class TimeSkipWindow
         column.AddThemeConstantOverride("separation", 8);
         _panel.AddChild(column);
 
-        _title = new Label { Text = "TimeSkip" };
+        _title = new Label { Text = "Time Skip" };
         _title.AddThemeFontSizeOverride("font_size", 18);
         _title.AddThemeColorOverride("font_color", TimeSkipTheme.Accent);
         column.AddChild(_title);

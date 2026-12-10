@@ -54,7 +54,7 @@ internal static class Mods
 
             list.Add(new ModEntry
             {
-                Name = folder,
+                Name = FriendlyName(folder),
                 Assembly = info.Name,
                 Group = GroupForFolder(sub, folder, info.Name, groups),
                 Path = sub,
@@ -84,6 +84,11 @@ internal static class Mods
             });
         }
     }
+
+    static string FriendlyName(string folder) =>
+        string.Equals(folder, "TimeSkip", StringComparison.OrdinalIgnoreCase)
+            ? "Time Skip"
+            : folder;
 
     static string GroupForFolder(string path, string folder, string assembly,
         Dictionary<string, string> groups)

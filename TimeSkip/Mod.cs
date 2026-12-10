@@ -56,7 +56,7 @@ public sealed class TimeSkipMod : IMod
             try
             {
                 // No Mod Viewer: F4 opens it, and the loader's Mods menu lists it too.
-                ctx.AddWindow("TimeSkip", Toggle, Key.F4);
+                ctx.AddWindow("Time Skip", Toggle, Key.F4);
             }
             catch (Exception e)
             {

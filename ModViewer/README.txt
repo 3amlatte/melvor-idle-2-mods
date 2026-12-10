@@ -1,5 +1,8 @@
-MOD VIEWER 0.1.32
+MOD VIEWER 0.1.33
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.33
+  - TimeSkip is listed as "Time Skip".
 
 WHAT'S NEW IN 0.1.32
   - Never Idle has a settings page with skill and activity selectors.
