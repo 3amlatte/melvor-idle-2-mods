@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Text.Json;
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.CombatEffects;
 using GamesByMalcs.Melvor2.Data;
 using GamesByMalcs.Melvor2.Localization;
 using GamesByMalcs.Melvor2.Modifiers;
+using GamesByMalcs.Melvor2.OfflineProgress;
 using Godot;
 using MelvorModLoader;
 
@@ -30,13 +32,25 @@ public sealed class TimeSkipMod : IMod
 
     ModContext _ctx = null!;
     TimeSkipWindow _window = null!;
+    Godot.Timer? _pulse;
     int _frame;
 
     string _status = "Open a character first.";
     bool _capActive;
+    bool _offlineFlagSet;
+    bool _progressWarned;
+    bool _recovering;
+    double _skipStartedMs;
+    double _lastProgressMs;
+    double _lastProgress = -1;
     ModifierSystem? _mods;
     Game? _game;
+    object? _state;
+    ProgressCounter? _counter;
     double _skipHours;
+
+    static readonly PropertyInfo? s_stateProperty = typeof(Main).GetProperty(
+        "InternalState", BindingFlags.Instance | BindingFlags.NonPublic);
 
     static ModifierValues? s_values;
     static Game? s_valuesFor;
@@ -65,6 +79,19 @@ public sealed class TimeSkipMod : IMod
         }
 
         ctx.Frame += OnFrame;
+
+        // Timers keep processing while the SceneTree is paused, unlike the loader's frame
+        // callback. Use one to report elapsed time and progress during the offline simulation.
+        _pulse = new Godot.Timer
+        {
+            WaitTime = 1.0,
+            Autostart = true,
+            OneShot = false,
+            ProcessMode = Node.ProcessModeEnum.Always
+        };
+        _pulse.Timeout += OnPulse;
+        ctx.Tree.Root.AddChild(_pulse);
+
         ctx.Log(modViewerInstalled
             ? "Loaded. Mod Viewer is installed; open TimeSkip by clicking its name there."
             : "Loaded. Press F4 to open TimeSkip.");
@@ -85,20 +112,143 @@ public sealed class TimeSkipMod : IMod
         {
             // The old character is gone; its modifier values went with it.
             _capActive = false;
+            _offlineFlagSet = false;
             _mods = null;
             _game = null;
+            _state = null;
+            _counter = null;
         }
 
         if (_capActive && !GameAccess.IsComputingOffline)
         {
+            double seconds = ElapsedSeconds();
             RemoveCap();
+            _offlineFlagSet = false;
             _status = $"Finished skipping {Duration.Format(_skipHours)}.";
+            _ctx.Log($"Skip {Duration.Format(_skipHours)} finished in {FormatElapsed(seconds)}.");
+        }
+        else if (_offlineFlagSet && !_capActive && !GameAccess.IsComputingOffline)
+        {
+            // Safety net: never leave the game marked offline after a skip that was refused.
+            ClearOfflineFlag(_game);
+            _offlineFlagSet = false;
         }
 
         if (_window.Visible)
         {
             _window.RefreshTheme();
             UpdateWindow();
+        }
+    }
+
+    void OnPulse()
+    {
+        if (!_capActive || _recovering || !GameAccess.IsComputingOffline) return;
+
+        double seconds = ElapsedSeconds();
+        (double Current, double Max)? progress = ReadProgress();
+        string? percent = null;
+
+        if (progress is { } value && value.Max > 0)
+        {
+            double current = value.Current;
+            double max = value.Max;
+            percent = (Math.Clamp(current / max * 100.0, 0.0, 100.0)).ToString("0") + "%";
+
+            if (current > _lastProgress + 0.0001 || _lastProgress < 0)
+            {
+                _lastProgress = current;
+                _lastProgressMs = Time.GetTicksMsec();
+            }
+            else if (seconds >= 120 && Time.GetTicksMsec() - _lastProgressMs >= 90_000)
+            {
+                // The game's tick loop has stopped advancing. It has no error handling of its
+                // own, so an exception there leaves the offline screen up forever.
+                ForceFinish();
+                return;
+            }
+        }
+        else if (!_progressWarned)
+        {
+            _progressWarned = true;
+            _ctx.Log("Could not read the offline progress counter; the skip will still finish normally.");
+        }
+
+        string detail = FormatElapsed(seconds);
+        string status = percent == null
+            ? $"Skipping {Duration.Format(_skipHours)}... {detail} elapsed"
+            : $"Skipping {Duration.Format(_skipHours)}... {percent} ({detail})";
+
+        _status = status;
+        _window.SetStatus(status);
+    }
+
+    double ElapsedSeconds() =>
+        Math.Max(0, (Time.GetTicksMsec() - _skipStartedMs) / 1000.0);
+
+    static string FormatElapsed(double seconds)
+    {
+        if (seconds < 60) return $"{seconds:0}s";
+        if (seconds < 3600) return $"{(int)(seconds / 60)}m {seconds % 60:00}s";
+        return $"{(int)(seconds / 3600)}h {(int)(seconds % 3600 / 60)}m";
+    }
+
+    bool ResolveOffline()
+    {
+        try
+        {
+            Main? main = GameAccess.FindNode<Main>();
+            _state = main == null ? null : s_stateProperty?.GetValue(main);
+            _counter = _state?.GetType()
+                .GetProperty("OfflineCounter", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?.GetValue(_state) as ProgressCounter;
+            return _counter != null;
+        }
+        catch
+        {
+            _state = null;
+            _counter = null;
+            return false;
+        }
+    }
+
+    (double Current, double Max)? ReadProgress()
+    {
+        if (_counter == null && !ResolveOffline()) return null;
+
+        try { return _counter?.GetProgress(); }
+        catch { return null; }
+    }
+
+    void ForceFinish()
+    {
+        _recovering = true;
+        _ctx.Log("Offline progress stopped advancing for 90 seconds; finishing the skip and restoring the game.");
+        try
+        {
+            if ((_state == null || _counter == null) && !ResolveOffline())
+            {
+                _ctx.Log("Could not find the game state to finish the stalled skip.");
+                return;
+            }
+
+            (double _, double max) = _counter!.GetProgress();
+            _counter.SetProgress(max);
+
+            _state!.GetType()
+                .GetMethod("ExitOfflineMode", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?.Invoke(_state, null);
+
+            _status = $"Finished skipping {Duration.Format(_skipHours)} (the calculation stalled).";
+            _window.SetStatus(_status);
+        }
+        catch (Exception e)
+        {
+            _ctx.Log("Could not finish the stalled skip: " + (e.InnerException?.Message ?? e.Message));
+        }
+        finally
+        {
+            _recovering = false;
         }
     }
 
@@ -137,11 +287,16 @@ public sealed class TimeSkipMod : IMod
         {
             _game = game;
             _mods = Accessors.ModifiersOf(game);
+            _skipStartedMs = Time.GetTicksMsec();
+            _lastProgressMs = _skipStartedMs;
+            _lastProgress = -1;
+            _progressWarned = false;
 
             // One extra hour of headroom over the requested skip.
             _mods.AddOrUpdate(CapSource, Values(game), (hours + 1) * 3_600_000);
             _capActive = true;
             _skipHours = hours;
+            ResolveOffline();
 
             double capHours = game.OfflineProgress.Component.MaxOfflineTime / 3_600_000.0;
             _ctx.Log($"Skip {Duration.Format(hours)}: temporary offline cap is {capHours:N0} hours.");
@@ -151,10 +306,13 @@ public sealed class TimeSkipMod : IMod
             _window.SetSkipEnabled(false);
 
             // The game's manual offline request path does not set the offline flag the way
-            // the sleep/wake path does. Combat relies on that flag while it ticks, so set it
-            // before asking for the skip; OnOfflineProgressEnd clears it and shows the summary.
+            // the sleep/wake path does. Set it so the skipped time is treated as offline, but
+            // only keep it if the game actually accepts the request.
             if (!GameAccess.IsComputingOffline)
+            {
                 game.OnOfflineProgressStart();
+                _offlineFlagSet = true;
+            }
 
             // The game copies MaxOfflineTime into its progress counter synchronously before
             // it starts the background tick loop, so the temporary cap does its job here.
@@ -162,16 +320,48 @@ public sealed class TimeSkipMod : IMod
 
             if (!GameAccess.IsComputingOffline)
             {
+                // The game only accepts a manual request while it is in its normal process
+                // state. Clear the flag so a refused request cannot leave the game stuck.
+                if (_offlineFlagSet)
+                {
+                    ClearOfflineFlag(game);
+                    _offlineFlagSet = false;
+                }
                 RemoveCap();
-                _status = "Could not start the skip. Open a character and try again.";
+                _status = "Could not start the skip. Try again once the game is back on the normal screen.";
+                _ctx.Log("Skip refused: the game was not in a state that accepts offline progress.");
                 UpdateWindow();
+            }
+            else
+            {
+                _ctx.Log($"Skip {Duration.Format(hours)}: offline simulation started; " +
+                         "combat skips run every fight and can take several minutes.");
             }
         }
         catch (Exception e)
         {
+            if (_offlineFlagSet) ClearOfflineFlag(_game);
+            _offlineFlagSet = false;
             RemoveCap();
             _status = $"Could not skip: {e.Message}";
+            _ctx.Log("Skip failed: " + e.Message);
             UpdateWindow();
+        }
+    }
+
+    void ClearOfflineFlag(Game? game)
+    {
+        if (game == null) return;
+
+        try
+        {
+            PropertyInfo? property = game.Flags.GetType().GetProperty("IsOffline");
+            if (property is { CanWrite: true })
+                property.SetValue(game.Flags, false);
+        }
+        catch (Exception e)
+        {
+            _ctx.Log("Could not clear the offline flag: " + e.Message);
         }
     }
 

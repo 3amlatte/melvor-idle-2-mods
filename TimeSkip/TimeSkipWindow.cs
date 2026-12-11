@@ -77,7 +77,7 @@ internal sealed class TimeSkipWindow
 
         _hint = new Label
         {
-            Text = "Skip forward by simulating the selected time. The game pauses, runs the offline calculation, then shows its summary.",
+            Text = "Skip forward by simulating the selected time. The game pauses, runs the offline calculation, then shows its summary. Combat skips simulate every fight and can take several minutes.",
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         _hint.AddThemeFontSizeOverride("font_size", 10);

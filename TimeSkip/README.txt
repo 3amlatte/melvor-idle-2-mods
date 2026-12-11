@@ -1,13 +1,20 @@
-TIME SKIP 0.2.5
-for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
+TIME SKIP 0.2.6
+for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.2.6
+  - The window now shows progress and elapsed time while the game calculates, so long
+    combat skips no longer look frozen.
+  - If the game's offline calculation stops advancing for 90 seconds, Time Skip finishes
+    it and restores the game instead of leaving the offline screen stuck.
+  - A skip that the game refuses no longer leaves the game marked as offline.
 
 WHAT'S NEW IN 0.2.5
   - TimeSkip now applies Mod Viewer's full control palette, matching its buttons and inputs.
   - Without Mod Viewer, the window has its own theme picker saved in TimeSkip/settings.json.
 
 WHAT'S NEW IN 0.2.4
-  - The manual skip now marks the game as offline before ticking. Combat relies on that
-    flag, so combat skips no longer leave the offline screen stuck.
+  - The manual skip now marks the game as offline before ticking, so the skipped time counts
+    as offline in statistics and time-of-day instead of as online play.
 
 WHAT'S NEW IN 0.2.1
   - Mod Viewer integration: click TimeSkip's name to open the window; when Mod Viewer is
@@ -39,7 +46,9 @@ HOW IT WORKS
 THINGS TO KNOW
   - The character really advances: crops grow, actions complete and combat is simulated.
     The game saves normally when you exit.
-  - Long skips take a few seconds to simulate, because the game runs every missed tick.
+  - Long skips take time to simulate, because the game runs every missed tick. Combat is the
+    slowest: a 24-hour or multi-day combat skip can take several minutes. The window shows
+    progress and elapsed time while it works.
   - The offline summary appears after the skip, so you can see what happened.
   - This is a cheat: it gives you time without waiting for it.
 
