@@ -1,5 +1,12 @@
-NEVER IDLE 0.1.2
+NEVER IDLE 0.1.3
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.3
+  - Activities now show their category or location and required level, such as
+    "Calm Shallows (Shallow Shores, Lv 6)".
+  - Lists are sorted by level, so each skill reads as a progression instead of an
+    alphabetical pile.
+  - Woodcutting and Mining activities now appear and start correctly.
 
 Starts your chosen activity again whenever the character has no action running, so
 the character is never left idle. It also starts the activity before load-time
@@ -15,8 +22,9 @@ SUPPORTED SKILLS
   Runecrafting, Herblore, Beastcrafting, Astrology, Agility, Hunting and Thieving.
 
   The activity list is built from the game's data when a character is opened.
-  If an activity's requirements or materials are missing, Never Idle keeps
-  retrying and writes the reason to the log.
+  Each entry shows its category or location and required level, and the list is
+  sorted by level. If an activity's requirements or materials are missing, Never
+  Idle keeps retrying and writes the reason to the log.
 
 HOW IT WORKS
   It watches the game's active-action list. When that list is empty, it selects

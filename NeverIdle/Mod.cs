@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Text.Json;
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.Actions;
+using GamesByMalcs.Melvor2.Components.Experience;
 using GamesByMalcs.Melvor2.Entities;
 using Godot;
 using MelvorModLoader;
@@ -19,6 +20,8 @@ public sealed class NeverIdleMod : IMod
     {
         public string Id { get; set; } = "";
         public string Name { get; set; } = "";
+        public string Group { get; set; } = "";
+        public int Level { get; set; }
     }
 
     internal sealed class SkillOption
@@ -222,7 +225,7 @@ public sealed class NeverIdleMod : IMod
                     activities = ReadActiveRecipes(action);
 
                 if (activities.Count == 0) continue;
-                activities.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+                activities.Sort(CompareActivities);
                 available.Skills.Add(new SkillOption { Id = id, Name = display, Activities = activities });
             }
             catch (Exception e)
@@ -318,12 +321,10 @@ public sealed class NeverIdleMod : IMod
     static List<ActivityOption> ReadValues(object action, string dictionaryName)
     {
         var result = new List<ActivityOption>();
-        foreach (var (_, value) in Pairs(action, dictionaryName))
+        foreach (var (key, value) in Pairs(action, dictionaryName))
         {
-            string id = StringOf(value, "Id");
-            string name = DisplayNameOf(value);
-            if (id.Length > 0 && name.Length > 0)
-                result.Add(new ActivityOption { Id = id, Name = name });
+            ActivityOption? option = Describe(key, value);
+            if (option != null) result.Add(option);
         }
         return result;
     }
@@ -331,14 +332,85 @@ public sealed class NeverIdleMod : IMod
     static List<ActivityOption> ReadActiveRecipes(object action, string propertyName = "ActiveRecipes")
     {
         var result = new List<ActivityOption>();
-        foreach (var (key, _) in Pairs(action, propertyName))
+        foreach (var (key, value) in Pairs(action, propertyName))
         {
-            string id = StringOf(key, "Id");
-            string name = DisplayNameOf(key);
-            if (id.Length > 0 && name.Length > 0)
-                result.Add(new ActivityOption { Id = id, Name = name });
+            ActivityOption? option = Describe(key, value);
+            if (option != null) result.Add(option);
         }
         return result;
+    }
+
+    static ActivityOption? Describe(object key, object? value)
+    {
+        string id = StringOf(key, "Id");
+        string name = DisplayNameOf(key);
+        if (id.Length == 0 || name.Length == 0) return null;
+
+        string group = GroupOf(key, value);
+        if (string.Equals(group, name, StringComparison.OrdinalIgnoreCase))
+            group = "";
+
+        int level = LevelOf(key);
+        if (level == 0) level = LevelOf(value);
+
+        string label = name;
+        if (group.Length > 0 && level > 0) label += $" ({group}, Lv {level})";
+        else if (group.Length > 0) label += $" ({group})";
+        else if (level > 0) label += $" (Lv {level})";
+
+        return new ActivityOption { Id = id, Name = label, Group = group, Level = level };
+    }
+
+    static string GroupOf(object key, object? value)
+    {
+        object? group = GetProperty(key, "Location");
+        if (group == null) group = GetProperty(key, "Category");
+        if (group == null && value != null)
+        {
+            group = GetProperty(value, "Location");
+            if (group == null) group = GetProperty(value, "Category");
+        }
+
+        return group == null ? "" : DisplayNameOf(group);
+    }
+
+    static int LevelOf(object? target)
+    {
+        if (target == null) return 0;
+
+        if (GetProperty(target, "Level") is int direct && direct > 0)
+            return direct;
+
+        object? requirements = GetProperty(target, "Requirements");
+        if (requirements != null &&
+            GetProperty(requirements, "Conditions") is IEnumerable conditions)
+        {
+            foreach (object? condition in conditions)
+            {
+                if (condition is LevelCondition level && level.Level > 0)
+                    return level.Level;
+            }
+        }
+
+        object? recipe = GetProperty(target, "Recipe");
+        if (recipe != null && !ReferenceEquals(recipe, target))
+            return LevelOf(recipe);
+
+        return 0;
+    }
+
+    static int CompareActivities(ActivityOption a, ActivityOption b)
+    {
+        if (a.Level != b.Level)
+        {
+            if (a.Level == 0) return 1;
+            if (b.Level == 0) return -1;
+            return a.Level.CompareTo(b.Level);
+        }
+
+        int byName = string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+        if (byName != 0) return byName;
+        return string.Compare(a.Group, b.Group, StringComparison.OrdinalIgnoreCase);
     }
 
     static bool StartFishing(object action, string id)
@@ -404,9 +476,9 @@ public sealed class NeverIdleMod : IMod
 
     static bool SelectValue(object action, string dictionaryName, string methodName, string id)
     {
-        foreach (var (_, value) in Pairs(action, dictionaryName))
+        foreach (var (key, value) in Pairs(action, dictionaryName))
         {
-            if (!string.Equals(StringOf(value, "Id"), id, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!string.Equals(StringOf(key, "Id"), id, StringComparison.OrdinalIgnoreCase)) continue;
             return Invoke(action, methodName, value);
         }
         return false;
