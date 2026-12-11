@@ -33,6 +33,9 @@ public sealed class BetterAstrologyMod : IMod
     static readonly Source XpSource = new("Better Astrology: XP multiplier");
     static readonly Source ShootyPetSource = new("Better Astrology: Shooty pet bonus");
 
+    static readonly FieldInfo? s_minorThresholds = typeof(AstrologyConstellation)
+        .GetField("_minorNodeUnlockKnowledge", BindingFlags.Instance | BindingFlags.NonPublic);
+
     static readonly MethodInfo s_sightingBase =
         typeof(AstrologyItemEvent).GetProperty("BaseQuantity")!.GetSetMethod(true)!;
     static readonly MethodInfo s_sightingScaling =
@@ -871,6 +874,9 @@ public sealed class BetterAstrologyMod : IMod
             int globalMajor = 0;
 
             foreach (ActiveAstrologyConstellation constellation in constellations)
+                EnsureMinorThresholds(constellation.Constellation);
+
+            foreach (ActiveAstrologyConstellation constellation in constellations)
             {
                 int baseMinor = constellation.Constellation.ComputeAvailableMinorNodeCount(
                     constellation.Knowledge);
@@ -892,14 +898,49 @@ public sealed class BetterAstrologyMod : IMod
 
                 int perMajor = Math.Max(1, constellation.Constellation.MinorNodesPerMajorNode);
                 int maxMajor = constellation.Constellation.MinorNodes.Count / perMajor;
+
+                // Major stars are normally earned from minor nodes actually unlocked. If the
+                // next minor nodes are gated behind a major star (some modded constellations do
+                // this), that can deadlock at the end of the constellation. Count the minor
+                // nodes the constellation's knowledge or shared points have made available,
+                // not only the ones already spent.
+                int baseMinor = constellation.Constellation.ComputeAvailableMinorNodeCount(
+                    constellation.Knowledge);
+                int effectiveMinor = Math.Max(baseMinor, sharedMinor);
                 int sharedMajor = Math.Min(
-                    maxMajor, constellation.MajorNodeUnlockCount + globalMajor);
+                    maxMajor,
+                    Math.Max(
+                        constellation.MajorNodeUnlockCount + globalMajor,
+                        effectiveMinor / perMajor));
                 Accessors.SetAvailableMajorNodeCount(constellation, sharedMajor);
             }
         }
         catch (Exception e)
         {
             _ctx.Log($"Could not share Astrology node points: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    void EnsureMinorThresholds(AstrologyConstellation constellation)
+    {
+        try
+        {
+            if (s_minorThresholds?.GetValue(constellation) is not List<int> thresholds) return;
+
+            int nodes = constellation.MinorNodes.Count;
+            if (thresholds.Count == 0 || thresholds.Count >= nodes) return;
+
+            int original = thresholds.Count;
+            int last = thresholds[^1];
+            for (int i = original; i < nodes; i++)
+                thresholds.Add(last + (i - original + 1));
+
+            _ctx.Log($"{constellation.DisplayName.Text}: added {nodes - original} minor-node thresholds " +
+                     $"(the data has {nodes} nodes but only {original} thresholds).");
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not extend minor-node thresholds for {constellation.Id}: {e.Message}");
         }
     }
 

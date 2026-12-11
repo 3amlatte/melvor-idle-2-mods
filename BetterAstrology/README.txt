@@ -1,5 +1,15 @@
-﻿BETTER ASTROLOGY 0.1.3
+﻿BETTER ASTROLOGY 0.1.4
 for Melvor Idle 2 (tested on 0.11.8-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.4
+  - Constellations with more minor nodes than knowledge thresholds, which is common with
+    modded constellations, can now unlock every node. The missing thresholds are extended
+    when the Astrology page is open.
+  - A constellation's major stars can now become available from the minor nodes your
+    knowledge or shared points have reached, not only the nodes already spent. This stops
+    the last few nodes deadlocking behind a major star in modded constellations such as
+    Leadership.
+  - Fixed the last few minor nodes refusing to unlock with constellation-adding mods.
 
 WHAT'S NEW IN 0.1.3
   - Shooty's custom owl art now defaults to the flatter default-pet style.
