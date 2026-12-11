@@ -1,5 +1,10 @@
-﻿MELVOR AUTO 0.3.50
+﻿MELVOR AUTO 0.3.51
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.51
+  - Auto Open Items no longer opens chests during offline progress or a Time Skip. It opens
+    them once the game is back online, so long skips are not slowed down by thousands of
+    chest openings.
 
 WHAT'S NEW IN 0.3.50
   - Farming compost now defaults to Fertiliser instead of picking the best type.

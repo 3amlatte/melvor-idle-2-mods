@@ -534,6 +534,11 @@ public sealed class MelvorAutoMod : IMod
     void Open(Item item, int quantity)
     {
         if (_bank == null) return;
+
+        // Opening chests while the game is calculating offline progress is very expensive and
+        // can make a long Time Skip look frozen. SweepOpenables opens them once it is done.
+        if (GameAccess.IsComputingOffline) return;
+
         _depth++;
         try { _bank.ItemOpening.OpenItem(item, quantity); }
         catch (Exception e) { LogOnce($"Open failed for {item.Id}: {e.Message}"); }
