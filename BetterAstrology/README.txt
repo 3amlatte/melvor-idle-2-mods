@@ -1,5 +1,12 @@
-﻿BETTER ASTROLOGY 0.1.5
+﻿BETTER ASTROLOGY 0.1.6
 for Melvor Idle 2 (tested on 0.11.8-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.6
+  - When all knowledge thresholds are reached but some minor nodes are still locked by
+    a skill level, the ETA line now names the missing requirement, for example
+    "Farming Level 70 required", instead of saying all unlocks are complete.
+  - If a locked node has no missing skill level but another requirement is not met, it
+    says "Requirements not met"; if the remaining nodes are ready, it says "Ready to unlock".
 
 WHAT'S NEW IN 0.1.5
   - Every constellation now has a small Reset button beside the Major/Minor Nodes

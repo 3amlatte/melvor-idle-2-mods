@@ -2,8 +2,10 @@
 using System.Text.Json;
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.CombatEffects;
+using GamesByMalcs.Melvor2.Components.Experience;
 using GamesByMalcs.Melvor2.Components.Pets;
 using GamesByMalcs.Melvor2.Components.PetsCompletion;
+using GamesByMalcs.Melvor2.Conditions;
 using GamesByMalcs.Melvor2.Core;
 using GamesByMalcs.Melvor2.Data;
 using GamesByMalcs.Melvor2.Data.Currencies;
@@ -1477,7 +1479,18 @@ public sealed class BetterAstrologyMod : IMod
 
         if (next == null)
         {
-            _panelEta.Text = "All unlocks complete";
+            string? missing = MissingMinorRequirement(constellation);
+            if (missing != null)
+            {
+                _panelEta.Text = missing;
+                _panelEta.TooltipText = "";
+                if (defaultCost != null) defaultCost.Visible = false;
+                return;
+            }
+
+            bool ready = constellation.Constellation.MinorNodes.Any(node =>
+                !constellation.IsMinorNodeUnlocked(node) && node.UnlockRequirements.AreMet);
+            _panelEta.Text = ready ? "Ready to unlock" : "All unlocks complete";
             _panelEta.TooltipText = "";
             if (defaultCost != null) defaultCost.Visible = false;
             return;
@@ -1563,6 +1576,39 @@ public sealed class BetterAstrologyMod : IMod
         {
             _ctx.Log($"Could not add the constellation upgrade marker: {e.GetType().Name}");
         }
+    }
+
+    string? MissingMinorRequirement(ActiveAstrologyConstellation constellation)
+    {
+        var levels = new List<string>();
+        bool other = false;
+
+        foreach (AstrologyNode node in constellation.Constellation.MinorNodes)
+        {
+            if (constellation.IsMinorNodeUnlocked(node)) continue;
+
+            ConditionGroup requirements = node.UnlockRequirements;
+            if (requirements == null || requirements.AreMet) continue;
+
+            foreach (Condition condition in requirements.Conditions)
+            {
+                if (condition.IsMet) continue;
+                if (condition is LevelCondition level && level.Component?.Entity != null)
+                {
+                    string skill = level.Component.Entity.DisplayName.Text;
+                    string text = $"{skill} Level {level.Level}";
+                    if (!levels.Contains(text)) levels.Add(text);
+                }
+                else
+                {
+                    other = true;
+                }
+            }
+        }
+
+        if (levels.Count > 0) return string.Join(", ", levels) + " required";
+        if (other) return "Requirements not met";
+        return null;
     }
 
     void UpdateBadges()
