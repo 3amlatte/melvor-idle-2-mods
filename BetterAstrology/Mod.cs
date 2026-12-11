@@ -36,6 +36,12 @@ public sealed class BetterAstrologyMod : IMod
     static readonly FieldInfo? s_minorThresholds = typeof(AstrologyConstellation)
         .GetField("_minorNodeUnlockKnowledge", BindingFlags.Instance | BindingFlags.NonPublic);
 
+    static readonly PropertyInfo? s_unlockedMinorNodes = typeof(ActiveAstrologyConstellation)
+        .GetProperty("UnlockedMinorNodes", BindingFlags.Instance | BindingFlags.NonPublic);
+
+    static readonly PropertyInfo? s_unlockedMajorNodes = typeof(ActiveAstrologyConstellation)
+        .GetProperty("UnlockedMajorNodes", BindingFlags.Instance | BindingFlags.NonPublic);
+
     static readonly MethodInfo s_sightingBase =
         typeof(AstrologyItemEvent).GetProperty("BaseQuantity")!.GetSetMethod(true)!;
     static readonly MethodInfo s_sightingScaling =
@@ -78,6 +84,9 @@ public sealed class BetterAstrologyMod : IMod
     TextureRect? _panelPet;
     Label? _panelEta;
     CurrentConstellationView? _panelView;
+    Button? _resetButton;
+    CanvasItem? _majorMain;
+    CanvasItem? _minorMain;
     readonly List<SelectConstellationView> _selectViews = new();
     readonly List<(SelectConstellationView View, TextureRect Badge)> _badges = new();
     readonly HashSet<string> _majorGateLogged = new(StringComparer.OrdinalIgnoreCase);
@@ -134,6 +143,7 @@ public sealed class BetterAstrologyMod : IMod
     {
         if (!GodotObject.IsInstanceValid(view)) return;
         WidenPanel(view);
+        AddResetButton(view);
         AddPanelEta(view);
         ApplyConstellationColour(view);
         RenameKnowledgeLabel(view);
@@ -179,6 +189,130 @@ public sealed class BetterAstrologyMod : IMod
         {
             _ctx.Log($"Could not widen the Astrology panel: {e.GetType().Name}: {e.Message}");
         }
+    }
+
+    void AddResetButton(CurrentConstellationView view)
+    {
+        if (view.HasMeta("better_astrology_reset")) return;
+
+        try
+        {
+            Node? majorButton = FindFirst(view, "MajorNodeButton", "MajorNodesButton");
+            Node? minorButton = FindFirst(view, "MinorNodeButton", "MinorNodesButton");
+            Node? row = minorButton?.GetParent() ?? majorButton?.GetParent();
+            if (row == null)
+            {
+                _ctx.Log("Could not find the Major/Minor Nodes row to add the reset button.");
+                return;
+            }
+
+            var button = new Button
+            {
+                Name = "BetterAstrologyResetNodes",
+                Text = "Reset",
+                TooltipText = "Reset all unlocked minor nodes in this constellation",
+                CustomMinimumSize = new Vector2(48, 22),
+                FocusMode = Control.FocusModeEnum.None,
+                SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd
+            };
+            button.AddThemeFontSizeOverride("font_size", 10);
+            button.Pressed += () => ResetNodes(view);
+            row.AddChild(button);
+
+            if (majorButton is BaseButton major) major.Pressed += UpdateResetButton;
+            if (minorButton is BaseButton minor) minor.Pressed += UpdateResetButton;
+
+            _resetButton = button;
+            _majorMain = FindFirst(view, "MajorNodeMainContainer", "MajorNodesMainContainer")
+                as CanvasItem;
+            _minorMain = FindFirst(view, "MinorNodeMainContainer", "MinorNodesMainContainer")
+                as CanvasItem;
+            view.SetMeta("better_astrology_reset", true);
+            UpdateResetButton();
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not add the Astrology reset button: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    static Node? FindFirst(Node root, params string[] names)
+    {
+        foreach (string name in names)
+        {
+            Node? found = root.FindChild(name, true, false);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    void UpdateResetButton()
+    {
+        if (_resetButton == null || !GodotObject.IsInstanceValid(_resetButton)) return;
+
+        bool major = _majorMain != null && GodotObject.IsInstanceValid(_majorMain) && _majorMain.Visible;
+        bool minor = _minorMain != null && GodotObject.IsInstanceValid(_minorMain) && _minorMain.Visible;
+
+        _resetButton.Visible = major || minor;
+        _resetButton.Text = "Reset";
+        _resetButton.TooltipText = major
+            ? "Reset all unlocked major nodes in this constellation"
+            : "Reset all unlocked minor nodes in this constellation";
+    }
+
+    void ResetNodes(CurrentConstellationView view)
+    {
+        if (GameAccess.IsComputingOffline || _mods == null) return;
+
+        bool major = _majorMain != null && GodotObject.IsInstanceValid(_majorMain) && _majorMain.Visible;
+        bool minor = !major && _minorMain != null && GodotObject.IsInstanceValid(_minorMain) && _minorMain.Visible;
+        if (!major && !minor) return;
+
+        try
+        {
+            ActiveAstrologyConstellation? constellation;
+            try { constellation = Accessors.ConstellationOf(view); }
+            catch { constellation = null; }
+            if (constellation == null) return;
+
+            PropertyInfo? property = major ? s_unlockedMajorNodes : s_unlockedMinorNodes;
+            if (property?.GetValue(constellation) is not HashSet<AstrologyNode> unlocked ||
+                unlocked.Count == 0)
+                return;
+
+            int count = unlocked.Count;
+            foreach (AstrologyNode node in unlocked)
+                _mods.Remove(constellation.Constellation, node.Bonuses);
+
+            unlocked.Clear();
+
+            if (minor && constellation.Constellation.PerMinorNodeBonuses != null)
+                _mods.Remove(constellation.Constellation, constellation.Constellation.PerMinorNodeBonuses);
+
+            // Force a UI refresh even when the available count recomputes to the same value.
+            Accessors.SetAvailableMinorNodeCount(constellation, 0);
+            Accessors.SetAvailableMajorNodeCount(constellation, 0);
+            view.Update();
+            RefreshNodeViews(view);
+            ApplySharedNodePoints();
+            UpdateResetButton();
+
+            _ctx.Log($"Reset {count} { (major ? "major" : "minor") } node(s) for " +
+                     $"{constellation.Constellation.DisplayName.Text}.");
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not reset Astrology nodes: {e.GetType().Name}: {e.Message}");
+        }
+    }
+
+    static void RefreshNodeViews(Node node)
+    {
+        if (node is MinorNodeView minor) minor.Update();
+        if (node is MajorNodeView major) major.Update();
+
+        foreach (Node child in node.GetChildren())
+            RefreshNodeViews(child);
     }
 
     void AddPanelEta(CurrentConstellationView view)
@@ -680,6 +814,8 @@ public sealed class BetterAstrologyMod : IMod
         }
 
         if (!astrologyVisible) return;
+
+        UpdateResetButton();
 
         if (!_headerDiagLogged)
         {

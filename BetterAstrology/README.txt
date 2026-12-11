@@ -1,5 +1,10 @@
-﻿BETTER ASTROLOGY 0.1.4
+﻿BETTER ASTROLOGY 0.1.5
 for Melvor Idle 2 (tested on 0.11.8-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.5
+  - Every constellation now has a small Reset button beside the Major/Minor Nodes
+    tabs. It resets all unlocked nodes of the selected type for that constellation,
+    so the points can be spent again.
 
 WHAT'S NEW IN 0.1.4
   - Constellations with more minor nodes than knowledge thresholds, which is common with
