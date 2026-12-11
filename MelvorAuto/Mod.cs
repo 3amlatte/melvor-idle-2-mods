@@ -1114,6 +1114,7 @@ public sealed class MelvorAutoMod : IMod
         if (_farming == null || _passive == null) return;
 
         int purchased = 0;
+        Item? compost = FindCompost();
 
         foreach (ActiveFarmingPlot plot in _passive.ActivePlots.Values)
         {
@@ -1125,6 +1126,20 @@ public sealed class MelvorAutoMod : IMod
             plot.AutoHarvest = on;
             plot.AutoWater = on;
             plot.AutoCompost = on;
+
+            if (on && compost != null)
+            {
+                try
+                {
+                    if (plot.SelectedCompost == null ||
+                        _bank?.Inventory.GetQuantity(plot.SelectedCompost) <= 0)
+                        plot.SelectCompost(compost);
+                }
+                catch (Exception e)
+                {
+                    LogOnce("Could not select compost for " + plot.Plot.DisplayName.Text + ": " + e.Message);
+                }
+            }
 
             ActiveFarmingRecipe? recipe = plot.SelectedRecipe ?? plot.PlantedRecipe;
             if (recipe?.AutomationRequirements is { } requirements && !requirements.AreMet)
@@ -1138,6 +1153,34 @@ public sealed class MelvorAutoMod : IMod
             }
         }
 
+    }
+
+    Item? FindCompost()
+    {
+        if (_game == null || _bank == null) return null;
+
+        Item? best = null;
+        int bestScore = -1;
+        foreach (Item item in _game.Data.GetDataRegistryOutput<Item>().GetAllObjects())
+        {
+            if (!item.Capabilities.Contains<CompostCapability>()) continue;
+            int quantity = _bank.Inventory.GetQuantity(item);
+            if (quantity <= 0) continue;
+
+            string text = (item.Id + " " + item.DisplayName.GetPluralText(1)).ToLowerInvariant();
+            int tier = text.Contains("ultra") ? 5
+                : text.Contains("mega") ? 4
+                : text.Contains("super") ? 3
+                : text.Contains("rich") ? 2
+                : 1;
+            int score = tier * 1_000_000 + quantity;
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = item;
+            }
+        }
+        return best;
     }
 
     void ForceFarmingAutomation()

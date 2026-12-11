@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.48
+﻿MELVOR AUTO 0.3.49
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.49
+  - Fixed tier detection for names that contain another tier, such as Dawnsteel
+    (which also contains "steel"). Auto Combat now upgrades to the correct weapon.
+  - Farming automation now chooses an available compost item for every plot, so
+    herb and tree plots get compost too.
 
 WHAT'S NEW IN 0.3.48
   - Weapon upgrades now take priority over a small evasion difference, so a

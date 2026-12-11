@@ -292,11 +292,13 @@ internal sealed class AutoCombat
     static int TierRank(Item item)
     {
         string text = (item.Id + " " + item.DisplayName.GetPluralText(1)).ToLowerInvariant();
+        int rank = -1;
         for (int i = 0; i < TierNames.Length; i++)
         {
-            if (text.Contains(TierNames[i])) return i;
+            // Take the highest matching tier: "Dawnsteel" also contains "steel".
+            if (text.Contains(TierNames[i])) rank = i;
         }
-        return -1;
+        return rank;
     }
 
     sealed class Candidate
