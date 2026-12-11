@@ -80,6 +80,7 @@ public sealed class BetterAstrologyMod : IMod
     CurrentConstellationView? _panelView;
     readonly List<SelectConstellationView> _selectViews = new();
     readonly List<(SelectConstellationView View, TextureRect Badge)> _badges = new();
+    readonly HashSet<string> _majorGateLogged = new(StringComparer.OrdinalIgnoreCase);
 
     public void OnLoad(ModContext ctx)
     {
@@ -913,6 +914,14 @@ public sealed class BetterAstrologyMod : IMod
                         constellation.MajorNodeUnlockCount + globalMajor,
                         effectiveMinor / perMajor));
                 Accessors.SetAvailableMajorNodeCount(constellation, sharedMajor);
+
+                if (effectiveMinor / perMajor > constellation.MajorNodeUnlockCount + globalMajor &&
+                    _majorGateLogged.Add(constellation.Constellation.Id))
+                {
+                    _ctx.Log($"{constellation.Constellation.DisplayName.Text}: major stars follow " +
+                             $"{effectiveMinor} available minor nodes instead of " +
+                             $"{constellation.MinorNodeUnlockCount} spent ones.");
+                }
             }
         }
         catch (Exception e)
