@@ -551,6 +551,8 @@ internal static class SettingsPage
 
         var boneChecks = new List<(string Id, CheckBox Box)>();
         var openChecks = new List<(string Id, CheckBox Box)>();
+        OptionButton? compostPicker = null;
+        var compostIds = new List<string>();
 
         string availablePath = Path.Combine(folder, "available.json");
         if (!File.Exists(availablePath))
@@ -560,6 +562,36 @@ internal static class SettingsPage
         else
         {
             JsonObject available = LoadObject(availablePath, log);
+
+            if (available["Compost"] is JsonArray composts && composts.Count > 0)
+            {
+                var row = new HBoxContainer();
+                row.AddThemeConstantOverride("separation", 10);
+                var label = TextLabel("Default compost");
+                label.CustomMinimumSize = new Vector2(160, 0);
+                row.AddChild(label);
+
+                var picker = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+                string wanted = String(settings, "FarmingCompostItem");
+                int selected = 0;
+                for (int i = 0; i < composts.Count; i++)
+                {
+                    if (composts[i] is not JsonObject compost) continue;
+                    string id = String(compost, "Id");
+                    string name = String(compost, "Name");
+                    compostIds.Add(id);
+                    picker.AddItem(name.Length > 0 ? name : id);
+                    if (string.Equals(id, wanted, StringComparison.OrdinalIgnoreCase))
+                        selected = compostIds.Count - 1;
+                    else if (wanted.Length == 0 &&
+                             name.Contains("Fertiliser", StringComparison.OrdinalIgnoreCase))
+                        selected = compostIds.Count - 1;
+                }
+                if (compostIds.Count > 0) picker.Selected = selected;
+                row.AddChild(picker);
+                farmerBody.AddChild(row);
+                compostPicker = picker;
+            }
 
             var itemLookup = new Dictionary<string, (string Name, string Icon)>(
                 StringComparer.OrdinalIgnoreCase);
@@ -700,6 +732,11 @@ internal static class SettingsPage
 
                 settings["ExcludedBones"] = ArrayOf(boneChecks.Where(x => x.Box.ButtonPressed).Select(x => x.Id));
                 settings["ExcludedOpenables"] = ArrayOf(openChecks.Where(x => x.Box.ButtonPressed).Select(x => x.Id));
+                if (compostPicker != null && compostIds.Count > 0)
+                {
+                    int index = Math.Clamp(compostPicker.Selected, 0, compostIds.Count - 1);
+                    settings["FarmingCompostItem"] = JsonValue.Create(compostIds[index]);
+                }
                 settings["BoneDefaultsApplied"] = JsonValue.Create(true);
                 settings.Remove("AutoFarm");
 

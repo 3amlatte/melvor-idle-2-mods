@@ -977,6 +977,16 @@ public sealed class MelvorAutoMod : IMod
                 IconPath = IconPathOf(item)
             });
 
+            if (item.Capabilities.Contains<CompostCapability>())
+            {
+                available.Compost.Add(new ItemInfo
+                {
+                    Id = item.Id,
+                    Name = item.DisplayName.GetPluralText(1),
+                    IconPath = IconPathOf(item)
+                });
+            }
+
             if (item.Capabilities.TryGet<BuryCapability>(out BuryCapability? bury) && IsBone(item))
             {
                 available.Bones.Add(new BoneInfo
@@ -1001,6 +1011,7 @@ public sealed class MelvorAutoMod : IMod
 
         available.Bones.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
         available.Items.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+        available.Compost.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
         available.Openables.Sort((a, b) =>
         {
             int rank = OpenableRank(a.Id).CompareTo(OpenableRank(b.Id));
@@ -1159,28 +1170,28 @@ public sealed class MelvorAutoMod : IMod
     {
         if (_game == null || _bank == null) return null;
 
-        Item? best = null;
-        int bestScore = -1;
+        string wanted = _settings.FarmingCompostItem;
+        Item? configured = null;
+        Item? fertiliser = null;
+        Item? fallback = null;
+
         foreach (Item item in _game.Data.GetDataRegistryOutput<Item>().GetAllObjects())
         {
             if (!item.Capabilities.Contains<CompostCapability>()) continue;
-            int quantity = _bank.Inventory.GetQuantity(item);
-            if (quantity <= 0) continue;
+            if (_bank.Inventory.GetQuantity(item) <= 0) continue;
 
+            fallback ??= item;
             string text = (item.Id + " " + item.DisplayName.GetPluralText(1)).ToLowerInvariant();
-            int tier = text.Contains("ultra") ? 5
-                : text.Contains("mega") ? 4
-                : text.Contains("super") ? 3
-                : text.Contains("rich") ? 2
-                : 1;
-            int score = tier * 1_000_000 + quantity;
-            if (score > bestScore)
-            {
-                bestScore = score;
-                best = item;
-            }
+            if (fertiliser == null &&
+                (text.Contains("fertiliser") || text.Contains("fertilizer")))
+                fertiliser = item;
+
+            if (!string.IsNullOrWhiteSpace(wanted) &&
+                string.Equals(item.Id, wanted, StringComparison.OrdinalIgnoreCase))
+                configured = item;
         }
-        return best;
+
+        return configured ?? fertiliser ?? fallback;
     }
 
     void ForceFarmingAutomation()

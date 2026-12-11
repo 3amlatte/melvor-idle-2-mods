@@ -85,7 +85,8 @@ public sealed class Settings
     /// <summary>Delete empty tabs when applying the recommended setup.</summary>
     public bool BankRemoveEmptyTabs { get; set; }
 
-    /// <summary>Character name -> Unix time of the last mill stocking.</summary>
+    /// <summary>Item id used as the default compost. Empty means Fertiliser.</summary>
+    public string FarmingCompostItem { get; set; } = "";
     public Dictionary<string, long> MillStockedAtUnix { get; set; } = new();
 
     static readonly JsonSerializerOptions s_options = new()

@@ -1,5 +1,8 @@
-MOD VIEWER 0.1.33
+MOD VIEWER 0.1.34
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.34
+  - Auto Farmer has a Default compost selector.
 
 WHAT'S NEW IN 0.1.33
   - TimeSkip is listed as "Time Skip".

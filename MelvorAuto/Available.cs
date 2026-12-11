@@ -37,6 +37,8 @@ public sealed class Available
     public List<OpenableInfo> Openables { get; set; } = new();
     /// <summary>Every known item id/name/icon, used to label auto-sell lists.</summary>
     public List<ItemInfo> Items { get; set; } = new();
+    /// <summary>Items that can be used as Farming compost.</summary>
+    public List<ItemInfo> Compost { get; set; } = new();
 
     static readonly JsonSerializerOptions s_options = new() { WriteIndented = true };
 

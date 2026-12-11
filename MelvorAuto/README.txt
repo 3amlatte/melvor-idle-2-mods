@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.49
+﻿MELVOR AUTO 0.3.50
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.50
+  - Farming compost now defaults to Fertiliser instead of picking the best type.
+  - A new Default compost setting in Mod Viewer lets you choose another compost.
 
 WHAT'S NEW IN 0.3.49
   - Fixed tier detection for names that contain another tier, such as Dawnsteel
