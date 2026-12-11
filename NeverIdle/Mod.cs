@@ -75,6 +75,7 @@ public sealed class NeverIdleMod : IMod
     NeverIdleWindow? _window;
     int _frame;
     string _lastLog = "";
+    DateTime _settingsStamp;
 
     internal string SettingsPath => Path.Combine(_ctx.Directory, "settings.json");
     internal string AvailablePath => Path.Combine(_ctx.Directory, "available.json");
@@ -83,6 +84,7 @@ public sealed class NeverIdleMod : IMod
     {
         _ctx = ctx;
         _settings = LoadJson<Settings>(SettingsPath) ?? new Settings();
+        _settingsStamp = StampOf(SettingsPath);
         if (!File.Exists(SettingsPath)) SaveSettings();
         _available = LoadJson<Available>(AvailablePath) ?? new Available();
 
@@ -120,6 +122,7 @@ public sealed class NeverIdleMod : IMod
     {
         if (++_frame % 30 != 0) return;
         TryBind();
+        ReloadSettingsIfChanged();
         if (_game is { IsSaveLoaded: true } && !GameAccess.IsComputingOffline)
             EnsureAction();
     }
@@ -166,6 +169,7 @@ public sealed class NeverIdleMod : IMod
     {
         Settings loaded = LoadJson<Settings>(SettingsPath) ?? _settings;
         _settings = loaded;
+        _settingsStamp = StampOf(SettingsPath);
         return loaded;
     }
 
@@ -178,7 +182,11 @@ public sealed class NeverIdleMod : IMod
 
     internal void SaveSettings()
     {
-        try { File.WriteAllText(SettingsPath, JsonSerializer.Serialize(_settings, s_json)); }
+        try
+        {
+            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(_settings, s_json));
+            _settingsStamp = StampOf(SettingsPath);
+        }
         catch (Exception e) { _ctx.Log("settings.json save failed: " + e.Message); }
     }
 
@@ -249,6 +257,30 @@ public sealed class NeverIdleMod : IMod
             _settings.ActivityId = first.Activities[0].Id;
             SaveSettings();
         }
+    }
+
+    static DateTime StampOf(string path)
+    {
+        try { return File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue; }
+        catch { return DateTime.MinValue; }
+    }
+
+    void ReloadSettingsIfChanged()
+    {
+        DateTime stamp = StampOf(SettingsPath);
+        if (stamp == _settingsStamp) return;
+
+        _settingsStamp = stamp;
+        _settings = LoadJson<Settings>(SettingsPath) ?? _settings;
+        _lastLog = "";
+        _ctx.Log($"Settings reloaded: {_settings.SkillId} / {_settings.ActivityId}.");
+    }
+
+    /// <summary>Called by Time Skip before its offline calculation starts.</summary>
+    public void StartConfiguredActivityNow()
+    {
+        ReloadSettingsIfChanged();
+        EnsureAction();
     }
 
     void EnsureAction()

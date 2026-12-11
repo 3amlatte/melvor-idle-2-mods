@@ -1,5 +1,11 @@
-NEVER IDLE 0.1.3
+NEVER IDLE 0.1.4
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.4
+  - Settings changes made in Mod Viewer now apply within a second, even while the
+    character is idle. Previously the mod kept the settings it loaded at startup.
+  - Time Skip now asks Never Idle to start its chosen activity before the offline
+    calculation, so a skip trains that activity instead of running with no action.
 
 WHAT'S NEW IN 0.1.3
   - Activities now show their category or location and required level, such as

@@ -1,5 +1,10 @@
-TIME SKIP 0.2.6
+TIME SKIP 0.2.7
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.2.7
+  - Before a skip starts, Time Skip now asks Never Idle to start its configured
+    activity. Skipping while the character was idle now trains that activity instead
+    of simulating time with nothing running.
 
 WHAT'S NEW IN 0.2.6
   - The window now shows progress and elapsed time while the game calculates, so long

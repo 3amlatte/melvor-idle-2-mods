@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -305,6 +306,10 @@ public sealed class TimeSkipMod : IMod
             _window.SetStatus(_status);
             _window.SetSkipEnabled(false);
 
+            // Never Idle only runs between frames, and the tree is paused for the whole
+            // skip. Ask it to start its configured action before the offline calculation.
+            StartNeverIdleBeforeSkip();
+
             // The game's manual offline request path does not set the offline flag the way
             // the sleep/wake path does. Set it so the skipped time is treated as offline, but
             // only keep it if the game actually accepts the request.
@@ -346,6 +351,43 @@ public sealed class TimeSkipMod : IMod
             _status = $"Could not skip: {e.Message}";
             _ctx.Log("Skip failed: " + e.Message);
             UpdateWindow();
+        }
+    }
+
+    void StartNeverIdleBeforeSkip()
+    {
+        try
+        {
+            FieldInfo? field = typeof(Loader).GetField(
+                "s_frame", BindingFlags.NonPublic | BindingFlags.Static);
+            if (field?.GetValue(null) is not IEnumerable handlers) return;
+
+            foreach (object item in handlers)
+            {
+                Type itemType = item.GetType();
+                if (itemType.GetField("Item1")?.GetValue(item) is not ModContext owner) continue;
+                if (!string.Equals(owner.Name, "NeverIdle", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (itemType.GetField("Item2")?.GetValue(item) is not Action handler) continue;
+
+                object? target = handler.Target;
+                if (target == null) continue;
+
+                MethodInfo? start = target.GetType().GetMethod(
+                    "StartConfiguredActivityNow",
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+                    null, Type.EmptyTypes, null);
+                if (start != null)
+                {
+                    start.Invoke(target, null);
+                    _ctx.Log("Started the Never Idle activity before the skip.");
+                }
+                return;
+            }
+        }
+        catch (Exception e)
+        {
+            _ctx.Log("Could not start Never Idle before the skip: " + e.Message);
         }
     }
 
