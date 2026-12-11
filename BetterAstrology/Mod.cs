@@ -221,6 +221,7 @@ public sealed class BetterAstrologyMod : IMod
 
             view.SetMeta("better_astrology_reset", true);
             UpdateResetButton(view);
+            _ctx.Log($"Added a node reset button beside the Major/Minor tabs ({row.Name}).");
         }
         catch (Exception e)
         {
