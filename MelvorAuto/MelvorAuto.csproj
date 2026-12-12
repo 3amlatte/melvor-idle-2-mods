@@ -7,6 +7,10 @@
 
     <!-- Build straight into the game: mods\MelvorAuto\MelvorAuto.dll -->
     <OutputPath>$(GameDir)\mods\$(AssemblyName)\</OutputPath>
+
+    <!-- Local test build: dotnet build -p:BankSorter=true restores the bank sorter.
+         Published builds leave it out. -->
+    <DefineConstants Condition="'$(BankSorter)' == 'true'">$(DefineConstants);BANK_SORTER</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>

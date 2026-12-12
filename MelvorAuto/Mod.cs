@@ -45,8 +45,13 @@ public sealed class MelvorAutoMod : IMod
     static ModifierValues? s_freeValues;
     static Game? s_freeFor;
 
-    // The bank sorter is developed separately; it is not part of the published build.
+    // The bank sorter is developed separately; published builds leave it out.
+    // Local test builds can restore it with: dotnet build -p:BankSorter=true
+#if BANK_SORTER
+    static readonly bool BankSorterEnabled = true;
+#else
     static readonly bool BankSorterEnabled = false;
+#endif
 
     ModContext _ctx = null!;
     Settings _settings = null!;
