@@ -155,7 +155,7 @@ def feature_card(im, x, y, w, h, s=1.0):
     )
 
     left = x + int(w * 0.055)
-    d.text((left, y + h * 0.18), "SKILL  ·  LOCATION  ·  ACTIVITY",
+    d.text((left, y + h * 0.18), "IDLE FALLBACK",
            font=font(FONT_SEMI, int(14 * s)), fill=GOLD_SOFT, anchor="lm")
     d.text((left, y + h * 0.40), "Woodcutting",
            font=font(FONT_BOLD, int(40 * s)), fill=CREAM, anchor="lm")
@@ -170,9 +170,9 @@ def feature_card(im, x, y, w, h, s=1.0):
 
     icon_cx = (divider + x + w) / 2
     loop_arrow(d, icon_cx, y + h * 0.44, int(44 * s), s)
-    d.text((icon_cx, y + h * 0.72), "Starts again automatically",
+    d.text((icon_cx, y + h * 0.72), "When the character is idle",
            font=font(FONT_SEMI, int(16 * s)), fill=MUTED, anchor="ma")
-    d.text((icon_cx, y + h * 0.85), "even before offline",
+    d.text((icon_cx, y + h * 0.85), "the fallback kicks in",
            font=font(FONT_SEMI, int(15 * s)), fill=GOLD_SOFT, anchor="ma")
 
 
@@ -187,7 +187,7 @@ def build_card(w, h, path=None):
     two_tone_title(d, w / 2, int(48 * s), "Never ", "Idle", int(78 * s))
     d.text(
         (w / 2, int(140 * s)),
-        "Your chosen activity starts again whenever the character goes idle.",
+        "When nothing is running, the fallback activity starts.",
         font=font(FONT_SEMI, int(24 * s)),
         fill=MUTED,
         anchor="ma",
@@ -207,7 +207,7 @@ def build_card(w, h, path=None):
     chips_y = card_y + card_h + int(42 * s)
     for i, (text, kind) in enumerate([
         ("Any skill or activity", "dot"),
-        ("Starts before offline", "check"),
+        ("Handles offline progress", "check"),
         ("Mod Viewer or F4", "dot"),
     ]):
         pill(d, chip_x + i * (chip_w + chip_gap), chips_y, chip_w, chip_h,
@@ -233,7 +233,7 @@ def build_header(w=2800, h=800, path=None):
     two_tone_title(d, w / 2, 70, "Never ", "Idle", 128)
     d.text(
         (w / 2, 246),
-        "Your chosen activity starts again whenever the character goes idle.",
+        "When nothing is running, the fallback activity starts.",
         font=font(FONT_SEMI, 34),
         fill=MUTED,
         anchor="ma",
@@ -251,7 +251,7 @@ def build_header(w=2800, h=800, path=None):
     chips_y = 646
     for i, (text, kind) in enumerate([
         ("Any skill or activity", "dot"),
-        ("Starts before offline", "check"),
+        ("Handles offline progress", "check"),
         ("Mod Viewer or F4", "dot"),
     ]):
         pill(d, chip_x + i * (chip_w + chip_gap), chips_y, chip_w, chip_h,
