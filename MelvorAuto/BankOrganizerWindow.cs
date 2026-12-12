@@ -139,7 +139,7 @@ internal sealed class BankOrganizerWindow
 
         _panel = new PanelContainer
         {
-            CustomMinimumSize = new Vector2(840, 820),
+            CustomMinimumSize = new Vector2(520, 420),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
         PanelContainer panel = _panel;
@@ -429,6 +429,14 @@ internal sealed class BankOrganizerWindow
             Refresh();
         }
         _layer.Visible = !_layer.Visible;
+
+        if (_layer.Visible)
+        {
+            // The first open can happen before the window's UI scale and viewport are
+            // settled, which used to leave the panel at its old 840x820 minimum.
+            FitPanel();
+            Callable.From(FitPanel).CallDeferred();
+        }
     }
 
     void FitPanel()
@@ -438,8 +446,10 @@ internal sealed class BankOrganizerWindow
 
         float width = Mathf.Min(840f, viewport.X - 48f);
         float height = Mathf.Min(820f, viewport.Y - 48f);
-        _panel.CustomMinimumSize = new Vector2(
+        Vector2 target = new Vector2(
             Mathf.Max(520f, width), Mathf.Max(420f, height));
+        _panel.CustomMinimumSize = target;
+        _panel.Size = target;
     }
 
     public void Hide()

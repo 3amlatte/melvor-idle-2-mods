@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.52
+﻿MELVOR AUTO 0.3.53
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.53
+  - The Auto Sorter window now starts at a normal size and fits itself after the first
+    layout, instead of opening at its old oversized minimum on the first click.
 
 WHAT'S NEW IN 0.3.52
   - The Auto-sell this item checkbox now applies to every selected bank item, not just
