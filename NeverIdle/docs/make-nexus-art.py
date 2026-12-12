@@ -169,11 +169,9 @@ def feature_card(im, x, y, w, h, s=1.0):
            fill=BORDER_SOFT, width=max(1, int(1.5 * s)))
 
     icon_cx = (divider + x + w) / 2
-    loop_arrow(d, icon_cx, y + h * 0.44, int(44 * s), s)
-    d.text((icon_cx, y + h * 0.72), "When the character is idle",
-           font=font(FONT_SEMI, int(16 * s)), fill=MUTED, anchor="ma")
-    d.text((icon_cx, y + h * 0.85), "the fallback kicks in",
-           font=font(FONT_SEMI, int(15 * s)), fill=GOLD_SOFT, anchor="ma")
+    loop_arrow(d, icon_cx, y + h * 0.42, int(44 * s), s)
+    d.text((icon_cx, y + h * 0.78), "Never go idle",
+           font=font(FONT_BOLD, int(21 * s)), fill=CREAM, anchor="ma")
 
 
 def build_card(w, h, path=None):
