@@ -361,7 +361,7 @@ internal sealed class BankOrganizerWindow
         popupButtons.AddThemeConstantOverride("separation", 8);
         popupColumn.AddChild(popupButtons);
 
-        _setupPreview = new Button { Text = "Preview setup", CustomMinimumSize = new Vector2(150, 32) };
+        _setupPreview = new Button { Text = "Select", CustomMinimumSize = new Vector2(150, 32) };
         var primary = new StyleBoxFlat
         {
             BgColor = _palette.Accent,
