@@ -337,13 +337,20 @@ internal sealed class BankOrganizerWindow
         _setupSummary.AddThemeColorOverride("font_color", _palette.Muted);
         popupTools.AddChild(_setupSummary);
 
-        var setupScroll = new ScrollContainer
+        var setupHost = new Control
         {
             CustomMinimumSize = new Vector2(0, 360),
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            ClipContents = true
+        };
+        var setupScroll = new ScrollContainer
+        {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
-        popupColumn.AddChild(setupScroll);
+        setupScroll.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        setupHost.AddChild(setupScroll);
+        popupColumn.AddChild(setupHost);
         _setupChecks = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _setupChecks.AddThemeConstantOverride("separation", 6);
         setupScroll.AddChild(_setupChecks);
@@ -493,6 +500,7 @@ internal sealed class BankOrganizerWindow
     void ShowSetupPopup()
     {
         _setupPopup.PopupCentered(new Vector2I(620, 700));
+        _setupPopup.Size = new Vector2I(620, 700);
     }
 
     void RebuildSetupChecks()
@@ -540,6 +548,7 @@ internal sealed class BankOrganizerWindow
                 {
                     Text = BankOrganizer.Label(category, settings),
                     ButtonPressed = selected.Contains(category.ToString()),
+                    ClipText = true,
                     CustomMinimumSize = new Vector2(0, 24),
                     SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
                 };

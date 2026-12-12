@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.55
+﻿MELVOR AUTO 0.3.56
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.56
+  - Quick setup no longer opens oversized on the first click. The category list is
+    clamped to a fixed scrolling area, so the popup stays at its normal size.
 
 WHAT'S NEW IN 0.3.55
   - The Auto-sell this item and Keep 1 when auto-selling options are now hidden when
