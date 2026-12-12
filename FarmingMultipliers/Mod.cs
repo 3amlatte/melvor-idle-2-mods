@@ -176,23 +176,12 @@ public sealed class FarmingMultipliersMod : IMod
         _mill = farming.GrainMill;
         _mods = Accessors.ModifiersOf(game);
 
-        bool speedyMillInstalled = SpeedyMillInstalled();
-
         try
         {
-            if (speedyMillInstalled)
-            {
-                // Speedy Mill already applies the same mill modifier; adding ours too would
-                // multiply the speed again (5x x 5x), so only the crop bonus is applied.
-                _ctx.Log("Speedy Mill is installed, so Farming Multipliers leaves the mill speed to it.");
-            }
-            else
-            {
-                _millValues = BuildMillValues(game);
-                _mods.AddOrUpdate(MillSource, _millValues, MillIntervalMultiplier);
-                _ctx.Log($"Grain mill speed applied: interval x{MillIntervalMultiplier:0.###} " +
-                         $"(base {_mill.BaseGrainMillInterval:N0} ms).");
-            }
+            _millValues = BuildMillValues(game);
+            _mods.AddOrUpdate(MillSource, _millValues, MillIntervalMultiplier);
+            _ctx.Log($"Grain mill speed applied: interval x{MillIntervalMultiplier:0.###} " +
+                     $"(base {_mill.BaseGrainMillInterval:N0} ms).");
 
             if (_cropMultiplier > 1.0001)
             {
@@ -211,13 +200,6 @@ public sealed class FarmingMultipliersMod : IMod
             _cropValues = null;
             _ctx.Log($"Farming Multipliers could not apply a modifier: {e.GetType().Name}: {e.Message}");
         }
-    }
-
-    bool SpeedyMillInstalled()
-    {
-        string? modsRoot = Directory.GetParent(_ctx.Directory)?.FullName;
-        if (string.IsNullOrEmpty(modsRoot)) return false;
-        return File.Exists(Path.Combine(modsRoot, "SpeedyMill", "SpeedyMill.dll"));
     }
 
     void LogInterval()

@@ -1,7 +1,11 @@
-FARMING MULTIPLIERS 0.1.0
+FARMING MULTIPLIERS 0.1.1
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
 
 Private mod. Not published to Nexus and kept out of the modpack.
+
+WHAT'S NEW IN 0.1.1
+  - Speedy Mill is now part of this mod. Do not run both: the 5x mill speed and
+    the crop multiplier live here.
 
 Two Farming bonuses in one place:
 
@@ -25,9 +29,8 @@ SETTINGS
   speed is fixed at 5x.
 
 SPEEDY MILL
-  Speedy Mill is left exactly as it was. If both mods are installed, Farming
-  Multipliers leaves the mill speed to Speedy Mill so the two 5x bonuses do not
-  stack to 25x; the crop multiplier still applies.
+  Speedy Mill is replaced by this mod and its folder stays in mods-disabled.
+  Do not enable both, or the two 5x mill bonuses stack to 25x.
 
 INSTALL
   Extract this zip into the Melvor Idle 2 game folder, so the file ends up as
