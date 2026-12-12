@@ -76,6 +76,7 @@ public sealed class NeverIdleMod : IMod
     int _frame;
     string _lastLog = "";
     DateTime _settingsStamp;
+    bool _offlineRestartAttempted;
 
     internal string SettingsPath => Path.Combine(_ctx.Directory, "settings.json");
     internal string AvailablePath => Path.Combine(_ctx.Directory, "available.json");
@@ -123,8 +124,11 @@ public sealed class NeverIdleMod : IMod
         if (++_frame % 30 != 0) return;
         TryBind();
         ReloadSettingsIfChanged();
-        if (_game is { IsSaveLoaded: true } && !GameAccess.IsComputingOffline)
+        if (!GameAccess.IsComputingOffline)
+        {
+            _offlineRestartAttempted = false;
             EnsureAction();
+        }
     }
 
     void TryBind()
@@ -135,9 +139,26 @@ public sealed class NeverIdleMod : IMod
         Detach();
         _game = game;
         try { game.SaveLoaded += OnSaveLoaded; } catch { }
+        try { game.ActionManager.ActionStopped += OnActionStopped; } catch { }
         if (!game.IsSaveLoaded) return;
 
         BuildAvailable(game);
+        EnsureAction();
+    }
+
+    void OnActionStopped(object? sender, ActionStoppedEventArgs e)
+    {
+        if (!GameAccess.IsComputingOffline)
+        {
+            _offlineRestartAttempted = false;
+            return;
+        }
+
+        if (_offlineRestartAttempted) return;
+        _offlineRestartAttempted = true;
+
+        // Loader frames are paused during offline progress, so this is the only chance
+        // to start the configured activity after the previous one stops mid-skip.
         EnsureAction();
     }
 
@@ -161,6 +182,7 @@ public sealed class NeverIdleMod : IMod
         if (_game != null)
         {
             try { _game.SaveLoaded -= OnSaveLoaded; } catch { }
+            try { _game.ActionManager.ActionStopped -= OnActionStopped; } catch { }
         }
         _game = null;
     }
