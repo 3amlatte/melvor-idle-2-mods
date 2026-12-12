@@ -88,7 +88,6 @@ public sealed class BetterAstrologyMod : IMod
     CurrentConstellationView? _panelView;
     readonly List<SelectConstellationView> _selectViews = new();
     readonly List<(SelectConstellationView View, TextureRect Badge)> _badges = new();
-    readonly HashSet<string> _majorGateLogged = new(StringComparer.OrdinalIgnoreCase);
 
     public void OnLoad(ModContext ctx)
     {
@@ -210,11 +209,12 @@ public sealed class BetterAstrologyMod : IMod
                 Name = "BetterAstrologyResetNodes",
                 Text = "Reset",
                 TooltipText = "Reset all unlocked minor nodes in this constellation",
-                CustomMinimumSize = new Vector2(48, 22),
+                CustomMinimumSize = new Vector2(64, 28),
                 FocusMode = Control.FocusModeEnum.None,
                 SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd
             };
-            button.AddThemeFontSizeOverride("font_size", 10);
+            button.AddThemeFontSizeOverride("font_size", 11);
+            StyleLikeDefaultButton(button, view);
             button.Pressed += () => ResetNodes(view);
             row.AddChild(button);
 
@@ -239,6 +239,40 @@ public sealed class BetterAstrologyMod : IMod
             if (found != null) return found;
         }
         return null;
+    }
+
+    void StyleLikeDefaultButton(Button button, CurrentConstellationView view)
+    {
+        try
+        {
+            Button? reference = FindFirst(
+                view, "SelectConstellationButton", "ChangeConstellationButton",
+                "ConstellationSelectButton") as Button;
+
+            if (reference != null)
+            {
+                button.ThemeTypeVariation = reference.ThemeTypeVariation;
+                button.AddThemeColorOverride("font_color", reference.GetThemeColor("font_color"));
+                button.AddThemeColorOverride("font_hover_color", reference.GetThemeColor("font_hover_color"));
+                button.AddThemeColorOverride("font_pressed_color", reference.GetThemeColor("font_pressed_color"));
+                button.AddThemeColorOverride("font_disabled_color", reference.GetThemeColor("font_disabled_color"));
+            }
+            else
+            {
+                button.ThemeTypeVariation = "TexturedButton4x";
+            }
+
+            foreach (string state in new[] { "normal", "hover", "pressed", "disabled", "focus" })
+            {
+                StyleBox? style = reference?.GetThemeStylebox(state);
+                if (style != null)
+                    button.AddThemeStyleboxOverride(state, style);
+            }
+        }
+        catch (Exception e)
+        {
+            _ctx.Log("Could not style the Astrology reset button: " + e.Message);
+        }
     }
 
     void UpdateResetButton(CurrentConstellationView? view)
@@ -1041,29 +1075,9 @@ public sealed class BetterAstrologyMod : IMod
 
                 int perMajor = Math.Max(1, constellation.Constellation.MinorNodesPerMajorNode);
                 int maxMajor = constellation.Constellation.MinorNodes.Count / perMajor;
-
-                // Major stars are normally earned from minor nodes actually unlocked. If the
-                // next minor nodes are gated behind a major star (some modded constellations do
-                // this), that can deadlock at the end of the constellation. Count the minor
-                // nodes the constellation's knowledge or shared points have made available,
-                // not only the ones already spent.
-                int baseMinor = constellation.Constellation.ComputeAvailableMinorNodeCount(
-                    constellation.Knowledge);
-                int effectiveMinor = Math.Max(baseMinor, sharedMinor);
                 int sharedMajor = Math.Min(
-                    maxMajor,
-                    Math.Max(
-                        constellation.MajorNodeUnlockCount + globalMajor,
-                        effectiveMinor / perMajor));
+                    maxMajor, constellation.MajorNodeUnlockCount + globalMajor);
                 Accessors.SetAvailableMajorNodeCount(constellation, sharedMajor);
-
-                if (effectiveMinor / perMajor > constellation.MajorNodeUnlockCount + globalMajor &&
-                    _majorGateLogged.Add(constellation.Constellation.Id))
-                {
-                    _ctx.Log($"{constellation.Constellation.DisplayName.Text}: major stars follow " +
-                             $"{effectiveMinor} available minor nodes instead of " +
-                             $"{constellation.MinorNodeUnlockCount} spent ones.");
-                }
             }
         }
         catch (Exception e)

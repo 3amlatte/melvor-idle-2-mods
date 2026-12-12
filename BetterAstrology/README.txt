@@ -1,7 +1,14 @@
-﻿BETTER ASTROLOGY 0.1.6
+﻿BETTER ASTROLOGY 0.1.8
 for Melvor Idle 2 (tested on 0.11.8-alpha), needs Melvor Mod Loader 0.2.0+
 
-WHAT'S NEW IN 0.1.6
+WHAT'S NEW IN 0.1.8
+  - Restored the normal major-star rule. A major star is only available when that
+    constellation has enough minor nodes unlocked (plus any shared major points), so
+    knowledge alone no longer lets you unlock major nodes early.
+  - The constellation node reset button now uses the game's standard button style, so
+    it matches the other Astrology buttons.
+
+WHAT'S NEW IN 0.1.7
   - When all knowledge thresholds are reached but some minor nodes are still locked by
     a skill level, the ETA line now names the missing requirement, for example
     "Farming Level 70 required", instead of saying all unlocks are complete.
