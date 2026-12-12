@@ -1,5 +1,9 @@
-MOD VIEWER 0.1.34
+MOD VIEWER 0.1.35
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.35
+  - Better Astrology settings are grouped: every dropdown is at the top and the
+    on/off switches are together at the bottom.
 
 WHAT'S NEW IN 0.1.34
   - Auto Farmer has a Default compost selector.

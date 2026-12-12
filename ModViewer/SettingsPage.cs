@@ -105,14 +105,6 @@ internal static class SettingsPage
         shared.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
         column.AddChild(shared);
 
-        var gold = new CheckBox
-        {
-            Text = "Gold drops while studying",
-            ButtonPressed = Bool(settings, "Astrology Gold Drops", true),
-            TooltipText = "Random GP drops while studying Astrology."
-        };
-        column.AddChild(gold);
-
         string currentPetArt = String(settings, "Astrology Pet Art");
         if (string.IsNullOrEmpty(currentPetArt))
         {
@@ -143,13 +135,6 @@ internal static class SettingsPage
         petArtRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         column.AddChild(petArtRow);
 
-        var shootyBonus = new CheckBox
-        {
-            Text = "Shooty bonus: +20% knowledge/speed",
-            ButtonPressed = Bool(settings, "Astrology Shooty Bonus", true)
-        };
-        column.AddChild(shootyBonus);
-
         string currentColour = String(settings, "Astrology Constellation Colour");
         if (string.IsNullOrEmpty(currentColour)) currentColour = "Gold";
 
@@ -178,6 +163,23 @@ internal static class SettingsPage
         colourHint.AddThemeFontSizeOverride("font_size", 11);
         colourHint.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
         column.AddChild(colourHint);
+
+        column.AddChild(new HSeparator());
+
+        var gold = new CheckBox
+        {
+            Text = "Gold drops while studying",
+            ButtonPressed = Bool(settings, "Astrology Gold Drops", true),
+            TooltipText = "Random GP drops while studying Astrology."
+        };
+        column.AddChild(gold);
+
+        var shootyBonus = new CheckBox
+        {
+            Text = "Shooty bonus: +20% knowledge/speed",
+            ButtonPressed = Bool(settings, "Astrology Shooty Bonus", true)
+        };
+        column.AddChild(shootyBonus);
 
         var save = new Button { Text = "Save", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
         save.Pressed += () =>
