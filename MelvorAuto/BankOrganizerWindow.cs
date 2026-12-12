@@ -444,8 +444,8 @@ internal sealed class BankOrganizerWindow
         Vector2 viewport = _layer.GetViewport().GetVisibleRect().Size;
         if (viewport.X <= 0 || viewport.Y <= 0) return;
 
-        float width = Mathf.Min(840f, viewport.X - 48f);
-        float height = Mathf.Min(820f, viewport.Y - 48f);
+        float width = Mathf.Min(720f, viewport.X - 48f);
+        float height = Mathf.Min(660f, viewport.Y - 48f);
         Vector2 target = new Vector2(
             Mathf.Max(520f, width), Mathf.Max(420f, height));
         _panel.CustomMinimumSize = target;
