@@ -747,10 +747,12 @@ public sealed class MelvorAutoMod : IMod
 
         _autoSellSyncing = true;
         _autoSellCheck.Disabled = !hasSelection;
+        _autoSellCheck.Visible = hasSelection;
         _autoSellCheck.ButtonPressed = allSell;
         if (hasKeep)
         {
             _autoSellKeepCheck!.Disabled = !hasSelection;
+            _autoSellKeepCheck.Visible = hasSelection;
             _autoSellKeepCheck.ButtonPressed = allKeep;
         }
         _autoSellSyncing = false;

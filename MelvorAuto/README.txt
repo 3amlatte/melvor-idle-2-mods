@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.54
+﻿MELVOR AUTO 0.3.55
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.55
+  - The Auto-sell this item and Keep 1 when auto-selling options are now hidden when
+    no bank item is selected, instead of sitting under "No Item selected."
 
 WHAT'S NEW IN 0.3.54
   - Auto Mill now deposits only the ingredients for the selected mill recipe.
