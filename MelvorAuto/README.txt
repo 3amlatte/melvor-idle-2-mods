@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.58
+﻿MELVOR AUTO 0.3.59
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.59
+  - Auto Sorter has one Sort button instead of Apply setup plus Sort. Quick setup
+    previews the plan, and Sort creates the tabs and moves the stacks in one step.
 
 WHAT'S NEW IN 0.3.58
   - The Quick setup button now reads "Select".
