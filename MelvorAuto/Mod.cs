@@ -45,6 +45,9 @@ public sealed class MelvorAutoMod : IMod
     static ModifierValues? s_freeValues;
     static Game? s_freeFor;
 
+    // The bank sorter is developed separately; it is not part of the published build.
+    static readonly bool BankSorterEnabled = false;
+
     ModContext _ctx = null!;
     Settings _settings = null!;
     AutoFarmerWindow? _window;
@@ -99,18 +102,22 @@ public sealed class MelvorAutoMod : IMod
         bool modViewerInstalled = File.Exists(
             Path.Combine(modsFolder, "ModViewer", "ModViewer.dll"));
 
-        _bankOrganizer = new BankOrganizer(() => _settings, ctx.Log, modsFolder);
+        _bankOrganizer = BankSorterEnabled
+            ? new BankOrganizer(() => _settings, ctx.Log, modsFolder)
+            : null;
         _autoCombat = new AutoCombat(() => _settings, ctx.Log);
-        _bankWindow = new BankOrganizerWindow(
-            ctx,
-            modsFolder,
-            () => _settings,
-            SaveSettings,
-            _bankOrganizer);
+        _bankWindow = BankSorterEnabled
+            ? new BankOrganizerWindow(
+                ctx,
+                modsFolder,
+                () => _settings,
+                SaveSettings,
+                _bankOrganizer!)
+            : null;
         _allItemsWindow = new BankAllItemsWindow(
             ctx,
             modsFolder,
-            () => _bankOrganizer?.Bank);
+            () => _bank?.Inventory);
 
         if (!modViewerInstalled)
         {
@@ -130,9 +137,10 @@ public sealed class MelvorAutoMod : IMod
 
         ctx.Tree.NodeAdded += OnNodeAdded;
         ctx.Frame += OnFrame;
+        string sorterHint = BankSorterEnabled ? " Open the bank and click Auto Sorter." : "";
         ctx.Log(modViewerInstalled
-            ? "Loaded. Mod Viewer is installed; edit settings there. Open the bank and click Auto Sorter."
-            : "Loaded. Press F3 for Auto Farmer settings; open the bank and click Auto Sorter.");
+            ? "Loaded. Mod Viewer is installed; edit settings there." + sorterHint
+            : "Loaded. Press F3 for Auto Farmer settings." + sorterHint);
     }
 
     void Toggle()
@@ -191,6 +199,7 @@ public sealed class MelvorAutoMod : IMod
 
     void SetupAutoSorterButton(BankInventoryComponentView view)
     {
+        if (!BankSorterEnabled) return;
         if (!GodotObject.IsInstanceValid(view)) return;
         if (view.HasMeta("melvor_auto_sorter_button")) return;
 

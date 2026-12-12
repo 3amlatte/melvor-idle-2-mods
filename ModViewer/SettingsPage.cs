@@ -590,12 +590,6 @@ internal static class SettingsPage
         foreach (string key in RanchKeys)
             AddToggle(ranchBody, toggles, settings, key);
 
-        var bankBody = new VBoxContainer();
-        bankBody.AddThemeConstantOverride("separation", 6);
-        AddSectionHeader(column, "Auto Sorter", bankBody,
-            "Show or hide the bank sorting options.");
-        AddToggle(bankBody, toggles, settings, "BankOrganizerEnabled", false);
-
         var combatBody = new VBoxContainer();
         combatBody.AddThemeConstantOverride("separation", 6);
         AddSectionHeader(column, "Auto Combat", combatBody,

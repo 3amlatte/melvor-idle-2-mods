@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.59
+﻿MELVOR AUTO 0.3.60
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.60
+  - The bank Auto Sorter is not part of this release. The bank keeps the game's own
+    sort buttons plus the read-only All Items tab; no Auto Sorter button or window.
 
 WHAT'S NEW IN 0.3.59
   - Auto Sorter has one Sort button instead of Apply setup plus Sort. Quick setup
