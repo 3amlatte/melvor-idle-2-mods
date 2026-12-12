@@ -574,11 +574,13 @@ internal static class SettingsPage
     {
         JsonObject settings = LoadObject(path, _ => { });
 
+        var mill = AddMultiplierRow(column, "Mill speed multiplier", settings,
+            "MillSpeedMultiplier");
         var crop = AddMultiplierRow(column, "Crop output multiplier", settings,
             "CropOutputMultiplier");
 
         var intro = TextLabel(
-            "Multiplies the items every Farming harvest gives: allotments, herbs, trees, flowers and orchard fruit. 1x is normal. The grain mill stays at 5x.");
+            "Mill speed multiplies how fast the grain mill produces; 5x turns a 5 minute cycle into 1 minute. Crop output multiplies every Farming harvest: allotments, herbs, trees, flowers and orchard fruit. 1x is normal.");
         intro.AddThemeFontSizeOverride("font_size", 11);
         intro.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
         intro.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -589,6 +591,7 @@ internal static class SettingsPage
         {
             try
             {
+                settings["MillSpeedMultiplier"] = JsonValue.Create(mill.Value());
                 settings["CropOutputMultiplier"] = JsonValue.Create(crop.Value());
                 File.WriteAllText(path, settings.ToJsonString(WriteOptions));
                 status("Saved. Farming Multipliers applies the change within a second.");

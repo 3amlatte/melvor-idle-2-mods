@@ -29,13 +29,11 @@ public sealed class FarmingMultipliersMod : IMod
         public ILocalizedString DisplayName { get; } = new LocalizedString(name);
     }
 
-    static readonly Source MillSource = new("Farming Multipliers: 400% faster mill");
+    static readonly Source MillSource = new("Farming Multipliers: mill speed");
     static readonly Source CropSource = new("Farming Multipliers: crop output");
 
-    // 400% faster production means the interval is one fifth of normal (5x throughput).
-    const double MillIntervalMultiplier = 1.0 / 5.0 - 1.0;
-
     const string SettingKey = "CropOutputMultiplier";
+    const string MillKey = "MillSpeedMultiplier";
 
     ModContext _ctx = null!;
     Game? _game;
@@ -47,6 +45,7 @@ public sealed class FarmingMultipliersMod : IMod
     string _settingsPath = "";
     DateTime _settingsStamp;
     double _cropMultiplier = 1.0;
+    double _millMultiplier = 5.0;
     string _loggedRecipeId = "";
     int _frame;
 
@@ -61,20 +60,39 @@ public sealed class FarmingMultipliersMod : IMod
         ctx.Frame += OnFrame;
         ctx.Frame += SubscribeSaveLoaded;
 
-        _ctx.Log($"Loaded. Mill 5x faster; crop output x{_cropMultiplier:0.##}.");
+        _ctx.Log($"Loaded. Mill x{_millMultiplier:0.##}; crop output x{_cropMultiplier:0.##}.");
     }
 
     void EnsureSettings()
     {
         try
         {
-            if (File.Exists(_settingsPath)) return;
             Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath) ?? ".");
-            var defaults = new JsonObject { [SettingKey] = 1.0 };
-            File.WriteAllText(_settingsPath, defaults.ToJsonString(new JsonSerializerOptions
+
+            bool exists = File.Exists(_settingsPath);
+            JsonObject settings = exists
+                ? JsonNode.Parse(File.ReadAllText(_settingsPath)) as JsonObject ?? new JsonObject()
+                : new JsonObject();
+
+            bool changed = !exists;
+            if (settings[SettingKey] == null)
             {
-                WriteIndented = true
-            }));
+                settings[SettingKey] = 1.0;
+                changed = true;
+            }
+            if (settings[MillKey] == null)
+            {
+                settings[MillKey] = 5.0;
+                changed = true;
+            }
+
+            if (changed)
+            {
+                File.WriteAllText(_settingsPath, settings.ToJsonString(new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                }));
+            }
         }
         catch (Exception e)
         {
@@ -93,21 +111,24 @@ public sealed class FarmingMultipliersMod : IMod
             if (!File.Exists(_settingsPath))
             {
                 _cropMultiplier = 1.0;
+                _millMultiplier = 5.0;
                 return;
             }
 
             JsonNode? root = JsonNode.Parse(File.ReadAllText(_settingsPath));
-            double value = root?[SettingKey] is JsonValue node && node.TryGetValue(out double parsed)
-                ? parsed
-                : 1.0;
-            _cropMultiplier = Math.Clamp(value, 1.0, 10.0);
+            _cropMultiplier = Math.Clamp(Read(root, SettingKey, 1.0), 1.0, 10.0);
+            _millMultiplier = Math.Clamp(Read(root, MillKey, 5.0), 1.0, 10.0);
         }
         catch (Exception e)
         {
             _cropMultiplier = 1.0;
+            _millMultiplier = 5.0;
             _ctx.Log($"Could not read settings.json: {e.Message}");
         }
     }
+
+    static double Read(JsonNode? root, string key, double fallback) =>
+        root?[key] is JsonValue node && node.TryGetValue(out double parsed) ? parsed : fallback;
 
     void SubscribeSaveLoaded()
     {
@@ -154,7 +175,7 @@ public sealed class FarmingMultipliersMod : IMod
     {
         Detach();
         TryBind();
-        _ctx.Log($"Crop output multiplier is now x{_cropMultiplier:0.##}.");
+        _ctx.Log($"Farming Multipliers reloaded: mill x{_millMultiplier:0.##}, crop output x{_cropMultiplier:0.##}.");
     }
 
     void TryBind()
@@ -178,10 +199,18 @@ public sealed class FarmingMultipliersMod : IMod
 
         try
         {
-            _millValues = BuildMillValues(game);
-            _mods.AddOrUpdate(MillSource, _millValues, MillIntervalMultiplier);
-            _ctx.Log($"Grain mill speed applied: interval x{MillIntervalMultiplier:0.###} " +
-                     $"(base {_mill.BaseGrainMillInterval:N0} ms).");
+            if (_millMultiplier > 1.0001)
+            {
+                _millValues = BuildMillValues(game);
+                double interval = 1.0 / _millMultiplier - 1.0;
+                _mods.AddOrUpdate(MillSource, _millValues, interval);
+                _ctx.Log($"Grain mill speed applied: x{_millMultiplier:0.##} " +
+                         $"(interval x{interval:0.###}, base {_mill.BaseGrainMillInterval:N0} ms).");
+            }
+            else
+            {
+                _ctx.Log("Mill speed multiplier is 1x (normal).");
+            }
 
             if (_cropMultiplier > 1.0001)
             {

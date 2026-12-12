@@ -1,5 +1,9 @@
-MOD VIEWER 0.1.42
+MOD VIEWER 0.1.43
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.43
+  - Farming Multipliers has a Mill speed multiplier row next to the Crop output
+    multiplier row.
 
 WHAT'S NEW IN 0.1.42
   - Farming Multipliers has a Crop output multiplier dropdown.
