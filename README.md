@@ -12,7 +12,7 @@ zips on Nexus, which contain exactly the files the game needs.
 | Mod | What it does | Install |
 |:--|:--|:--|
 | [NoNegativeGear](NoNegativeGear) | Removes negative stats and bonuses from armour (weapons optional). | [Nexus](https://www.nexusmods.com/melvoridle2/mods/25) |
-| [NeverIdle](NeverIdle) | Restarts a chosen skill activity whenever the character goes idle, including before offline progress. |  |
+| [NeverIdle](NeverIdle) | Starts your chosen fallback activity whenever the character is idle, with Skill → Location/Category → Activity selectors, including before offline progress. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/112) |
 | [SeedReturn](SeedReturn) | Chance to return seeds after harvesting. Three versions: Lite (1–20%), Standard (20–60%), and Max (60–150%). | [Nexus](https://www.nexusmods.com/melvoridle2/mods/26) |
 | [FeatherValue](FeatherValue) | A very simple mod: Feathers sell for 4 GP, the demo price; custom price in Mod Viewer. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/81) |
 | [UnlimitedOffline](UnlimitedOffline) | Removes the 24-hour offline progress cap. | [Nexus](https://www.nexusmods.com/melvoridle2/mods/27) |
