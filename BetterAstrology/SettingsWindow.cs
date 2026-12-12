@@ -95,7 +95,6 @@ internal sealed class SettingsWindow
         StyleDropDown(_sighting, palette);
 
         _gold = new CheckBox { Text = "Gold drops while studying", ButtonPressed = true };
-        column.AddChild(_gold);
 
         var petArtRow = new HBoxContainer();
         petArtRow.AddThemeConstantOverride("separation", 8);
@@ -117,7 +116,6 @@ internal sealed class SettingsWindow
         {
             Text = "Shooty bonus: +20% knowledge/speed"
         };
-        column.AddChild(_shootyBonus);
 
         var colourRow = new HBoxContainer();
         colourRow.AddThemeConstantOverride("separation", 8);
@@ -132,6 +130,10 @@ internal sealed class SettingsWindow
         colourRow.AddChild(_colour);
         StyleDropDown(_colour, palette);
         column.AddChild(colourRow);
+
+        column.AddChild(new HSeparator());
+        column.AddChild(_gold);
+        column.AddChild(_shootyBonus);
 
         var hint = new Label
         {
