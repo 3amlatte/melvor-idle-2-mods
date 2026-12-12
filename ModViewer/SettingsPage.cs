@@ -95,11 +95,6 @@ internal static class SettingsPage
         var sighting = AddMultiplierRow(column, "Sighting gain multiplier", settings,
             "Astrology Sighting Multiplier");
 
-        var note = TextLabel("1x = 100% (normal). 3.5x = 350% of normal.");
-        note.AddThemeFontSizeOverride("font_size", 11);
-        note.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
-        column.AddChild(note);
-
         var shared = TextLabel("Knowledge unlock points can be spent on any constellation.");
         shared.AddThemeFontSizeOverride("font_size", 11);
         shared.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
@@ -158,11 +153,6 @@ internal static class SettingsPage
         colourRow.AddChild(colour);
         colourRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         column.AddChild(colourRow);
-
-        var colourHint = TextLabel("Recolours the stars and lines on the constellation views.");
-        colourHint.AddThemeFontSizeOverride("font_size", 11);
-        colourHint.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
-        column.AddChild(colourHint);
 
         column.AddChild(new HSeparator());
 

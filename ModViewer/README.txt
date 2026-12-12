@@ -1,5 +1,11 @@
-MOD VIEWER 0.1.35
+MOD VIEWER 0.1.37
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.37
+  - Removed the "Recolours the stars..." note from the Better Astrology colour setting.
+
+WHAT'S NEW IN 0.1.36
+  - Removed the extra "1x = 100%..." note from the Better Astrology multipliers.
 
 WHAT'S NEW IN 0.1.35
   - Better Astrology settings are grouped: every dropdown is at the top and the
