@@ -1,5 +1,8 @@
-MOD VIEWER 0.1.41
+MOD VIEWER 0.1.42
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.42
+  - Farming Multipliers has a Crop output multiplier dropdown.
 
 WHAT'S NEW IN 0.1.41
   - Removed the Auto Sorter section from the Melvor Auto page, since the sorter is no

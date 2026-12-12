@@ -56,6 +56,8 @@ internal static class SettingsPage
             BuildNeverIdle(folder, path, column, status);
         else if (entry.Name.Equals("MelvorAuto", StringComparison.OrdinalIgnoreCase))
             BuildMelvorAuto(folder, path, column, log, status);
+        else if (entry.Name.Equals("FarmingMultipliers", StringComparison.OrdinalIgnoreCase))
+            BuildFarmingMultipliers(path, column, status);
         else
             BuildGeneric(path, column, log, status);
 
@@ -562,6 +564,34 @@ internal static class SettingsPage
             {
                 File.WriteAllText(path, settings.ToJsonString(WriteOptions));
                 status("Saved. Mods that read settings at startup need a restart.");
+            }
+            catch (Exception e) { status("Could not save: " + e.Message); }
+        };
+        column.AddChild(save);
+    }
+
+    static void BuildFarmingMultipliers(string path, VBoxContainer column, Action<string> status)
+    {
+        JsonObject settings = LoadObject(path, _ => { });
+
+        var crop = AddMultiplierRow(column, "Crop output multiplier", settings,
+            "CropOutputMultiplier");
+
+        var intro = TextLabel(
+            "Multiplies the items every Farming harvest gives: allotments, herbs, trees, flowers and orchard fruit. 1x is normal. The grain mill stays at 5x.");
+        intro.AddThemeFontSizeOverride("font_size", 11);
+        intro.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
+        intro.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        column.AddChild(intro);
+
+        var save = new Button { Text = "Save", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
+        save.Pressed += () =>
+        {
+            try
+            {
+                settings["CropOutputMultiplier"] = JsonValue.Create(crop.Value());
+                File.WriteAllText(path, settings.ToJsonString(WriteOptions));
+                status("Saved. Farming Multipliers applies the change within a second.");
             }
             catch (Exception e) { status("Could not save: " + e.Message); }
         };
