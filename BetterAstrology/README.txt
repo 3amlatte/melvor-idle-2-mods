@@ -83,9 +83,9 @@ SETTINGS
     }
 
   Multipliers are clamped to 1x-10x. Set them back to 1 to remove the bonus.
-  Mod Viewer shows the multipliers as dropdowns with both the multiplier and the
-  percent, e.g. 3.5x (350%), plus checkboxes for gold drops and the Shooty bonus,
-  and a Pet art dropdown for Flat, Storybook or Game icon.
+  Mod Viewer shows the multipliers as dropdowns with times values (1x, 2x, ...),
+  plus checkboxes for gold drops and the Shooty bonus, and a Pet art dropdown for
+  Flat, Storybook or Game icon.
 
 INSTALL
   Extract this zip into the Melvor Idle 2 game folder, so the file ends up as
