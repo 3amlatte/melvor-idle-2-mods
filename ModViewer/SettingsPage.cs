@@ -322,7 +322,7 @@ internal static class SettingsPage
         column.AddChild(enabled);
 
         var intro = TextLabel(
-            "Starts the selected activity again whenever the character is idle, including before offline progress.");
+            "When the character is idle, starts the selected fallback activity, including before offline progress.");
         intro.AddThemeFontSizeOverride("font_size", 11);
         intro.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
         column.AddChild(intro);

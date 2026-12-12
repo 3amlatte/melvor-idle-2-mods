@@ -1,5 +1,8 @@
-MOD VIEWER 0.1.39
+MOD VIEWER 0.1.40
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.40
+  - Reworded the Never Idle description to match the idle-fallback behaviour.
 
 WHAT'S NEW IN 0.1.39
   - Removed the "Knowledge unlock points..." note from the Better Astrology settings.

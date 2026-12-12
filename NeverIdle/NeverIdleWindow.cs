@@ -73,7 +73,7 @@ internal sealed class NeverIdleWindow
 
         column.AddChild(new Label
         {
-            Text = "When no action is running, start this activity again.",
+            Text = "When no action is running, start this fallback activity.",
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         });
 

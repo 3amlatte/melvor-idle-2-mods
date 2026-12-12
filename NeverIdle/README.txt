@@ -1,5 +1,9 @@
-NEVER IDLE 0.1.6
+NEVER IDLE 0.1.7
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.7
+  - Reworded the in-game description to match what it does: it detects that the
+    character is idle and starts the configured fallback activity.
 
 WHAT'S NEW IN 0.1.6
   - Skills with more than one location or category now have a third selector:
@@ -25,9 +29,9 @@ WHAT'S NEW IN 0.1.3
     alphabetical pile.
   - Woodcutting and Mining activities now appear and start correctly.
 
-Starts your chosen activity again whenever the character has no action running, so
-the character is never left idle. It also starts the activity before load-time
-offline progress, so offline time trains the selected skill.
+When the character has no action running, Never Idle starts your chosen fallback
+activity, so the character is never left idle. It also starts the activity before
+load-time offline progress, so offline time trains the selected skill.
 
 SETTINGS
   With Mod Viewer installed: open Mod Viewer (F2), click Never Idle, choose a skill
