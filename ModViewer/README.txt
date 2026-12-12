@@ -1,5 +1,8 @@
-MOD VIEWER 0.1.38
+MOD VIEWER 0.1.39
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.39
+  - Removed the "Knowledge unlock points..." note from the Better Astrology settings.
 
 WHAT'S NEW IN 0.1.38
   - Never Idle has a Location/Category selector for skills with more than one group.

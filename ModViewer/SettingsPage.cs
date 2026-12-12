@@ -83,11 +83,6 @@ internal static class SettingsPage
         var sighting = AddMultiplierRow(column, "Sighting gain multiplier", settings,
             "Astrology Sighting Multiplier");
 
-        var shared = TextLabel("Knowledge unlock points can be spent on any constellation.");
-        shared.AddThemeFontSizeOverride("font_size", 11);
-        shared.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
-        column.AddChild(shared);
-
         string currentPetArt = String(settings, "Astrology Pet Art");
         if (string.IsNullOrEmpty(currentPetArt))
         {
