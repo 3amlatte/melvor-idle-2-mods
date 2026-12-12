@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.51
+﻿MELVOR AUTO 0.3.52
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.52
+  - The Auto-sell this item checkbox now applies to every selected bank item, not just
+    the first one. Keep 1 when auto-selling also applies to the whole selection.
 
 WHAT'S NEW IN 0.3.51
   - Auto Open Items no longer opens chests during offline progress or a Time Skip. It opens
