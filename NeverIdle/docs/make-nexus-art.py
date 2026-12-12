@@ -117,6 +117,33 @@ def pill(d, x, y, w, h, text, kind, s=1.0):
            fill=MUTED, anchor="lm")
 
 
+def loop_arrow(d, cx, cy, radius, s=1.0):
+    """A gold circular arrow that reads as 'starts again'."""
+    import math
+
+    start, sweep, steps = 145.0, 285.0, 96
+    points = []
+    for i in range(steps + 1):
+        a = math.radians(start + sweep * i / steps)
+        points.append((cx + radius * math.cos(a), cy + radius * math.sin(a)))
+
+    width = max(3, int(6 * s))
+    d.line(points, fill=GOLD, width=width, joint="curve")
+
+    # Arrowhead at the end of the arc, kept tight to the stroke.
+    (px, py), (ex, ey) = points[-2], points[-1]
+    angle = math.atan2(ey - py, ex - px)
+    length = radius * 0.42
+    half = radius * 0.21
+    tip = (ex + math.cos(angle) * length * 0.72,
+           ey + math.sin(angle) * length * 0.72)
+    left = (ex - math.cos(angle) * length * 0.28 - math.sin(angle) * half,
+            ey - math.sin(angle) * length * 0.28 + math.cos(angle) * half)
+    right = (ex - math.cos(angle) * length * 0.28 + math.sin(angle) * half,
+             ey - math.sin(angle) * length * 0.28 - math.cos(angle) * half)
+    d.polygon([tip, left, right], fill=GOLD)
+
+
 def feature_card(im, x, y, w, h, s=1.0):
     d = ImageDraw.Draw(im)
     d.rounded_rectangle(
@@ -127,50 +154,26 @@ def feature_card(im, x, y, w, h, s=1.0):
         width=max(2, int(2 * s)),
     )
 
-    left = x + int(w * 0.06)
-    d.text((left, y + h * 0.17), "CHARACTER STATUS",
+    left = x + int(w * 0.055)
+    d.text((left, y + h * 0.18), "SKILL  ·  LOCATION  ·  ACTIVITY",
            font=font(FONT_SEMI, int(14 * s)), fill=GOLD_SOFT, anchor="lm")
-    d.text((left, y + h * 0.36), "No action running",
-           font=font(FONT_BOLD, int(42 * s)), fill=CREAM, anchor="lm")
-    d.text((left, y + h * 0.58), "Woodcutting  ·  Ambervine Bush",
-           font=font(FONT_SEMI, int(21 * s)), fill=MUTED, anchor="lm")
-    d.text((left, y + h * 0.75), "Starts again automatically",
+    d.text((left, y + h * 0.40), "Woodcutting",
+           font=font(FONT_BOLD, int(40 * s)), fill=CREAM, anchor="lm")
+    d.text((left, y + h * 0.59), "Category  ·  Trees",
+           font=font(FONT_SEMI, int(20 * s)), fill=MUTED, anchor="lm")
+    d.text((left, y + h * 0.76), "Ambervine Bush  ·  Lv 32",
            font=font(FONT_SEMI, int(18 * s)), fill=GOLD_SOFT, anchor="lm")
 
-    divider = x + int(w * 0.66)
+    divider = x + int(w * 0.64)
     d.line([divider, y + h * 0.18, divider, y + h * 0.82],
            fill=BORDER_SOFT, width=max(1, int(1.5 * s)))
 
-    badge_w = int(190 * s)
-    badge_h = int(52 * s)
-    badge_x = x + w - int(w * 0.06) - badge_w
-    badge_y = y + int(h * 0.24)
-    d.rounded_rectangle(
-        [badge_x, badge_y, badge_x + badge_w, badge_y + badge_h],
-        radius=int(badge_h / 2),
-        fill=(24, 30, 20),
-        outline=(104, 132, 76),
-        width=max(2, int(2 * s)),
-    )
-    check_x = badge_x + int(24 * s)
-    check_y = badge_y + badge_h / 2
-    r = int(8 * s)
-    d.ellipse([check_x - r, check_y - r, check_x + r, check_y + r],
-              outline=(126, 176, 92), width=max(2, int(2 * s)))
-    d.line(
-        [check_x - r * 0.45, check_y, check_x - r * 0.05, check_y + r * 0.4,
-         check_x + r * 0.55, check_y - r * 0.45],
-        fill=(150, 210, 112),
-        width=max(2, int(2 * s)),
-        joint="curve",
-    )
-    d.text((check_x + int(18 * s), check_y), "RESTARTED",
-           font=font(FONT_BOLD, int(16 * s)), fill=(176, 220, 142), anchor="lm")
-
-    d.text((badge_x + badge_w / 2, y + h * 0.56), "Never Idle",
-           font=font(FONT_BOLD, int(24 * s)), fill=CREAM, anchor="ma")
-    d.text((badge_x + badge_w / 2, y + h * 0.68), "any skill, any activity",
-           font=font(FONT_SEMI, int(15 * s)), fill=MUTED, anchor="ma")
+    icon_cx = (divider + x + w) / 2
+    loop_arrow(d, icon_cx, y + h * 0.44, int(44 * s), s)
+    d.text((icon_cx, y + h * 0.72), "Starts again automatically",
+           font=font(FONT_SEMI, int(16 * s)), fill=MUTED, anchor="ma")
+    d.text((icon_cx, y + h * 0.85), "even before offline",
+           font=font(FONT_SEMI, int(15 * s)), fill=GOLD_SOFT, anchor="ma")
 
 
 def build_card(w, h, path=None):
