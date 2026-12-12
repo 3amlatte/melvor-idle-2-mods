@@ -1,5 +1,8 @@
-﻿BETTER ASTROLOGY 0.1.8
+﻿BETTER ASTROLOGY 0.1.9
 for Melvor Idle 2 (tested on 0.11.8-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.9
+  - Multiplier values are shown as times (1x, 2x, ...) instead of percentages.
 
 WHAT'S NEW IN 0.1.8
   - Restored the normal major-star rule. A major star is only available when that

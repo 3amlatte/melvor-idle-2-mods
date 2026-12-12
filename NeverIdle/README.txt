@@ -1,5 +1,11 @@
-NEVER IDLE 0.1.5
+NEVER IDLE 0.1.6
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.6
+  - Skills with more than one location or category now have a third selector:
+    Skill, Location/Category, then Activity. Fishing locations, Hunting locations,
+    Woodcutting categories and similar groups are no longer mixed into one list.
+  - Activity names are shorter now that the location is chosen separately.
 
 WHAT'S NEW IN 0.1.5
   - If the action that was running stops during Time Skip's offline calculation,

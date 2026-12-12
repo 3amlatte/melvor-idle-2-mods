@@ -1,5 +1,10 @@
-MOD VIEWER 0.1.37
+MOD VIEWER 0.1.38
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.38
+  - Never Idle has a Location/Category selector for skills with more than one group.
+  - Better Astrology multiplier values are shown as times (1x, 2x, ...) instead of
+    percentages, and the redundant heading and intro lines are gone.
 
 WHAT'S NEW IN 0.1.37
   - Removed the "Recolours the stars..." note from the Better Astrology colour setting.

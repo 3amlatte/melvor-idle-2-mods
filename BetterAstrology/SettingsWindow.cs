@@ -217,7 +217,7 @@ internal sealed class SettingsWindow
     {
         if (picker.Selected < 0 || picker.Selected >= values.Count) return;
         double value = values[picker.Selected];
-        preview.Text = $"{value:0.##}x ({value * 100:0}%)";
+        preview.Text = value <= 1.0001 ? "1x (normal)" : $"{value:0.##}x";
     }
 
     static void StyleDropDown(OptionButton option, UiPalette palette)

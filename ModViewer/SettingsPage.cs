@@ -76,18 +76,6 @@ internal static class SettingsPage
     {
         JsonObject settings = LoadObject(path, _ => { });
 
-        var title = TextLabel("Astrology multipliers");
-        title.AddThemeFontSizeOverride("font_size", 16);
-        title.AddThemeColorOverride("font_color", ViewerTheme.Current.Accent);
-        column.AddChild(title);
-
-        var intro = TextLabel("Multipliers apply live, including offline study. 1x is normal, 2x is double.");
-        intro.AddThemeFontSizeOverride("font_size", 12);
-        intro.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
-        column.AddChild(intro);
-
-        column.AddChild(new HSeparator());
-
         var knowledge = AddMultiplierRow(column, "Knowledge multiplier", settings,
             "Astrology Knowledge Multiplier");
         var xp = AddMultiplierRow(column, "Astrology XP multiplier", settings,
@@ -232,7 +220,7 @@ internal static class SettingsPage
         void UpdatePreview()
         {
             double value = values[Math.Clamp(button.Selected, 0, values.Count - 1)];
-            preview.Text = value <= 1.0001 ? "100% (normal)" : $"{value * 100:0}% of normal";
+            preview.Text = value <= 1.0001 ? "1x (normal)" : $"{value:0.#}x";
         }
 
         button.ItemSelected += _ => UpdatePreview();
@@ -244,7 +232,7 @@ internal static class SettingsPage
     static string MultiplierLabel(double value)
     {
         string text = value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
-        return $"{text}x ({value * 100:0}%)";
+        return $"{text}x";
     }
 
     static double Number(JsonObject obj, string key, double fallback) =>
@@ -338,6 +326,12 @@ internal static class SettingsPage
         };
         column.AddChild(enabled);
 
+        var intro = TextLabel(
+            "Starts the selected activity again whenever the character is idle, including before offline progress.");
+        intro.AddThemeFontSizeOverride("font_size", 11);
+        intro.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
+        column.AddChild(intro);
+
         var skillRow = new HBoxContainer();
         skillRow.AddThemeConstantOverride("separation", 10);
         var skillLabel = TextLabel("Skill");
@@ -346,6 +340,15 @@ internal static class SettingsPage
         var skillButton = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         skillRow.AddChild(skillButton);
         column.AddChild(skillRow);
+
+        var groupRow = new HBoxContainer { Visible = false };
+        groupRow.AddThemeConstantOverride("separation", 10);
+        var groupLabel = TextLabel("Category");
+        groupLabel.CustomMinimumSize = new Vector2(90, 0);
+        groupRow.AddChild(groupLabel);
+        var groupButton = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        groupRow.AddChild(groupButton);
+        column.AddChild(groupRow);
 
         var activityRow = new HBoxContainer();
         activityRow.AddThemeConstantOverride("separation", 10);
@@ -357,30 +360,105 @@ internal static class SettingsPage
         column.AddChild(activityRow);
 
         var activities = new List<JsonObject>();
+        var groups = new List<string>();
+        var shownActivities = new List<JsonObject>();
         string selectedSkill = String(settings, "SkillId");
         string selectedActivity = String(settings, "ActivityId");
 
-        void FillActivities()
+        JsonObject CurrentSkill()
         {
             int index = Math.Clamp(skillButton.Selected, 0, skills.Count - 1);
+            return skills[index];
+        }
+
+        void LoadActivities()
+        {
             activities.Clear();
-            activityButton.Clear();
-            if (skills[index]["Activities"] is JsonArray list)
+            if (CurrentSkill()["Activities"] is JsonArray list)
             {
                 foreach (JsonNode? node in list)
                     if (node is JsonObject activity) activities.Add(activity);
             }
+        }
+
+        void BuildGroups()
+        {
+            groups.Clear();
+            var lowestLevel = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (JsonObject activity in activities)
+            {
+                string group = String(activity, "Group");
+                if (group.Length == 0) continue;
+                int level = Int(activity, "Level");
+                if (!lowestLevel.TryGetValue(group, out int current) || level < current)
+                    lowestLevel[group] = level;
+            }
+
+            groups.AddRange(lowestLevel
+                .OrderBy(pair => pair.Value)
+                .ThenBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(pair => pair.Key));
+        }
+
+        void FillActivities(string selectedId)
+        {
+            activityButton.Clear();
+            shownActivities.Clear();
+            string group = groupRow.Visible && groups.Count > 0
+                ? groups[Math.Clamp(groupButton.Selected, 0, groups.Count - 1)]
+                : "";
 
             int selected = 0;
-            for (int i = 0; i < activities.Count; i++)
+            foreach (JsonObject activity in activities)
             {
-                string name = String(activities[i], "Name");
-                activityButton.AddItem(name.Length > 0 ? name : String(activities[i], "Id"));
-                if (string.Equals(String(activities[i], "Id"), selectedActivity,
-                        StringComparison.OrdinalIgnoreCase))
-                    selected = i;
+                if (group.Length > 0 &&
+                    !string.Equals(String(activity, "Group"), group, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                string name = String(activity, "Name");
+                activityButton.AddItem(name.Length > 0 ? name : String(activity, "Id"));
+                if (string.Equals(String(activity, "Id"), selectedId, StringComparison.OrdinalIgnoreCase))
+                    selected = shownActivities.Count;
+                shownActivities.Add(activity);
             }
-            if (activities.Count > 0) activityButton.Selected = selected;
+            if (shownActivities.Count > 0) activityButton.Selected = selected;
+        }
+
+        void FillGroups(string selectedId)
+        {
+            LoadActivities();
+            BuildGroups();
+
+            JsonObject skill = CurrentSkill();
+            string label = String(skill, "GroupLabel");
+            groupLabel.Text = label.Length > 0 ? label : "Category";
+
+            groupRow.Visible = groups.Count > 1;
+            groupButton.Clear();
+            int groupIndex = 0;
+            if (groups.Count > 0)
+            {
+                string wanted = "";
+                foreach (JsonObject activity in activities)
+                {
+                    if (!string.Equals(String(activity, "Id"), selectedId,
+                            StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    wanted = String(activity, "Group");
+                    break;
+                }
+
+                for (int i = 0; i < groups.Count; i++)
+                {
+                    groupButton.AddItem(groups[i]);
+                    if (wanted.Length > 0 &&
+                        string.Equals(groups[i], wanted, StringComparison.OrdinalIgnoreCase))
+                        groupIndex = i;
+                }
+                groupButton.Selected = Math.Clamp(groupIndex, 0, groups.Count - 1);
+            }
+
+            FillActivities(selectedId);
         }
 
         int skillIndex = 0;
@@ -393,8 +471,13 @@ internal static class SettingsPage
                 skillIndex = i;
         }
         skillButton.Selected = skillIndex;
-        skillButton.ItemSelected += _ => FillActivities();
-        FillActivities();
+        skillButton.ItemSelected += _ =>
+        {
+            selectedActivity = "";
+            FillGroups("");
+        };
+        groupButton.ItemSelected += _ => FillActivities("");
+        FillGroups(selectedActivity);
 
         var save = new Button { Text = "Save", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
         save.Pressed += () =>
@@ -404,10 +487,10 @@ internal static class SettingsPage
                 int s = Math.Clamp(skillButton.Selected, 0, skills.Count - 1);
                 string skillId = String(skills[s], "Id");
                 string activityId = "";
-                if (activities.Count > 0)
+                if (shownActivities.Count > 0)
                 {
-                    int a = Math.Clamp(activityButton.Selected, 0, activities.Count - 1);
-                    activityId = String(activities[a], "Id");
+                    int a = Math.Clamp(activityButton.Selected, 0, shownActivities.Count - 1);
+                    activityId = String(shownActivities[a], "Id");
                 }
 
                 settings["Enabled"] = JsonValue.Create(enabled.ButtonPressed);

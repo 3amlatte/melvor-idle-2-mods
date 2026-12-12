@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using MelvorModLoader;
 
@@ -10,9 +11,14 @@ internal sealed class NeverIdleWindow
     readonly NeverIdleMod _mod;
     readonly CanvasLayer _layer;
     readonly OptionButton _skill;
+    readonly HBoxContainer _groupRow;
+    readonly Label _groupLabel;
+    readonly OptionButton _group;
     readonly OptionButton _activity;
     readonly CheckBox _enabled;
     readonly Label _status;
+    readonly List<string> _groups = new();
+    readonly List<NeverIdleMod.ActivityOption> _shown = new();
     NeverIdleMod.SkillOption? _selected;
 
     public NeverIdleWindow(NeverIdleMod mod, ModContext ctx)
@@ -79,6 +85,15 @@ internal sealed class NeverIdleWindow
         skillRow.AddChild(_skill);
         column.AddChild(skillRow);
 
+        _groupRow = new HBoxContainer { Visible = false };
+        _groupRow.AddThemeConstantOverride("separation", 10);
+        _groupLabel = new Label { Text = "Category", CustomMinimumSize = new Vector2(90, 0) };
+        _groupRow.AddChild(_groupLabel);
+        _group = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _group.ItemSelected += _ => FillActivities("");
+        _groupRow.AddChild(_group);
+        column.AddChild(_groupRow);
+
         var activityRow = new HBoxContainer();
         activityRow.AddThemeConstantOverride("separation", 10);
         activityRow.AddChild(new Label { Text = "Activity", CustomMinimumSize = new Vector2(90, 0) });
@@ -142,7 +157,7 @@ internal sealed class NeverIdleWindow
 
         _skill.Selected = skillIndex;
         _selected = available.Skills[skillIndex];
-        FillActivities(settings.ActivityId);
+        FillGroups(settings.ActivityId);
     }
 
     void OnSkillChanged()
@@ -150,23 +165,86 @@ internal sealed class NeverIdleWindow
         NeverIdleMod.Available available = _mod.ReadAvailable();
         int index = Math.Clamp(_skill.Selected, 0, available.Skills.Count - 1);
         _selected = available.Skills[index];
-        FillActivities("");
+        FillGroups("");
+    }
+
+    void FillGroups(string selectedId)
+    {
+        _groups.Clear();
+        _group.Clear();
+        if (_selected == null)
+        {
+            _groupRow.Visible = false;
+            _activity.Clear();
+            _shown.Clear();
+            return;
+        }
+
+        var lowestLevel = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (NeverIdleMod.ActivityOption activity in _selected.Activities)
+        {
+            if (activity.Group.Length == 0) continue;
+            if (!lowestLevel.TryGetValue(activity.Group, out int current) ||
+                activity.Level < current)
+                lowestLevel[activity.Group] = activity.Level;
+        }
+
+        foreach (var pair in lowestLevel
+                     .OrderBy(pair => pair.Value)
+                     .ThenBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
+            _groups.Add(pair.Key);
+
+        _groupLabel.Text = string.IsNullOrWhiteSpace(_selected.GroupLabel)
+            ? "Category"
+            : _selected.GroupLabel;
+        _groupRow.Visible = _groups.Count > 1;
+
+        int groupIndex = 0;
+        string wanted = "";
+        foreach (NeverIdleMod.ActivityOption activity in _selected.Activities)
+        {
+            if (!string.Equals(activity.Id, selectedId, StringComparison.OrdinalIgnoreCase))
+                continue;
+            wanted = activity.Group;
+            break;
+        }
+
+        for (int i = 0; i < _groups.Count; i++)
+        {
+            _group.AddItem(_groups[i]);
+            if (wanted.Length > 0 &&
+                string.Equals(_groups[i], wanted, StringComparison.OrdinalIgnoreCase))
+                groupIndex = i;
+        }
+        if (_groups.Count > 0)
+            _group.Selected = Math.Clamp(groupIndex, 0, _groups.Count - 1);
+
+        FillActivities(selectedId);
     }
 
     void FillActivities(string selectedId)
     {
         _activity.Clear();
+        _shown.Clear();
         if (_selected == null) return;
 
+        string group = _groupRow.Visible && _groups.Count > 0
+            ? _groups[Math.Clamp(_group.Selected, 0, _groups.Count - 1)]
+            : "";
+
         int index = 0;
-        for (int i = 0; i < _selected.Activities.Count; i++)
+        foreach (NeverIdleMod.ActivityOption activity in _selected.Activities)
         {
-            NeverIdleMod.ActivityOption activity = _selected.Activities[i];
+            if (group.Length > 0 &&
+                !string.Equals(activity.Group, group, StringComparison.OrdinalIgnoreCase))
+                continue;
+
             _activity.AddItem(activity.Name);
             if (string.Equals(activity.Id, selectedId, StringComparison.OrdinalIgnoreCase))
-                index = i;
+                index = _shown.Count;
+            _shown.Add(activity);
         }
-        if (_selected.Activities.Count > 0) _activity.Selected = index;
+        if (_shown.Count > 0) _activity.Selected = index;
     }
 
     void Save()
@@ -179,10 +257,10 @@ internal sealed class NeverIdleWindow
             SkillId = _selected.Id,
             ActivityId = ""
         };
-        if (_selected.Activities.Count > 0)
+        if (_shown.Count > 0)
         {
-            int index = Math.Clamp(_activity.Selected, 0, _selected.Activities.Count - 1);
-            settings.ActivityId = _selected.Activities[index].Id;
+            int index = Math.Clamp(_activity.Selected, 0, _shown.Count - 1);
+            settings.ActivityId = _shown[index].Id;
         }
 
         _mod.SaveSettings(settings);

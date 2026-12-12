@@ -28,6 +28,7 @@ public sealed class NeverIdleMod : IMod
     {
         public string Id { get; set; } = "";
         public string Name { get; set; } = "";
+        public string GroupLabel { get; set; } = "Category";
         public List<ActivityOption> Activities { get; set; } = new();
     }
 
@@ -256,7 +257,18 @@ public sealed class NeverIdleMod : IMod
 
                 if (activities.Count == 0) continue;
                 activities.Sort(CompareActivities);
-                available.Skills.Add(new SkillOption { Id = id, Name = display, Activities = activities });
+                string groupLabel =
+                    id is "MelvorBase:Fishing" or "MelvorBase:Hunting" or
+                        "MelvorBase:Agility" or "MelvorBase:Thieving"
+                        ? "Location"
+                        : "Category";
+                available.Skills.Add(new SkillOption
+                {
+                    Id = id,
+                    Name = display,
+                    GroupLabel = groupLabel,
+                    Activities = activities
+                });
             }
             catch (Exception e)
             {
@@ -408,9 +420,7 @@ public sealed class NeverIdleMod : IMod
         if (level == 0) level = LevelOf(value);
 
         string label = name;
-        if (group.Length > 0 && level > 0) label += $" ({group}, Lv {level})";
-        else if (group.Length > 0) label += $" ({group})";
-        else if (level > 0) label += $" (Lv {level})";
+        if (level > 0) label += $" (Lv {level})";
 
         return new ActivityOption { Id = id, Name = label, Group = group, Level = level };
     }
