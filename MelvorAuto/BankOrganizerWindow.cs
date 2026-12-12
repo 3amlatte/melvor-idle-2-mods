@@ -285,7 +285,9 @@ internal sealed class BankOrganizerWindow
         _setupPopup = new PopupPanel
         {
             Theme = UiTheme.BuildControls(palette),
-            Size = new Vector2I(620, 700)
+            Size = new Vector2I(620, 560),
+            MinSize = new Vector2I(480, 420),
+            MaxSize = new Vector2I(620, 560)
         };
         _setupPopup.AddThemeStyleboxOverride("panel", UiTheme.PanelBox(palette));
 
@@ -339,7 +341,7 @@ internal sealed class BankOrganizerWindow
 
         var setupHost = new Control
         {
-            CustomMinimumSize = new Vector2(0, 360),
+            CustomMinimumSize = new Vector2(0, 260),
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             ClipContents = true
         };
@@ -499,8 +501,16 @@ internal sealed class BankOrganizerWindow
 
     void ShowSetupPopup()
     {
-        _setupPopup.PopupCentered(new Vector2I(620, 700));
-        _setupPopup.Size = new Vector2I(620, 700);
+        var size = new Vector2I(620, 560);
+        _setupPopup.PopupCentered(size);
+        _setupPopup.Size = size;
+        Callable.From(ClampSetupSize).CallDeferred();
+    }
+
+    void ClampSetupSize()
+    {
+        if (!_setupPopup.Visible) return;
+        _setupPopup.Size = new Vector2I(620, 560);
     }
 
     void RebuildSetupChecks()

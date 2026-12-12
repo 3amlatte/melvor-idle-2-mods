@@ -1,5 +1,9 @@
-﻿MELVOR AUTO 0.3.56
+﻿MELVOR AUTO 0.3.57
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.57
+  - Quick setup is shorter (620x560) and its window is capped to that size after the
+    first layout, so it no longer opens tall on the first click.
 
 WHAT'S NEW IN 0.3.56
   - Quick setup no longer opens oversized on the first click. The category list is
