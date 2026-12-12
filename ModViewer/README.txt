@@ -1,12 +1,11 @@
-MOD VIEWER 0.1.43
+MOD VIEWER 0.1.44
 for Melvor Idle 2 (tested on 0.11.7-alpha).
 
-WHAT'S NEW IN 0.1.43
-  - Farming Multipliers has a Mill speed multiplier row next to the Crop output
-    multiplier row.
-
-WHAT'S NEW IN 0.1.42
-  - Farming Multipliers has a Crop output multiplier dropdown.
+WHAT'S NEW IN 0.1.44
+  - Removed a private mod's dedicated settings page. Unlisted mods use the generic
+    settings page, so published builds contain no private-mod references.
+  - The generic settings page shows any setting whose name ends in "Multiplier" as a
+    1x-10x dropdown instead of a text field.
 
 WHAT'S NEW IN 0.1.41
   - Removed the Auto Sorter section from the Melvor Auto page, since the sorter is no

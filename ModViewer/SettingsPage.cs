@@ -56,8 +56,6 @@ internal static class SettingsPage
             BuildNeverIdle(folder, path, column, status);
         else if (entry.Name.Equals("MelvorAuto", StringComparison.OrdinalIgnoreCase))
             BuildMelvorAuto(folder, path, column, log, status);
-        else if (entry.Name.Equals("FarmingMultipliers", StringComparison.OrdinalIgnoreCase))
-            BuildFarmingMultipliers(path, column, status);
         else
             BuildGeneric(path, column, log, status);
 
@@ -181,7 +179,8 @@ internal static class SettingsPage
     }
 
     static (OptionButton Button, List<double> Values, Func<double> Value) AddMultiplierRow(
-        VBoxContainer column, string labelText, JsonObject settings, string key)
+        VBoxContainer column, string labelText, JsonObject settings, string key,
+        Action<double>? onChanged = null)
     {
         double current = Math.Clamp(Number(settings, key, 1.0), 1.0, 10.0);
         var values = new List<double>(Multipliers);
@@ -220,7 +219,11 @@ internal static class SettingsPage
             preview.Text = value <= 1.0001 ? "1x (normal)" : $"{value:0.#}x";
         }
 
-        button.ItemSelected += _ => UpdatePreview();
+        button.ItemSelected += _ =>
+        {
+            UpdatePreview();
+            onChanged?.Invoke(values[Math.Clamp(button.Selected, 0, values.Count - 1)]);
+        };
         UpdatePreview();
 
         return (button, values, () => values[Math.Clamp(button.Selected, 0, values.Count - 1)]);
@@ -533,6 +536,13 @@ internal static class SettingsPage
             }
             else if (value.TryGetValue<double>(out double number))
             {
+                if (key.EndsWith("Multiplier", StringComparison.OrdinalIgnoreCase))
+                {
+                    AddMultiplierRow(column, key, settings, key,
+                        picked => settings[key] = JsonValue.Create(picked));
+                    continue;
+                }
+
                 var row = new HBoxContainer();
                 var label = TextLabel(key);
                 label.CustomMinimumSize = new Vector2(220, 0);
@@ -564,37 +574,6 @@ internal static class SettingsPage
             {
                 File.WriteAllText(path, settings.ToJsonString(WriteOptions));
                 status("Saved. Mods that read settings at startup need a restart.");
-            }
-            catch (Exception e) { status("Could not save: " + e.Message); }
-        };
-        column.AddChild(save);
-    }
-
-    static void BuildFarmingMultipliers(string path, VBoxContainer column, Action<string> status)
-    {
-        JsonObject settings = LoadObject(path, _ => { });
-
-        var mill = AddMultiplierRow(column, "Mill speed multiplier", settings,
-            "MillSpeedMultiplier");
-        var crop = AddMultiplierRow(column, "Crop output multiplier", settings,
-            "CropOutputMultiplier");
-
-        var intro = TextLabel(
-            "Mill speed multiplies how fast the grain mill produces; 5x turns a 5 minute cycle into 1 minute. Crop output multiplies every Farming harvest: allotments, herbs, trees, flowers and orchard fruit. 1x is normal.");
-        intro.AddThemeFontSizeOverride("font_size", 11);
-        intro.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
-        intro.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        column.AddChild(intro);
-
-        var save = new Button { Text = "Save", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
-        save.Pressed += () =>
-        {
-            try
-            {
-                settings["MillSpeedMultiplier"] = JsonValue.Create(mill.Value());
-                settings["CropOutputMultiplier"] = JsonValue.Create(crop.Value());
-                File.WriteAllText(path, settings.ToJsonString(WriteOptions));
-                status("Saved. Farming Multipliers applies the change within a second.");
             }
             catch (Exception e) { status("Could not save: " + e.Message); }
         };
