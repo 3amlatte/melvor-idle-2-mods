@@ -1,5 +1,10 @@
-﻿MELVOR AUTO 0.3.53
+﻿MELVOR AUTO 0.3.54
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.54
+  - Auto Mill now deposits only the ingredients for the selected mill recipe.
+    It no longer sweeps every possible mill storage item, which could pull
+    unrelated resources such as Flax out of the bank.
 
 WHAT'S NEW IN 0.3.53
   - The Auto Sorter window now starts at a normal size and fits itself after the first

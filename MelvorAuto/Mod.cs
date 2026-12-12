@@ -1257,13 +1257,25 @@ public sealed class MelvorAutoMod : IMod
 
     bool MillGrainWaiting()
     {
-        if (_mill?.Data == null || _bank == null) return false;
-        foreach (Item item in _mill.Data.StorageItems)
+        if (_mill?.Data == null || _bank == null || _mill.SelectedRecipe == null) return false;
+        foreach (Item item in MillRecipeItems())
         {
             if (_bank.Inventory.GetQuantity(item) <= 0) continue;
             if (_mill.GrainMillInventory.GetMaxStackQuantityAvailable(item) > 0) return true;
         }
         return false;
+    }
+
+    IEnumerable<Item> MillRecipeItems()
+    {
+        if (_mill?.SelectedRecipe == null) yield break;
+
+        var seen = new HashSet<Item>();
+        foreach (var cost in _mill.SelectedRecipe.Stats.ItemCost.Values)
+        {
+            Item? item = cost.Value.Item;
+            if (item != null && seen.Add(item)) yield return item;
+        }
     }
 
     int MillStorageTotal()
@@ -1282,7 +1294,15 @@ public sealed class MelvorAutoMod : IMod
         try
         {
             int before = MillStorageTotal();
-            _mill.DepositAllToGrainMill();
+            if (_mill.SelectedRecipe != null)
+            {
+                foreach (Item item in MillRecipeItems())
+                {
+                    int quantity = _bank?.Inventory.GetQuantity(item) ?? 0;
+                    if (quantity > 0 && _mill.GrainMillInventory.GetMaxStackQuantityAvailable(item) > 0)
+                        _mill.DepositItemToGrainMill(item, quantity);
+                }
+            }
             bool deposited = MillStorageTotal() > before;
 
             // Only ever start the mill. If it is already running, leave it running: calling
