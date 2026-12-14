@@ -80,7 +80,7 @@ internal sealed class AutoCombat
         try
         {
             ChooseStanceAndWeapon(enemy, settings);
-            if (settings.AutoCombatArmourUpgrade)
+            if (settings.AutoCombatArmourUpgrade && MeleeStanceSelected())
                 UpgradeArmour(settings);
         }
         catch (Exception e)
@@ -236,6 +236,10 @@ internal sealed class AutoCombat
                 if (!stack.Item.Capabilities.TryGet<EquipmentCapability>(out EquipmentCapability? gear))
                     continue;
 
+                // Only melee gear: a magic or ranged piece next to a melee weapon
+                // makes every attack miss.
+                if (!IsMeleeGear(gear)) continue;
+
                 string typeText = gear.Type.DisplayName.Text.ToLowerInvariant();
                 if (typeText.Contains("weapon") || typeText.Contains("ammo")) continue;
 
@@ -272,15 +276,52 @@ internal sealed class AutoCombat
         }
     }
 
-    static bool AnyStyleEnabled(Settings settings) =>
-        settings.AutoCombatMelee || settings.AutoCombatRanged || settings.AutoCombatMagic;
+    static bool AnyStyleEnabled(Settings settings) => settings.AutoCombatMelee;
 
     static bool StyleEnabled(string style, Settings settings)
     {
-        string text = style.ToLowerInvariant();
-        if (text.Contains("ranged")) return settings.AutoCombatRanged;
-        if (text.Contains("magic")) return settings.AutoCombatMagic;
+        // Ranged and Magic are disabled until their gear/spell handling is reworked.
+        if (!IsMeleeStyle(style)) return false;
         return settings.AutoCombatMelee;
+    }
+
+    static bool IsMeleeStyle(string style)
+    {
+        string text = style.ToLowerInvariant();
+        return !text.Contains("ranged") && !text.Contains("magic");
+    }
+
+    bool MeleeStanceSelected()
+    {
+        WeaponCapability? weapon = _combat?.Equipment.CurrentWeapon?.Weapon;
+        if (weapon == null) return false;
+
+        AttackStance? stance = _combat!.Player.GetSelectedStance(weapon.Type);
+        return stance != null && IsMeleeStyle(stance.CombatStyle.DisplayName.Text);
+    }
+
+    static bool IsMeleeGear(EquipmentCapability gear)
+    {
+        bool melee = false;
+        bool ranged = false;
+        bool magic = false;
+
+        foreach (DamageTypeStatValue rating in gear.Stats.ProtectionRatings)
+            MarkGearStyle(rating.DamageType, ref melee, ref ranged, ref magic);
+        foreach (DamageTypeStatValue rating in gear.Stats.PowerRatings)
+            MarkGearStyle(rating.DamageType, ref melee, ref ranged, ref magic);
+
+        return melee && !ranged && !magic;
+    }
+
+    static void MarkGearStyle(DamageType damageType, ref bool melee, ref bool ranged, ref bool magic)
+    {
+        string text = (damageType.Id + " " + damageType.DisplayName.Text).ToLowerInvariant();
+        if (text.Contains("ranged")) ranged = true;
+        else if (text.Contains("magic")) magic = true;
+        else if (text.Contains("melee") || text.Contains("slash") ||
+                 text.Contains("stab") || text.Contains("crush"))
+            melee = true;
     }
 
     static bool IsAutoWeapon(WeaponType type)

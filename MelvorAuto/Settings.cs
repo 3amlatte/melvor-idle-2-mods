@@ -25,10 +25,11 @@ public sealed class Settings
     public bool AutoRanchMaintenance { get; set; } = true;
     public bool AutoRanchPets { get; set; } = true;
 
-    /// <summary>Automatically pick the best stance and matching weapon against the current enemy.</summary>
-    public bool AutoCombatMelee { get; set; } = true;
-    public bool AutoCombatRanged { get; set; } = true;
-    public bool AutoCombatMagic { get; set; } = true;
+    /// <summary>Automatically pick the best melee stance and matching weapon against the current enemy.
+    /// Ranged and Magic are disabled until their gear handling is reworked, and melee starts off.</summary>
+    public bool AutoCombatMelee { get; set; }
+    public bool AutoCombatRanged { get; set; }
+    public bool AutoCombatMagic { get; set; }
     /// <summary>Equip better weapons from the bank when a matching stance is available.</summary>
     public bool AutoCombatWeaponUpgrade { get; set; } = true;
     /// <summary>Equip higher-tier armour from the bank.</summary>

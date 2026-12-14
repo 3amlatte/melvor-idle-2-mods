@@ -1,5 +1,13 @@
-﻿MELVOR AUTO 0.3.60
+﻿MELVOR AUTO 0.3.61
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.61
+  - Auto Combat is melee only for now. Ranged and Magic were disabled until their
+    gear and spell handling is reworked, so the two toggles are gone.
+  - Melee starts off by default.
+  - Gear upgrades only run while a melee stance is selected, and armour upgrades
+    only consider melee gear, so a magic robe can no longer be equipped next to a
+    melee weapon.
 
 WHAT'S NEW IN 0.3.60
   - The bank Auto Sorter is not part of this release. The bank keeps the game's own

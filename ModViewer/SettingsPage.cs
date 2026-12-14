@@ -608,9 +608,13 @@ internal static class SettingsPage
             "Show or hide the automatic stance, weapon and gear options.");
         AddToggle(combatBody, toggles, settings, "AutoCombatWeaponUpgrade", true);
         AddToggle(combatBody, toggles, settings, "AutoCombatArmourUpgrade", true);
-        AddToggle(combatBody, toggles, settings, "AutoCombatMelee", true);
-        AddToggle(combatBody, toggles, settings, "AutoCombatRanged", true);
-        AddToggle(combatBody, toggles, settings, "AutoCombatMagic", true);
+        AddToggle(combatBody, toggles, settings, "AutoCombatMelee", false);
+        var combatHint = TextLabel(
+            "Melee only for now: ranged and magic are disabled until their gear handling is reworked. Upgrades run while a melee stance is selected.");
+        combatHint.AddThemeFontSizeOverride("font_size", 11);
+        combatHint.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
+        combatHint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        combatBody.AddChild(combatHint);
 
         var sellBody = new VBoxContainer();
         sellBody.AddThemeConstantOverride("separation", 6);
