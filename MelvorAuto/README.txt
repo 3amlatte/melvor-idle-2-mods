@@ -6,6 +6,9 @@ WHAT'S NEW IN 0.3.62
     when the character loads. Plots that had no compost selected at load get one as
     soon as compost is in the bank, so individual plots (such as some watermelon
     cells) no longer stay unfertilised for the whole session.
+  - The recheck is cheap: it skips a plot whose automation flags and compost are
+    already correct, and stops looking for compost as soon as the configured one
+    is found.
 
 WHAT'S NEW IN 0.3.61
   - Auto Combat is melee only for now. Ranged and Magic were disabled until their

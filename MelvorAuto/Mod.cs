@@ -1177,10 +1177,10 @@ public sealed class MelvorAutoMod : IMod
             purchased++;
 
             bool on = _settings.Automations;
-            plot.AutoPlant = on;
-            plot.AutoHarvest = on;
-            plot.AutoWater = on;
-            plot.AutoCompost = on;
+            if (plot.AutoPlant != on) plot.AutoPlant = on;
+            if (plot.AutoHarvest != on) plot.AutoHarvest = on;
+            if (plot.AutoWater != on) plot.AutoWater = on;
+            if (plot.AutoCompost != on) plot.AutoCompost = on;
 
             if (on && compost != null)
             {
@@ -1219,7 +1219,6 @@ public sealed class MelvorAutoMod : IMod
         if (_game == null || _bank == null) return null;
 
         string wanted = _settings.FarmingCompostItem;
-        Item? configured = null;
         Item? fertiliser = null;
         Item? fallback = null;
 
@@ -1228,18 +1227,19 @@ public sealed class MelvorAutoMod : IMod
             if (!item.Capabilities.Contains<CompostCapability>()) continue;
             if (_bank.Inventory.GetQuantity(item) <= 0) continue;
 
+            // The configured compost wins; stop scanning as soon as it is found.
+            if (!string.IsNullOrWhiteSpace(wanted) &&
+                string.Equals(item.Id, wanted, StringComparison.OrdinalIgnoreCase))
+                return item;
+
             fallback ??= item;
             string text = (item.Id + " " + item.DisplayName.GetPluralText(1)).ToLowerInvariant();
             if (fertiliser == null &&
                 (text.Contains("fertiliser") || text.Contains("fertilizer")))
                 fertiliser = item;
-
-            if (!string.IsNullOrWhiteSpace(wanted) &&
-                string.Equals(item.Id, wanted, StringComparison.OrdinalIgnoreCase))
-                configured = item;
         }
 
-        return configured ?? fertiliser ?? fallback;
+        return fertiliser ?? fallback;
     }
 
     void ForceFarmingAutomation()
