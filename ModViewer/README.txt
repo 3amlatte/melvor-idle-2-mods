@@ -1,5 +1,8 @@
-MOD VIEWER 0.1.45
+MOD VIEWER 0.1.46
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.46
+  - Removed the Auto Combat hint line from the Melvor Auto page.
 
 WHAT'S NEW IN 0.1.45
   - Melvor Auto's Auto Combat page is melee only: ranged and magic toggles are gone,
