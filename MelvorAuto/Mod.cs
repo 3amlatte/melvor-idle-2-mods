@@ -87,6 +87,7 @@ public sealed class MelvorAutoMod : IMod
     long _lastMillRetry;
     long _lastOpenSweep;
     long _lastUiSweep;
+    long _lastAutomationSweep;
     bool _millFailureLogged;
     bool _ranchRepairPending;
     bool _ranchPetPending;
@@ -302,6 +303,15 @@ public sealed class MelvorAutoMod : IMod
         bool offline = GameAccess.IsComputingOffline;
         if (!offline)
         {
+            // Compost can arrive (or run out) long after the character loaded, and a plot
+            // whose compost was empty at load never got a selection. Retry the per-plot
+            // automation every few seconds so those plots catch up without a relaunch.
+            if (now - _lastAutomationSweep >= 10)
+            {
+                _lastAutomationSweep = now;
+                if (_settings.Automations) ApplyAutomation();
+            }
+
             _autoCombat?.Tick();
             if (_wasOffline)
             {
@@ -1184,6 +1194,10 @@ public sealed class MelvorAutoMod : IMod
                 {
                     LogOnce("Could not select compost for " + plot.Plot.DisplayName.Text + ": " + e.Message);
                 }
+            }
+            else if (on)
+            {
+                LogOnce("No compost in the bank; plots without a selection will stay unfertilised until some arrives.");
             }
 
             ActiveFarmingRecipe? recipe = plot.SelectedRecipe ?? plot.PlantedRecipe;

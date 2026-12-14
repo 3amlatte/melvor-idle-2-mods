@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.61
+﻿MELVOR AUTO 0.3.62
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.62
+  - Farming automation now rechecks every plot every 10 seconds instead of only
+    when the character loads. Plots that had no compost selected at load get one as
+    soon as compost is in the bank, so individual plots (such as some watermelon
+    cells) no longer stay unfertilised for the whole session.
 
 WHAT'S NEW IN 0.3.61
   - Auto Combat is melee only for now. Ranged and Magic were disabled until their
