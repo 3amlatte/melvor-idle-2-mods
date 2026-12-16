@@ -127,7 +127,7 @@ public sealed class MelvorAutoMod : IMod
 
         if (!modViewerInstalled)
         {
-            _window = new AutoFarmerWindow(ctx, () => _settings, SaveSettings, ctx.Log);
+            _window = new AutoFarmerWindow(ctx, modsFolder, ctx.Log);
 
             try
             {

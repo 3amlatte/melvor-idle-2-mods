@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
@@ -582,6 +583,10 @@ internal static class SettingsPage
 
     static void BuildMelvorAuto(string folder, string path, VBoxContainer column, Action<string> log, Action<string> status)
     {
+        // Melvor Auto carries its own copy of this page for the F3 window (no Mod Viewer).
+        // When its assembly is loaded, render that page so Mod Viewer and F3 are the same UI.
+        if (TryBuildMelvorAutoPage(column, folder, path, log, status)) return;
+
         JsonObject settings = LoadObject(path, log);
 
         var toggles = new List<(string Key, CheckBox Box)>();
@@ -820,6 +825,28 @@ internal static class SettingsPage
             catch (Exception e) { status("Could not save: " + e.Message); }
         };
         column.AddChild(save);
+    }
+
+    static bool TryBuildMelvorAutoPage(Control column, string folder, string path, Action<string> log, Action<string> status)
+    {
+        try
+        {
+            Type? page = null;
+            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                page = assembly.GetType("MelvorAuto.MelvorAutoSettings", false);
+                if (page != null) break;
+            }
+            MethodInfo? build = page?.GetMethod("Build", BindingFlags.Public | BindingFlags.Static);
+            if (build == null) return false;
+            build.Invoke(null, new object[] { column, folder, path, log, status });
+            return true;
+        }
+        catch (Exception e)
+        {
+            log($"Melvor Auto settings page failed to load: {e.GetType().Name}: {e.Message}");
+            return false;
+        }
     }
 
     static void AddToggle(VBoxContainer parent, List<(string Key, CheckBox Box)> toggles,

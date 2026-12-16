@@ -1,0 +1,498 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization.Metadata;
+using Godot;
+using ThreeAm.Ui;
+
+namespace MelvorAuto;
+
+/// <summary>
+/// Public entry point so Mod Viewer can render the same page from this assembly.
+/// Only BCL and Godot types cross the assembly boundary; Mod Viewer calls it by reflection.
+/// </summary>
+public static class MelvorAutoSettings
+{
+    public static void Build(Control column, string folder, string path, Action<string> log, Action<string> status)
+    {
+        if (column is not VBoxContainer box) return;
+        string modsFolder = Directory.GetParent(folder)?.FullName ?? "";
+        UiPalette palette = UiTheme.Load(modsFolder);
+        MelvorAutoSettingsPage.Build(box, folder, path, palette, log, status);
+    }
+}
+
+/// <summary>
+/// The Melvor Auto settings page. The standalone F3 window and Mod Viewer's Melvor Auto page
+/// both render it, so users without Mod Viewer get the same options.
+/// </summary>
+internal static class MelvorAutoSettingsPage
+{
+    static readonly JsonSerializerOptions WriteOptions = new()
+    {
+        WriteIndented = true,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver()
+    };
+
+    static readonly string[] FarmerKeys =
+    {
+        "NoWineCost", "Automations", "AutoMill"
+    };
+
+    static readonly string[] RanchKeys =
+    {
+        "AutoRanchMaintenance", "AutoRanchPets"
+    };
+
+    internal static void Build(VBoxContainer column, string folder, string path, UiPalette palette,
+        Action<string> log, Action<string> status)
+    {
+        JsonObject settings = LoadObject(path, log);
+
+        var toggles = new List<(string Key, CheckBox Box)>();
+        AddToggle(column, toggles, settings, "AutoBuryBones");
+        AddToggle(column, toggles, settings, "AutoOpenItems");
+
+        var farmerBody = new VBoxContainer();
+        farmerBody.AddThemeConstantOverride("separation", 6);
+        AddSectionHeader(column, "Auto Farmer", farmerBody,
+            "Show or hide the Farming automation options.", palette);
+        foreach (string key in FarmerKeys)
+            AddToggle(farmerBody, toggles, settings, key);
+
+        var ranchBody = new VBoxContainer();
+        ranchBody.AddThemeConstantOverride("separation", 6);
+        AddSectionHeader(column, "Auto Ranching", ranchBody,
+            "Show or hide the Ranching options.", palette);
+        foreach (string key in RanchKeys)
+            AddToggle(ranchBody, toggles, settings, key);
+
+        var combatBody = new VBoxContainer();
+        combatBody.AddThemeConstantOverride("separation", 6);
+        AddSectionHeader(column, "Auto Combat", combatBody,
+            "Show or hide the automatic stance, weapon and gear options.", palette);
+        AddToggle(combatBody, toggles, settings, "AutoCombatWeaponUpgrade", true);
+        AddToggle(combatBody, toggles, settings, "AutoCombatArmourUpgrade", true);
+        AddToggle(combatBody, toggles, settings, "AutoCombatMelee", false);
+
+        var sellBody = new VBoxContainer();
+        sellBody.AddThemeConstantOverride("separation", 6);
+        AddSectionHeader(column, "Auto Seller", sellBody,
+            "Show or hide the automatic selling options.", palette);
+        AddToggle(sellBody, toggles, settings, "AutoSellJunk", true);
+        var sellHint = TextLabel("Tick 'Auto-sell this item' in the bank to sell the current stack and future drops. Tick 'Keep 1 when auto-selling' to leave one behind.", palette);
+        sellHint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        sellHint.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        sellBody.AddChild(sellHint);
+
+        column.AddChild(new HSeparator());
+        column.AddChild(TextLabel("Do not bury", palette));
+
+        var boneChecks = new List<(string Id, CheckBox Box)>();
+        var openChecks = new List<(string Id, CheckBox Box)>();
+        OptionButton? compostPicker = null;
+        var compostIds = new List<string>();
+
+        string availablePath = Path.Combine(folder, "available.json");
+        if (!File.Exists(availablePath))
+        {
+            column.AddChild(TextLabel("Open a character once so Melvor Auto can write its bone/openable list.", palette));
+        }
+        else
+        {
+            JsonObject available = LoadObject(availablePath, log);
+
+            if (available["Compost"] is JsonArray composts && composts.Count > 0)
+            {
+                var row = new HBoxContainer();
+                row.AddThemeConstantOverride("separation", 10);
+                var label = TextLabel("Default compost", palette);
+                label.CustomMinimumSize = new Vector2(160, 0);
+                row.AddChild(label);
+
+                var picker = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+                string wanted = String(settings, "FarmingCompostItem");
+                int selected = 0;
+                for (int i = 0; i < composts.Count; i++)
+                {
+                    if (composts[i] is not JsonObject compost) continue;
+                    string id = String(compost, "Id");
+                    string name = String(compost, "Name");
+                    compostIds.Add(id);
+                    picker.AddItem(name.Length > 0 ? name : id);
+                    if (string.Equals(id, wanted, StringComparison.OrdinalIgnoreCase))
+                        selected = compostIds.Count - 1;
+                    else if (wanted.Length == 0 &&
+                             name.Contains("Fertiliser", StringComparison.OrdinalIgnoreCase))
+                        selected = compostIds.Count - 1;
+                }
+                if (compostIds.Count > 0) picker.Selected = selected;
+                row.AddChild(picker);
+                farmerBody.AddChild(row);
+                compostPicker = picker;
+            }
+
+            var itemLookup = new Dictionary<string, (string Name, string Icon)>(
+                StringComparer.OrdinalIgnoreCase);
+            if (available["Items"] is JsonArray itemArray)
+            {
+                foreach (JsonNode? node in itemArray)
+                {
+                    if (node is not JsonObject info) continue;
+                    string infoId = String(info, "Id");
+                    if (infoId == "") continue;
+                    itemLookup[infoId] = (String(info, "Name"), String(info, "IconPath"));
+                }
+            }
+
+            sellBody.AddChild(new HSeparator());
+            sellBody.AddChild(TextLabel("Items on the auto-sell list", palette));
+            var sellIds = StringSet(settings, "AutoSellItems")
+                .OrderBy(id => id, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (sellIds.Count == 0)
+            {
+                sellBody.AddChild(TextLabel("No items are on the auto-sell list.", palette));
+            }
+            else
+            {
+                var sellList = new VBoxContainer
+                {
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+                };
+                sellList.AddThemeConstantOverride("separation", 2);
+                sellBody.AddChild(sellList);
+
+                foreach (string id in sellIds)
+                {
+                    string itemName = itemLookup.TryGetValue(id, out var info)
+                        ? info.Name
+                        : id;
+                    string iconPath = itemLookup.TryGetValue(id, out var iconInfo)
+                        ? iconInfo.Icon
+                        : "";
+
+                    var row = new HBoxContainer();
+                    row.AddThemeConstantOverride("separation", 8);
+
+                    var icon = new TextureRect
+                    {
+                        Texture = LoadIcon(iconPath),
+                        CustomMinimumSize = new Vector2(24, 24),
+                        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
+                    };
+                    row.AddChild(icon);
+
+                    var label = new Label
+                    {
+                        Text = itemName,
+                        ClipText = true,
+                        TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+                        SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                    row.AddChild(label);
+
+                    var remove = new Button { Text = "Remove" };
+                    remove.Pressed += () =>
+                    {
+                        try
+                        {
+                            RemoveString(settings, "AutoSellItems", id);
+                            RemoveString(settings, "AutoSellKeepOneItems", id);
+                            File.WriteAllText(path, settings.ToJsonString(WriteOptions));
+                            row.QueueFree();
+                            status($"Removed {itemName} from the auto-sell list.");
+                        }
+                        catch (Exception e)
+                        {
+                            status("Could not save: " + e.Message);
+                        }
+                    };
+                    row.AddChild(remove);
+
+                    sellList.AddChild(row);
+                }
+            }
+
+            var excludedBones = StringSet(settings, "ExcludedBones");
+            var excludedOpen = StringSet(settings, "ExcludedOpenables");
+
+            if (available["Bones"] is JsonArray bones)
+            {
+                var grid = NewCardGrid();
+                column.AddChild(grid);
+
+                foreach (JsonNode? node in bones)
+                {
+                    if (node is not JsonObject bone) continue;
+                    string id = String(bone, "Id");
+                    string name = String(bone, "Name");
+                    string icon = String(bone, "IconPath");
+                    int points = Int(bone, "Points");
+                    if (id == "" || points < 6) continue;
+
+                    CheckBox check = AddItemCard(grid, name, icon, excludedBones.Contains(id),
+                        $"Do not bury {name} ({points} points).", palette);
+                    boneChecks.Add((id, check));
+                }
+            }
+
+            column.AddChild(new HSeparator());
+            column.AddChild(TextLabel("Do not open", palette));
+            if (available["Openables"] is JsonArray openables)
+            {
+                var grid = NewCardGrid();
+                column.AddChild(grid);
+
+                foreach (JsonNode? node in openables)
+                {
+                    if (node is not JsonObject openable) continue;
+                    string id = String(openable, "Id");
+                    string name = String(openable, "Name");
+                    string icon = String(openable, "IconPath");
+                    if (id == "") continue;
+
+                    CheckBox check = AddItemCard(grid, name, icon, excludedOpen.Contains(id),
+                        $"Do not open {name}.", palette);
+                    openChecks.Add((id, check));
+                }
+            }
+        }
+
+        var save = new Button { Text = "Save", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
+        save.Pressed += () =>
+        {
+            try
+            {
+                foreach (var (key, box) in toggles)
+                    settings[key] = JsonValue.Create(box.ButtonPressed);
+
+                settings["ExcludedBones"] = ArrayOf(boneChecks.Where(x => x.Box.ButtonPressed).Select(x => x.Id));
+                settings["ExcludedOpenables"] = ArrayOf(openChecks.Where(x => x.Box.ButtonPressed).Select(x => x.Id));
+                if (compostPicker != null && compostIds.Count > 0)
+                {
+                    int index = Math.Clamp(compostPicker.Selected, 0, compostIds.Count - 1);
+                    settings["FarmingCompostItem"] = JsonValue.Create(compostIds[index]);
+                }
+                settings["BoneDefaultsApplied"] = JsonValue.Create(true);
+                settings.Remove("AutoFarm");
+
+                File.WriteAllText(path, settings.ToJsonString(WriteOptions));
+                status("Saved. Bone/open changes apply live; farming flags apply when a character next opens.");
+            }
+            catch (Exception e) { status("Could not save: " + e.Message); }
+        };
+        column.AddChild(save);
+    }
+
+    static JsonObject LoadObject(string path, Action<string> log)
+    {
+        try { return JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? new JsonObject(); }
+        catch (Exception e)
+        {
+            log($"Could not read {Path.GetFileName(path)}: {e.Message}");
+            return new JsonObject();
+        }
+    }
+
+    static void AddToggle(VBoxContainer parent, List<(string Key, CheckBox Box)> toggles,
+        JsonObject settings, string key, bool fallback = true)
+    {
+        var check = new CheckBox
+        {
+            Text = Label(key),
+            ButtonPressed = Bool(settings, key, fallback),
+            TooltipText = Description(key)
+        };
+        toggles.Add((key, check));
+        parent.AddChild(check);
+    }
+
+    static void AddSectionHeader(VBoxContainer column, string title, VBoxContainer body,
+        string tooltip, UiPalette palette)
+    {
+        var header = new Button
+        {
+            Text = title,
+            Flat = true,
+            Alignment = HorizontalAlignment.Left,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+            TooltipText = tooltip
+        };
+        header.AddThemeFontSizeOverride("font_size", 14);
+        header.AddThemeColorOverride("font_color", palette.Accent);
+        header.AddThemeColorOverride("font_hover_color", palette.Accent.Lightened(0.16f));
+        header.Pressed += () =>
+        {
+            body.Visible = !body.Visible;
+        };
+
+        column.AddChild(header);
+        column.AddChild(body);
+    }
+
+    static bool Bool(JsonObject obj, string key, bool fallback) =>
+        obj[key] is JsonValue value && value.TryGetValue(out bool b) ? b : fallback;
+
+    static string Label(string key) => key switch
+    {
+        "AutoBuryBones" => "Auto Burial",
+        "AutoOpenItems" => "Auto Opener",
+        "NoWineCost" => "No wine cost",
+        "Automations" => "Automations",
+        "AutoMill" => "Grain mill stocking",
+        "AutoRanchMaintenance" => "Repair all enclosures",
+        "AutoRanchPets" => "Pet all animals",
+        "AutoSellJunk" => "Auto-sell junk",
+        "AutoCombatWeaponUpgrade" => "Upgrade weapons",
+        "AutoCombatArmourUpgrade" => "Upgrade armour",
+        "AutoCombatMelee" => "Melee",
+        _ => key
+    };
+
+    static string Description(string key) => key switch
+    {
+        "AutoBuryBones" => "Bury every bone that reaches the bank, except the exclusions below.",
+        "AutoOpenItems" => "Open chests and other openables as soon as they arrive.",
+        "NoWineCost" => "Remove the wine cost from Farming automation.",
+        "Automations" => "Turn on auto-plant, auto-harvest, auto-water and auto-compost for every purchased plot.",
+        "AutoMill" => "Stock the grain mill from the bank and start it if stopped.",
+        "AutoRanchMaintenance" => "Repair all enclosures after each hourly maintenance tick.",
+        "AutoRanchPets" => "Pet animals as soon as they want attention.",
+        "AutoSellJunk" => "Sell junk items as they arrive.",
+        "AutoCombatWeaponUpgrade" => "Equip better weapons from the bank.",
+        "AutoCombatArmourUpgrade" => "Equip higher-tier armour from the bank.",
+        "AutoCombatMelee" => "Allow melee weapons and stances.",
+        _ => ""
+    };
+
+    static Label TextLabel(string text, UiPalette palette)
+    {
+        var label = new Label { Text = text };
+        label.AddThemeColorOverride("font_color", palette.Text);
+        return label;
+    }
+
+    static GridContainer NewCardGrid()
+    {
+        var grid = new GridContainer { Columns = 5, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        grid.AddThemeConstantOverride("h_separation", 6);
+        grid.AddThemeConstantOverride("v_separation", 6);
+        return grid;
+    }
+
+    static CheckBox AddItemCard(GridContainer grid, string name, string iconPath, bool excluded,
+        string tooltip, UiPalette palette)
+    {
+        var card = new PanelContainer
+        {
+            CustomMinimumSize = new Vector2(120, 100),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            TooltipText = name
+        };
+        card.AddThemeStyleboxOverride("panel", CardStyle(palette));
+
+        var content = new VBoxContainer();
+        content.AddThemeConstantOverride("separation", 2);
+        card.AddChild(content);
+
+        var icon = new TextureRect
+        {
+            Texture = LoadIcon(iconPath),
+            CustomMinimumSize = new Vector2(48, 48),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter
+        };
+        content.AddChild(icon);
+
+        var label = new Label
+        {
+            Text = name,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        label.AddThemeFontSizeOverride("font_size", 10);
+        label.AddThemeColorOverride("font_color", palette.Text);
+        content.AddChild(label);
+
+        var check = new CheckBox
+        {
+            ButtonPressed = excluded,
+            TooltipText = tooltip,
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter
+        };
+        content.AddChild(check);
+
+        grid.AddChild(card);
+        return check;
+    }
+
+    static StyleBoxFlat CardStyle(UiPalette palette)
+    {
+        float luminance = 0.2126f * palette.Panel.R
+                          + 0.7152f * palette.Panel.G
+                          + 0.0722f * palette.Panel.B;
+        Color background = luminance < 0.5f
+            ? palette.Panel.Lightened(0.07f)
+            : palette.Panel.Darkened(0.05f);
+        Color border = palette.Muted;
+        border.A = 0.35f;
+
+        var style = new StyleBoxFlat { BgColor = background, BorderColor = border };
+        style.SetBorderWidthAll(1);
+        style.SetCornerRadiusAll(6);
+        style.SetContentMarginAll(5);
+        return style;
+    }
+
+    static Texture2D? LoadIcon(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+
+        try { return ResourceLoader.Load<Texture2D>(path); }
+        catch { return null; }
+    }
+
+    static string String(JsonObject obj, string key) =>
+        obj[key] is JsonValue value && value.TryGetValue(out string? text) ? text : "";
+
+    static int Int(JsonObject obj, string key) =>
+        obj[key] is JsonValue value && value.TryGetValue(out int number) ? number : 0;
+
+    static HashSet<string> StringSet(JsonObject obj, string key)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (obj[key] is JsonArray array)
+            foreach (JsonNode? node in array)
+                if (node is JsonValue value && value.TryGetValue(out string? text) && !string.IsNullOrEmpty(text))
+                    set.Add(text);
+        return set;
+    }
+
+    static JsonArray ArrayOf(IEnumerable<string> ids)
+    {
+        var array = new JsonArray();
+        foreach (string id in ids) array.Add(JsonValue.Create(id));
+        return array;
+    }
+
+    static void RemoveString(JsonObject obj, string key, string id)
+    {
+        if (obj[key] is not JsonArray array) return;
+        for (int i = array.Count - 1; i >= 0; i--)
+        {
+            if (array[i] is JsonValue value &&
+                value.TryGetValue(out string? text) &&
+                string.Equals(text, id, StringComparison.OrdinalIgnoreCase))
+                array.RemoveAt(i);
+        }
+    }
+}

@@ -1,5 +1,9 @@
-MOD VIEWER 0.1.46
+MOD VIEWER 0.1.47
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.47
+  - The Melvor Auto page now renders the same settings page Melvor Auto uses for its
+    F3 window when Mod Viewer is not installed.
 
 WHAT'S NEW IN 0.1.46
   - Removed the Auto Combat hint line from the Melvor Auto page.

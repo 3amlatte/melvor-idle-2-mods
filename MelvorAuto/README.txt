@@ -1,5 +1,13 @@
-﻿MELVOR AUTO 0.3.62
+﻿MELVOR AUTO 0.3.63
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.63
+  - F3 now opens the full Melvor Auto settings page when Mod Viewer is not installed:
+    Auto Burial, Auto Opener, Auto Farmer (with default compost), Auto Ranching,
+    Auto Combat, Auto Seller and the auto-sell list, plus the Do not bury and
+    Do not open icon-card lists.
+  - Mod Viewer's Melvor Auto page and the F3 window render the same page, so the
+    two cannot drift apart.
 
 WHAT'S NEW IN 0.3.62
   - Farming automation now rechecks every plot every 10 seconds instead of only
