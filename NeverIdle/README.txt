@@ -1,5 +1,9 @@
-NEVER IDLE 0.1.7
+NEVER IDLE 0.1.8
 for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.8
+  - Without Mod Viewer, the Never Idle window is now F5. Time Skip keeps F4, so
+    the two no longer share a hotkey.
 
 WHAT'S NEW IN 0.1.7
   - Reworded the in-game description to match what it does: it detects that the
@@ -36,7 +40,7 @@ load-time offline progress, so offline time trains the selected skill.
 SETTINGS
   With Mod Viewer installed: open Mod Viewer (F2), click Never Idle, choose a skill
   and an activity, then Save.
-  Without Mod Viewer: press F4 to open the Never Idle window.
+  Without Mod Viewer: press F5 to open the Never Idle window (Time Skip keeps F4).
 
 SUPPORTED SKILLS
   Woodcutting, Mining, Fishing, Cooking, Firemaking, Smithing, Fletching, Crafting,

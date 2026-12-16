@@ -100,17 +100,17 @@ public sealed class NeverIdleMod : IMod
             _window = new NeverIdleWindow(this, ctx);
             try
             {
-                ctx.AddWindow("Never Idle", ToggleWindow, Key.F4);
+                ctx.AddWindow("Never Idle", ToggleWindow, Key.F5);
             }
             catch (Exception e)
             {
-                ctx.Log($"F4 window registration failed: {e.GetType().Name}: {e.Message}");
+                ctx.Log($"F5 window registration failed: {e.GetType().Name}: {e.Message}");
             }
         }
 
         ctx.Log("Loaded. " + (modViewer
             ? "Edit the skill and activity in Mod Viewer."
-            : "Press F4 to choose the skill and activity."));
+            : "Press F5 to choose the skill and activity."));
     }
 
     void ToggleWindow() => _window?.Toggle();
