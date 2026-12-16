@@ -23,18 +23,28 @@ public sealed class Settings
     [JsonPropertyName("Astrology Constellation Colour")]
     public string ConstellationColour { get; set; } = "Gold";
 
+    /// <summary>Legacy switch kept in settings.json. Custom art now lives in PetArt; missing PetArt means the game's own Shooty art.</summary>
     [JsonPropertyName("Astrology Custom Pet Icon")]
-    public bool CustomPetIcon { get; set; } = true;
+    public bool CustomPetIcon { get; set; }
 
-    /// <summary>Flat (default), Storybook (original detailed owl) or Game.</summary>
+    /// <summary>"Flat" or "Storybook" for the included owl art; "Game" (or absent) uses the game's own Shooty icon.</summary>
     [JsonPropertyName("Astrology Pet Art")]
     public string? PetArt { get; set; }
 
     [JsonIgnore]
-    public string EffectivePetArt =>
-        string.IsNullOrWhiteSpace(PetArt)
-            ? (CustomPetIcon ? "Flat" : "Game")
-            : PetArt!;
+    public string EffectivePetArt
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(PetArt) ||
+                PetArt.Equals("Game", StringComparison.OrdinalIgnoreCase))
+                return "Game";
+            return PetArt.Equals("Storybook", StringComparison.OrdinalIgnoreCase) ? "Storybook" : "Flat";
+        }
+    }
+
+    [JsonIgnore]
+    public bool UseCustomPet => !EffectivePetArt.Equals("Game", StringComparison.OrdinalIgnoreCase);
 
     [JsonIgnore]
     public double KnowledgeBonus => Math.Clamp(KnowledgeMultiplier, 1.0, 10.0) - 1.0;

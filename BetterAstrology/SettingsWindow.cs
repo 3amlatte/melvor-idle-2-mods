@@ -29,6 +29,8 @@ internal sealed class SettingsWindow
     readonly List<double> _sightingValues;
     readonly CheckBox _gold;
     readonly CheckBox _shootyBonus;
+    readonly CheckBox _customPet;
+    readonly HBoxContainer _petArtRow;
     readonly OptionButton _petArt;
     readonly OptionButton _colour;
     readonly Label _status;
@@ -96,21 +98,28 @@ internal sealed class SettingsWindow
 
         _gold = new CheckBox { Text = "Gold drops while studying", ButtonPressed = true };
 
-        var petArtRow = new HBoxContainer();
-        petArtRow.AddThemeConstantOverride("separation", 8);
-        var petArtLabel = new Label { Text = "Pet art", CustomMinimumSize = new Vector2(105, 0) };
-        petArtRow.AddChild(petArtLabel);
+        _customPet = new CheckBox
+        {
+            Text = "Custom pet",
+            TooltipText = "Use the included owl art instead of the game's Shooty icon."
+        };
+        column.AddChild(_customPet);
+
+        _petArtRow = new HBoxContainer { Visible = false };
+        _petArtRow.AddThemeConstantOverride("separation", 8);
+        var petArtLabel = new Label { Text = "Art", CustomMinimumSize = new Vector2(105, 0) };
+        _petArtRow.AddChild(petArtLabel);
         _petArt = new OptionButton
         {
             CustomMinimumSize = new Vector2(0, 24),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
-        _petArt.AddItem("Flat (default)");
+        _petArt.AddItem("Flat");
         _petArt.AddItem("Storybook");
-        _petArt.AddItem("Game icon");
-        petArtRow.AddChild(_petArt);
+        _petArtRow.AddChild(_petArt);
         StyleDropDown(_petArt, palette);
-        column.AddChild(petArtRow);
+        column.AddChild(_petArtRow);
+        _customPet.Toggled += pressed => _petArtRow.Visible = pressed;
 
         _shootyBonus = new CheckBox
         {
@@ -324,19 +333,9 @@ internal sealed class SettingsWindow
         picker.Selected = index >= 0 ? index : 0;
     }
 
-    static int PetArtIndex(string art) => art.ToLowerInvariant() switch
-    {
-        "storybook" => 1,
-        "game" => 2,
-        _ => 0
-    };
+    static int PetArtIndex(string art) => art.Equals("Storybook", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
 
-    static string PetArtValue(int index) => index switch
-    {
-        1 => "Storybook",
-        2 => "Game",
-        _ => "Flat"
-    };
+    static string PetArtValue(int index) => index == 1 ? "Storybook" : "Flat";
 
     public void Sync()
     {
@@ -348,7 +347,9 @@ internal sealed class SettingsWindow
         UpdateMultiplierPreview(_xp, _xpPreview, _xpValues);
         UpdateMultiplierPreview(_sighting, _sightingPreview, _sightingValues);
         _gold.ButtonPressed = settings.GoldDrops;
+        _customPet.ButtonPressed = settings.UseCustomPet;
         _petArt.Selected = PetArtIndex(settings.EffectivePetArt);
+        _petArtRow.Visible = settings.UseCustomPet;
         _shootyBonus.ButtonPressed = settings.ShootyBonus;
 
         int colourIndex = Array.FindIndex(Colours,
@@ -368,8 +369,16 @@ internal sealed class SettingsWindow
         settings.XpMultiplier = Math.Clamp(xp, 1.0, 10.0);
         settings.SightingMultiplier = Math.Clamp(sighting, 1.0, 10.0);
         settings.GoldDrops = _gold.ButtonPressed;
-        settings.PetArt = PetArtValue(_petArt.Selected);
-        settings.CustomPetIcon = !settings.PetArt.Equals("Game", StringComparison.OrdinalIgnoreCase);
+        if (_customPet.ButtonPressed)
+        {
+            settings.PetArt = PetArtValue(_petArt.Selected);
+            settings.CustomPetIcon = true;
+        }
+        else
+        {
+            settings.PetArt = "Game";
+            settings.CustomPetIcon = false;
+        }
         settings.ShootyBonus = _shootyBonus.ButtonPressed;
         int colourIndex = Math.Clamp(_colour.Selected, 0, Colours.Length - 1);
         settings.ConstellationColour = Colours[colourIndex];

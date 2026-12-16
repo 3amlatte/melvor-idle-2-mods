@@ -1,5 +1,13 @@
-MORE PETS 0.1.6
-for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
+MORE PETS 0.1.7
+for Melvor Idle 2 (tested on 0.11.9-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.7
+  - All pet artwork now defaults to the game's own icons, since 0.11.9 added all
+    remaining pet artwork.
+  - New "Custom skilling pets" setting (off by default). When enabled, the included
+    art overrides the game's icons; choose Flat or Storybook art. Storybook uses the
+    storybook owl for Shooty and the flat art for the other skill pets.
+  - When Better Astrology is installed it controls Shooty's art instead, as before.
 
 WHAT'S NEW IN 0.1.6
   - Pets-page refreshes run once a second and only while the page is visible.
@@ -64,8 +72,10 @@ PERMANENT BUFFS
     Lil Kraken, the Drowned Overlord         +20% global skill XP
 
 CUSTOM SKILL PET ART
-  The base-game skill pets whose official art is missing from the current build
-  use these custom images from the skillpets folder:
+  The game's own pet artwork is used by default. Tick "Custom skilling pets" on the
+  More Pets page in Mod Viewer to override it with the included images from the
+  skillpets folder; untick it to restore the game's icons. The Art choice (Flat or
+  Storybook) appears when the setting is on:
     Astrology (Shooty) skillpets\astrologypet.png (Flat)
                        skillpets\astrologypet-storybook.png (Storybook)
     Magic (Jinx)       skillpets\magicpet.png
@@ -74,13 +84,15 @@ CUSTOM SKILL PET ART
     Ranged (Sparrow)   skillpets\rangedpet.png
     Slayer (Arya)      skillpets\slayerpet.png
     Hitpoints (Toby)   skillpets\hitpointspet.png
+  Storybook uses astrologypet-storybook.png for Shooty where available; the other
+  skill pets use their flat art.
   Each image has a matching *-silhouette.png used for unowned-pet previews.
   Add a new <skill>pet.png to skillpets and run make-silhouettes.py to create
   its silhouette automatically.
-  When Better Astrology is enabled, it owns Shooty and More Pets skips the
-  Astrology override, so the two mods do not fight over the same icon.
-  When Better Astrology is disabled, More Pets follows its Pet art setting
-  (Flat, Storybook or Game icon) so the chosen Astrology style still applies.
+  When Better Astrology is installed, it owns Shooty's art and More Pets skips it;
+  set "Custom pet" in Better Astrology to choose Flat or Storybook for Shooty.
+  If the game ever ships a pet with no icon, the included art is still used as a
+  fallback even with the setting off.
 
 SETTINGS
   Open Mod Viewer (F2), click More Pets, and toggle any buff.

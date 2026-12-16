@@ -57,6 +57,8 @@ internal static class SettingsPage
             BuildNeverIdle(folder, path, column, status);
         else if (entry.Name.Equals("MelvorAuto", StringComparison.OrdinalIgnoreCase))
             BuildMelvorAuto(folder, path, column, log, status);
+        else if (entry.Name.Equals("MorePets", StringComparison.OrdinalIgnoreCase))
+            BuildMorePets(path, column, log, status);
         else
             BuildGeneric(path, column, log, status);
 
@@ -85,34 +87,37 @@ internal static class SettingsPage
             "Astrology Sighting Multiplier");
 
         string currentPetArt = String(settings, "Astrology Pet Art");
-        if (string.IsNullOrEmpty(currentPetArt))
+        // Missing Pet Art means the game's own Shooty icon; old files without it used
+        // the custom owl only because the game used to ship no Shooty artwork.
+        bool customPetOn = !string.IsNullOrEmpty(currentPetArt) &&
+                           !currentPetArt.Equals("Game", StringComparison.OrdinalIgnoreCase);
+
+        var customPet = new CheckBox
         {
-            currentPetArt = Bool(settings, "Astrology Custom Pet Icon", true)
-                ? "Flat" : "Game";
-        }
+            Text = "Custom pet",
+            ButtonPressed = customPetOn,
+            TooltipText = "Use the included owl art instead of the game's Shooty icon."
+        };
+        column.AddChild(customPet);
 
-        string[] petArtLabels = { "Flat (default)", "Storybook", "Game icon" };
-        string[] petArtValues = { "Flat", "Storybook", "Game" };
+        string[] petArtLabels = { "Flat", "Storybook" };
+        string[] petArtValues = { "Flat", "Storybook" };
 
-        var petArtRow = new HBoxContainer();
+        var petArtRow = new HBoxContainer { Visible = customPetOn };
         petArtRow.AddThemeConstantOverride("separation", 10);
 
-        var petArtLabel = TextLabel("Pet art");
+        var petArtLabel = TextLabel("Art");
         petArtLabel.CustomMinimumSize = new Vector2(230, 0);
         petArtRow.AddChild(petArtLabel);
 
         var petArt = new OptionButton { CustomMinimumSize = new Vector2(170, 0) };
-        int petArtSelected = 0;
-        for (int i = 0; i < petArtValues.Length; i++)
-        {
-            petArt.AddItem(petArtLabels[i]);
-            if (petArtValues[i].Equals(currentPetArt, StringComparison.OrdinalIgnoreCase))
-                petArtSelected = i;
-        }
-        petArt.Selected = petArtSelected;
+        petArt.AddItem(petArtLabels[0]);
+        petArt.AddItem(petArtLabels[1]);
+        petArt.Selected = currentPetArt.Equals("Storybook", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         petArtRow.AddChild(petArt);
         petArtRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         column.AddChild(petArtRow);
+        customPet.Toggled += pressed => petArtRow.Visible = pressed;
 
         string currentColour = String(settings, "Astrology Constellation Colour");
         if (string.IsNullOrEmpty(currentColour)) currentColour = "Gold";
@@ -164,10 +169,17 @@ internal static class SettingsPage
                 settings["Astrology XP Multiplier"] = JsonValue.Create(xp.Value());
                 settings["Astrology Sighting Multiplier"] = JsonValue.Create(sighting.Value());
                 settings["Astrology Gold Drops"] = JsonValue.Create(gold.ButtonPressed);
-                int petArtIndex = Math.Clamp(petArt.Selected, 0, petArtValues.Length - 1);
-                string petArtValue = petArtValues[petArtIndex];
-                settings["Astrology Pet Art"] = JsonValue.Create(petArtValue);
-                settings["Astrology Custom Pet Icon"] = JsonValue.Create(petArtValue != "Game");
+                if (customPet.ButtonPressed)
+                {
+                    int petArtIndex = Math.Clamp(petArt.Selected, 0, petArtValues.Length - 1);
+                    settings["Astrology Pet Art"] = JsonValue.Create(petArtValues[petArtIndex]);
+                    settings["Astrology Custom Pet Icon"] = JsonValue.Create(true);
+                }
+                else
+                {
+                    settings["Astrology Pet Art"] = JsonValue.Create("Game");
+                    settings["Astrology Custom Pet Icon"] = JsonValue.Create(false);
+                }
                 settings["Astrology Shooty Bonus"] = JsonValue.Create(shootyBonus.ButtonPressed);
                 int colourIndex = Math.Clamp(colour.Selected, 0, colours.Length - 1);
                 settings["Astrology Constellation Colour"] = JsonValue.Create(colours[colourIndex]);
@@ -499,6 +511,69 @@ internal static class SettingsPage
                 settings["ActivityId"] = JsonValue.Create(activityId);
                 File.WriteAllText(path, settings.ToJsonString(WriteOptions));
                 status("Saved. Never Idle applies the next time the character is idle.");
+            }
+            catch (Exception e) { status("Could not save: " + e.Message); }
+        };
+        column.AddChild(save);
+    }
+
+    static void BuildMorePets(string path, VBoxContainer column, Action<string> log, Action<string> status)
+    {
+        JsonObject settings = LoadObject(path, log);
+
+        var custom = new CheckBox
+        {
+            Text = "Custom skilling pets",
+            ButtonPressed = Bool(settings, "Custom Skilling Pets", false),
+            TooltipText = "Use the included art for the skill pets instead of the game's icons."
+        };
+        column.AddChild(custom);
+
+        string currentStyle = String(settings, "Custom Skilling Pet Style");
+        var styleRow = new HBoxContainer { Visible = custom.ButtonPressed };
+        styleRow.AddThemeConstantOverride("separation", 10);
+        var styleLabel = TextLabel("Art");
+        styleLabel.CustomMinimumSize = new Vector2(230, 0);
+        styleRow.AddChild(styleLabel);
+
+        var style = new OptionButton { CustomMinimumSize = new Vector2(170, 0) };
+        style.AddItem("Flat");
+        style.AddItem("Storybook");
+        style.Selected = currentStyle.Equals("Storybook", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        styleRow.AddChild(style);
+        styleRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        column.AddChild(styleRow);
+        custom.Toggled += pressed => styleRow.Visible = pressed;
+
+        var hint = TextLabel(
+            "When Better Astrology is installed, it controls Shooty's art. Storybook uses the storybook owl for Shooty and the flat art for the other skill pets.");
+        hint.AddThemeFontSizeOverride("font_size", 11);
+        hint.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
+        hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        column.AddChild(hint);
+
+        column.AddChild(new HSeparator());
+        column.AddChild(TextLabel("Permanent pet buffs"));
+
+        var toggles = new List<(string Key, CheckBox Box)>();
+        foreach (var pair in settings.ToList())
+        {
+            if (pair.Key is "Custom Skilling Pets" or "Custom Skilling Pet Style") continue;
+            if (pair.Value is JsonValue value && value.TryGetValue(out bool _))
+                AddToggle(column, toggles, settings, pair.Key);
+        }
+
+        var save = new Button { Text = "Save", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
+        save.Pressed += () =>
+        {
+            try
+            {
+                settings["Custom Skilling Pets"] = JsonValue.Create(custom.ButtonPressed);
+                settings["Custom Skilling Pet Style"] = JsonValue.Create(style.Selected == 1 ? "Storybook" : "Flat");
+                foreach (var (key, box) in toggles)
+                    settings[key] = JsonValue.Create(box.ButtonPressed);
+                File.WriteAllText(path, settings.ToJsonString(WriteOptions));
+                status("Saved. More Pets applies the changes live.");
             }
             catch (Exception e) { status("Could not save: " + e.Message); }
         };

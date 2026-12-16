@@ -43,8 +43,8 @@ public sealed class MorePetsMod : IMod
     Label? _detailDescription;
     MorePetDef? _selectedPet;
     Texture2D? _missingIcon;
-    Texture2D? _missingPetArt;
     readonly Dictionary<string, Texture2D?> _customPetArt = new();
+    readonly Dictionary<string, Texture2D?> _officialPetArt = new();
     StyleBox? _cardStyle;
     Font? _cardFont;
     int _cardFontSize = 18;
@@ -64,8 +64,6 @@ public sealed class MorePetsMod : IMod
     volatile bool _uiDirty = true;
     volatile bool _buffsDirty = true;
     int _frame;
-    string _baPetArt = "Flat";
-    DateTime _baPetArtStamp;
 
     public void OnLoad(ModContext ctx)
     {
@@ -436,6 +434,7 @@ public sealed class MorePetsMod : IMod
         {
             _buffsDirty = true;
             _uiDirty = true;
+            ApplyCustomPetIcons();
             _ctx.Log("Settings reloaded.");
         }
     }
@@ -452,54 +451,13 @@ public sealed class MorePetsMod : IMod
         ["Toby"] = "hitpointspet.png",
     };
 
-    string ReadBetterAstrologyPetArt()
-    {
-        try
-        {
-            string mods = Directory.GetParent(_dir)?.FullName ?? "";
-            string path = Path.Combine(mods, "BetterAstrology", "settings.json");
-            if (!File.Exists(path))
-            {
-                _baPetArt = "Flat";
-                _baPetArtStamp = DateTime.MinValue;
-                return _baPetArt;
-            }
-
-            DateTime stamp = File.GetLastWriteTimeUtc(path);
-            if (stamp == _baPetArtStamp) return _baPetArt;
-
-            _baPetArtStamp = stamp;
-            JsonNode? root = JsonNode.Parse(File.ReadAllText(path));
-            if (root?["Astrology Pet Art"] is JsonValue artValue &&
-                artValue.TryGetValue(out string? petArt) &&
-                !string.IsNullOrWhiteSpace(petArt))
-            {
-                _baPetArt = petArt!;
-            }
-            else if (root?["Astrology Custom Pet Icon"] is JsonValue custom &&
-                     custom.TryGetValue(out bool enabled))
-            {
-                _baPetArt = enabled ? "Flat" : "Game";
-            }
-            else
-            {
-                _baPetArt = "Flat";
-            }
-        }
-        catch { }
-
-        return _baPetArt;
-    }
-
-    Texture2D? MissingPetArt =>
-        _missingPetArt ??= ResourceLoader.Load<Texture2D>("res://Assets/Icons/missing_artwork.png");
-
     void ApplyCustomPetIcons()
     {
-        if (_petsCompletion == null) return;
+        if (_petsCompletion == null || _settings == null) return;
 
-        Texture2D? missing = MissingPetArt;
         bool changed = false;
+        bool customOn = _settings.CustomSkillingPets;
+        string style = _settings.CustomSkillingPetStyle;
 
         bool betterAstrology = false;
         try { betterAstrology = _ctx.Tree.Root.HasNode("BetterAstrologyLoaded"); }
@@ -516,9 +474,7 @@ public sealed class MorePetsMod : IMod
                 string? file;
                 if (pet.LocalId == "Shooty")
                 {
-                    string art = ReadBetterAstrologyPetArt();
-                    if (art.Equals("Game", StringComparison.OrdinalIgnoreCase)) continue;
-                    file = art.Equals("Storybook", StringComparison.OrdinalIgnoreCase)
+                    file = style.Equals("Storybook", StringComparison.OrdinalIgnoreCase)
                         ? "astrologypet-storybook.png"
                         : "astrologypet.png";
                 }
@@ -527,32 +483,58 @@ public sealed class MorePetsMod : IMod
                     continue;
                 }
 
-                Texture2D? custom = LoadCustomPetTexture(file);
-                if (custom == null) continue;
+                Texture2D? official = LoadOfficialPetTexture(pet.LocalId);
+                Texture2D? custom = null;
+                if (customOn)
+                {
+                    custom = LoadCustomPetTexture(file);
+                    if (custom == null && pet.LocalId == "Shooty")
+                        custom = LoadCustomPetTexture("astrologypet.png");
+                }
 
-                bool isMissing = pet.Icon == null ||
-                    ReferenceEquals(pet.Icon, missing) ||
-                    pet.Icon.GetType().Name.Contains("Placeholder",
-                        StringComparison.OrdinalIgnoreCase) ||
-                    (pet.Icon.ResourcePath?.Contains("missing_artwork",
-                        StringComparison.OrdinalIgnoreCase) ?? false);
-                if (!isMissing || ReferenceEquals(pet.Icon, custom)) continue;
+                // Custom skilling pets on: the included art overrides the game's icon.
+                // Off: the game's own icon is restored. If the game still has no art for
+                // a pet, the custom image stays as a fallback.
+                Texture2D? desired = custom ?? official ?? LoadCustomPetTexture(file);
+                if (desired == null || ReferenceEquals(pet.Icon, desired)) continue;
 
                 try
                 {
-                    Accessors.SetPetIcon(pet, custom);
+                    Accessors.SetPetIcon(pet, desired);
                     changed = true;
-                    _ctx.Log($"Custom pet art applied to {pet.DisplayName.Text} ({pet.LocalId}).");
+                    _ctx.Log(custom != null || official == null
+                        ? $"Custom pet art applied to {pet.DisplayName.Text} ({pet.LocalId})."
+                        : $"Default pet art restored for {pet.DisplayName.Text} ({pet.LocalId}).");
                 }
                 catch (Exception e)
                 {
-                    _ctx.Log($"Could not apply custom pet art to {pet.LocalId}: " +
+                    _ctx.Log($"Could not set pet art for {pet.LocalId}: " +
                              $"{e.GetType().Name}: {e.Message}");
                 }
             }
         }
 
         if (changed) _uiDirty = true;
+    }
+
+    Texture2D? LoadOfficialPetTexture(string localId)
+    {
+        if (_officialPetArt.TryGetValue(localId, out Texture2D? cached)) return cached;
+
+        Texture2D? icon = null;
+        try
+        {
+            string path = $"res://Assets/Pets/{localId}.png";
+            if (ResourceLoader.Exists(path))
+                icon = ResourceLoader.Load<Texture2D>(path);
+        }
+        catch (Exception e)
+        {
+            _ctx.Log($"Could not load the game's {localId} pet art: {e.GetType().Name}: {e.Message}");
+        }
+
+        _officialPetArt[localId] = icon;
+        return icon;
     }
 
     Texture2D? LoadCustomPetTexture(string file)

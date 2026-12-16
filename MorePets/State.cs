@@ -28,6 +28,18 @@ internal sealed class MorePetsSettings
         return true;
     }
 
+    public bool CustomSkillingPets =>
+        _values.TryGetPropertyValue("Custom Skilling Pets", out JsonNode? node) &&
+        node is JsonValue value && value.TryGetValue(out bool enabled) && enabled;
+
+    public string CustomSkillingPetStyle =>
+        _values.TryGetPropertyValue("Custom Skilling Pet Style", out JsonNode? node) &&
+        node is JsonValue value && value.TryGetValue(out string? style) &&
+        !string.IsNullOrWhiteSpace(style) &&
+        style.Equals("Storybook", StringComparison.OrdinalIgnoreCase)
+            ? "Storybook"
+            : "Flat";
+
     public bool ReloadIfChanged()
     {
         try
@@ -71,6 +83,18 @@ internal sealed class MorePetsSettings
     bool EnsureDefaults()
     {
         bool changed = false;
+
+        if (!_values.ContainsKey("Custom Skilling Pets"))
+        {
+            _values["Custom Skilling Pets"] = false;
+            changed = true;
+        }
+        if (!_values.ContainsKey("Custom Skilling Pet Style"))
+        {
+            _values["Custom Skilling Pet Style"] = "Flat";
+            changed = true;
+        }
+
         foreach (MorePetDef pet in PetCatalog.All)
         {
             // Migrate settings written by the first name-only build.

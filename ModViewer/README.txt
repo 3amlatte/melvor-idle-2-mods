@@ -1,5 +1,11 @@
-MOD VIEWER 0.1.47
+MOD VIEWER 0.1.48
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.48
+  - Better Astrology page: "Custom pet" checkbox; ticking it reveals the Flat and
+    Storybook owl options, unticked uses the game's own Shooty art.
+  - New More Pets page: "Custom skilling pets" checkbox with Flat/Storybook art when
+    enabled, plus the permanent pet buff toggles.
 
 WHAT'S NEW IN 0.1.47
   - The Melvor Auto page now renders the same settings page Melvor Auto uses for its

@@ -65,10 +65,12 @@ ScarGolem, Zuraxa) are mod-added pets, so their icons remain needed.
 When official art exists:
 - More Pets automatically stops applying the custom skill-pet icons (it only
   overrides missing/placeholder icons).
-- Better Astrology still overrides Shooty with its custom art unless the Pet
-  art setting is "Game icon" (`Astrology Custom Pet Icon: false` or
-  `"Astrology Pet Art": "Game"`). Its README/notes about missing Shooty art
-  become obsolete.
+- Better Astrology uses the game's own Shooty art by default. Its "Custom pet"
+  checkbox reveals Flat and Storybook owl options and only overrides the official
+  icon when ticked.
+- More Pets uses the game's own skill-pet icons by default. Its "Custom skilling
+  pets" setting (off by default) overrides them with the included Flat/Storybook
+  art; Better Astrology still owns Shooty when installed.
 
 ## 4. Patch-note feature audit
 
