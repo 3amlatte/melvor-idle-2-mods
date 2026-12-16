@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.CombatStats;
@@ -31,4 +32,9 @@ internal static class Accessors
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<Value>k__BackingField")]
     public static extern ref double ValueOf(GlobalModifierValue value);
+
+    // ModifierValues.Component is a ReadOnlyCollection over this private list. Removing an
+    // entry from the list is what takes a negative bonus off the item's tooltip.
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_component")]
+    public static extern ref List<ComponentModifierValue> ComponentListOf(ModifierValues values);
 }

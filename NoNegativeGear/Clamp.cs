@@ -96,6 +96,11 @@ internal static class Clamp
                 ModifierValues bonuses = capability.Bonuses!;
                 bool equipped = modifiers.Remove(item, bonuses);
 
+                // Remove the negative entries instead of zeroing them: a zeroed entry keeps
+                // its Negative kind, so the tooltip still shows a red "+0% ..." line (seen on
+                // Blackstone Bolts' "Ranged Turn interval"). Removing the entry takes the line
+                // out of the tooltip and stops it from being applied at all.
+                var removed = new List<ComponentModifierValue>();
                 foreach (ComponentModifierValue value in bonuses.Component)
                 {
                     if (value.Kind != ModifierKind.Negative) continue;
@@ -104,10 +109,12 @@ internal static class Clamp
                         notes.Add($"left enemy effect: {name} | {value.Stat.Name} | {value.Value:0.##}");
                         continue;
                     }
-                    changes.Add($"{name} | bonus {value.Stat.Name} | {value.Value:0.##} -> 0");
-                    Accessors.ValueOf(value) = 0;
+                    changes.Add($"{name} | bonus {value.Stat.Name} | {value.Value:0.##} -> removed");
+                    removed.Add(value);
                     bonusesChanged++;
                 }
+                foreach (ComponentModifierValue value in removed)
+                    Accessors.ComponentListOf(bonuses).Remove(value);
 
                 // Global bonuses are deliberately left alone for now: some global stats are
                 // "lower is better", so a sign check alone can remove a benefit. Log them so the

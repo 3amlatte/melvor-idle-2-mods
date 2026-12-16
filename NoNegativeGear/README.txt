@@ -1,5 +1,11 @@
-NO NEGATIVE GEAR 0.1.4
-for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
+NO NEGATIVE GEAR 0.1.5
+for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.5
+  - Negative equipment bonuses are removed from the item instead of set to zero.
+    A zeroed bonus kept its negative colour, so tooltips still showed a red
+    "+0% Ranged Turn interval" (for example on Blackstone Bolts). The line is gone
+    now, and the bonus no longer affects anything.
 
 Removes the negative stats and bonuses from equipment. A Rune Platebody normally gives
 -100 Accurate Attack Bonus; with this mod it gives no penalty. Positive values are untouched.
@@ -29,8 +35,8 @@ SETTINGS
 WHAT IT DOES
   The mod edits the game's item data once per character load:
   - combat stats (Attack Bonus, Defence Bonus, resistances, ...) below 0 become 0;
-  - equipment bonuses the game itself marks as negative become 0, except enemy-applied
-    effects such as "-X% Armour" on bolts, which are left alone.
+  - equipment bonuses the game itself marks as negative are removed from the item,
+    except enemy-applied effects such as "-X% Armour" on bolts, which are left alone.
   Item tooltips show the changed values, so what you see matches what you get.
 
   Values whose game meaning is "lower is better" (for example a negative action
