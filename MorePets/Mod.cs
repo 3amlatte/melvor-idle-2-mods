@@ -108,6 +108,7 @@ public sealed class MorePetsMod : IMod
         if (_frame % 60 != 0 || _game == null) return;   // about once a second
 
         PollSettings();
+        if (_petsCompletion != null) ApplyCombinedPetCounts();
 
         if (GameAccess.IsComputingOffline) return;
 
@@ -581,6 +582,7 @@ public sealed class MorePetsMod : IMod
 
         _petsCompletion = Accessors.PetsCompletionOf(_view);
         if (_petsCompletion == null) return;
+        ApplyCombinedPetCounts();
         ApplyCustomPetIcons();
 
         if (_panel == null || !GodotObject.IsInstanceValid(_panel) || _panel.GetParent() == null)
@@ -1283,6 +1285,62 @@ public sealed class MorePetsMod : IMod
             }
         }
         return MissingIcon;
+    }
+
+    /// <summary>
+    /// Makes the game's Pets completion numbers (the Pets sidebar entry and the category
+    /// header/progress bar) count More Pets' pets too, not just the default ones. The game
+    /// rebuilds its Progress from the default pet entities when a save loads, so this is
+    /// re-applied and the change event is raised whenever the combined totals differ.
+    /// </summary>
+    void ApplyCombinedPetCounts()
+    {
+        if (_petsCompletion == null || _state == null) return;
+
+        CompletionProgress progress = _petsCompletion.Progress;
+        if (progress == null) return;
+
+        string namespaceId = "MelvorBase";
+        foreach (IPetsEntity entity in _petsCompletion.PetEntities)
+        {
+            if (!string.IsNullOrEmpty(entity.Namespace?.Id))
+            {
+                namespaceId = entity.Namespace.Id;
+                break;
+            }
+        }
+
+        (int defaultOwned, int defaultTotal) = DefaultPetCounts();
+        int owned = defaultOwned + PetCatalog.All.Count(p => _state.Owned(p.Id));
+        int total = defaultTotal + PetCatalog.All.Count;
+
+        double previousPercent = progress.GetPercent(namespaceId);
+        bool changed = false;
+
+        if (Math.Abs(progress.MaximumCount[namespaceId] - total) > 0.001)
+        {
+            progress.MaximumCount[namespaceId] = total;
+            changed = true;
+        }
+        if (Math.Abs(progress.CurrentCount[namespaceId] - owned) > 0.001)
+        {
+            progress.CurrentCount[namespaceId] = owned;
+            changed = true;
+        }
+        if (!changed) return;
+
+        double newPercent = progress.GetPercent(namespaceId);
+        if (Math.Abs(newPercent - previousPercent) < 0.0001) return;
+
+        try
+        {
+            Accessors.ProgressChangedOf(_petsCompletion)?.Invoke(_petsCompletion,
+                new CompletionPercentChangedEventArgs(namespaceId, previousPercent, newPercent));
+        }
+        catch (Exception e)
+        {
+            _ctx.Log("Could not refresh the pets completion numbers: " + e.Message);
+        }
     }
 
     (int Owned, int Total) DefaultPetCounts()

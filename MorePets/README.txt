@@ -1,5 +1,11 @@
-MORE PETS 0.1.7
+MORE PETS 0.1.8
 for Melvor Idle 2 (tested on 0.11.9-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.8
+  - The game's pet completion numbers now include More Pets' pets as well as the
+    default ones: the Pets entry in the Completion Log sidebar and the category
+    header/progress bar count the 12 dungeon-boss pets too (for example 1 / 37
+    instead of 1 / 25).
 
 WHAT'S NEW IN 0.1.7
   - All pet artwork now defaults to the game's own icons, since 0.11.9 added all

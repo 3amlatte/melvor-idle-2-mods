@@ -34,4 +34,10 @@ internal static class Accessors
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<PetProgress>k__BackingField")]
     public static extern ref TextureProgressBar? PetProgressOf(PetsCompletionBreakdownView view);
+
+    // PetsCompletionComponent.ProgressChanged is a field-like event; raising it after
+    // adjusting Progress counts makes the game's completion views refresh.
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "ProgressChanged")]
+    public static extern ref EventHandler<CompletionPercentChangedEventArgs>? ProgressChangedOf(
+        PetsCompletionComponent component);
 }
