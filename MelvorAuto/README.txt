@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.63
-for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+﻿MELVOR AUTO 0.3.64
+for Melvor Idle 2 (tested on 0.11.9-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.64
+  - Auto Farmer now applies compost directly on any owned plot that can still be
+    composted but has none, instead of waiting for the game's Auto Compost at
+    planting time. A newly bought plot (such as a second orchard slot) gets compost
+    as soon as the next check runs, even if it was already planted.
 
 WHAT'S NEW IN 0.3.63
   - F3 now opens the full Melvor Auto settings page when Mod Viewer is not installed:

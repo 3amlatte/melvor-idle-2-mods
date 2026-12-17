@@ -103,7 +103,6 @@ internal sealed class SettingsWindow
             Text = "Custom pet",
             TooltipText = "Use the included owl art instead of the game's Shooty icon."
         };
-        column.AddChild(_customPet);
 
         _petArtRow = new HBoxContainer { Visible = false };
         _petArtRow.AddThemeConstantOverride("separation", 8);
@@ -118,7 +117,6 @@ internal sealed class SettingsWindow
         _petArt.AddItem("Storybook");
         _petArtRow.AddChild(_petArt);
         StyleDropDown(_petArt, palette);
-        column.AddChild(_petArtRow);
         _customPet.Toggled += pressed => _petArtRow.Visible = pressed;
 
         _shootyBonus = new CheckBox
@@ -141,6 +139,8 @@ internal sealed class SettingsWindow
         column.AddChild(colourRow);
 
         column.AddChild(new HSeparator());
+        column.AddChild(_customPet);
+        column.AddChild(_petArtRow);
         column.AddChild(_gold);
         column.AddChild(_shootyBonus);
 

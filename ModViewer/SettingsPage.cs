@@ -98,7 +98,6 @@ internal static class SettingsPage
             ButtonPressed = customPetOn,
             TooltipText = "Use the included owl art instead of the game's Shooty icon."
         };
-        column.AddChild(customPet);
 
         string[] petArtLabels = { "Flat", "Storybook" };
         string[] petArtValues = { "Flat", "Storybook" };
@@ -116,7 +115,6 @@ internal static class SettingsPage
         petArt.Selected = currentPetArt.Equals("Storybook", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         petArtRow.AddChild(petArt);
         petArtRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        column.AddChild(petArtRow);
         customPet.Toggled += pressed => petArtRow.Visible = pressed;
 
         string currentColour = String(settings, "Astrology Constellation Colour");
@@ -144,6 +142,9 @@ internal static class SettingsPage
         column.AddChild(colourRow);
 
         column.AddChild(new HSeparator());
+
+        column.AddChild(customPet);
+        column.AddChild(petArtRow);
 
         var gold = new CheckBox
         {

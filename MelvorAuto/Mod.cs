@@ -1182,6 +1182,9 @@ public sealed class MelvorAutoMod : IMod
             if (plot.AutoWater != on) plot.AutoWater = on;
             if (plot.AutoCompost != on) plot.AutoCompost = on;
 
+            ActiveFarmingRecipe? recipe = plot.SelectedRecipe ?? plot.PlantedRecipe;
+            bool requirementsMet = !(recipe?.AutomationRequirements is { } reqCheck && !reqCheck.AreMet);
+
             if (on && compost != null)
             {
                 try
@@ -1189,10 +1192,21 @@ public sealed class MelvorAutoMod : IMod
                     if (plot.SelectedCompost == null ||
                         _bank?.Inventory.GetQuantity(plot.SelectedCompost) <= 0)
                         plot.SelectCompost(compost);
+
+                    // The game's AutoCompost only applies compost when it plants. A newly
+                    // bought plot can already be planted (or sit outside the planting tick)
+                    // before a compost is selected, so apply it directly when the plot can
+                    // still be composted and has none.
+                    if (requirementsMet && plot.CanCompost && plot.CurrentCompost == null)
+                    {
+                        plot.Compost();
+                        _ctx.Log($"Auto Farmer: composted {plot.Plot.DisplayName.Text} with " +
+                                 $"{plot.SelectedCompost?.DisplayName.GetPluralText(1) ?? "compost"}.");
+                    }
                 }
                 catch (Exception e)
                 {
-                    LogOnce("Could not select compost for " + plot.Plot.DisplayName.Text + ": " + e.Message);
+                    LogOnce("Could not compost " + plot.Plot.DisplayName.Text + ": " + e.Message);
                 }
             }
             else if (on)
@@ -1200,7 +1214,6 @@ public sealed class MelvorAutoMod : IMod
                 LogOnce("No compost in the bank; plots without a selection will stay unfertilised until some arrives.");
             }
 
-            ActiveFarmingRecipe? recipe = plot.SelectedRecipe ?? plot.PlantedRecipe;
             if (recipe?.AutomationRequirements is { } requirements && !requirements.AreMet)
             {
                 string key = plot.Plot.Id + "|" + recipe.Recipe.Id;

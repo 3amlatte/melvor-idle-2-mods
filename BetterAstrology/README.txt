@@ -1,5 +1,9 @@
-﻿BETTER ASTROLOGY 0.2.0
+﻿BETTER ASTROLOGY 0.2.1
 for Melvor Idle 2 (tested on 0.11.9-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.2.1
+  - The "Custom pet" checkbox now sits below the divider with the other checkboxes
+    (Gold drops, Shooty bonus); its Flat/Storybook Art row appears beneath it when on.
 
 WHAT'S NEW IN 0.2.0
   - Shooty now uses the game's own pet art by default (the game added all remaining

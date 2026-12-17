@@ -1,5 +1,9 @@
-MOD VIEWER 0.1.48
+MOD VIEWER 0.1.49
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.49
+  - Better Astrology page: "Custom pet" sits below the divider with the other
+    checkboxes; its Flat/Storybook Art row appears beneath it when ticked.
 
 WHAT'S NEW IN 0.1.48
   - Better Astrology page: "Custom pet" checkbox; ticking it reveals the Flat and
