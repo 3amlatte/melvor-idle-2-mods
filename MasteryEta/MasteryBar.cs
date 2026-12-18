@@ -174,6 +174,11 @@ internal sealed class MasteryBar
             y = viewport.Y - _height - 150f;
         }
 
+        if (footerRect.Size.X >= 200)
+        {
+            (x, y, width) = AvoidFooterContent(footer!, footerRect, x, y, width);
+        }
+
         x = Math.Clamp(x, 8f, Math.Max(8f, viewport.X - width - 8f));
         y = Math.Clamp(y, 8f, Math.Max(8f, viewport.Y - _height - 8f));
 
@@ -205,6 +210,103 @@ internal sealed class MasteryBar
         LastPlacement = $"footer {footerRect.Position:0}/{footerRect.Size:0} -> panel {x:0},{y:0} {width:0}x{_height:0}, {entries.Count} task(s), font {_fontSize} (donor {_donorSize}, {DonorInfo})";
 
         _layer.Visible = true;
+    }
+
+    /// <summary>
+    /// The footer's right side is not always empty: on the Combat page with another skill
+    /// running (parallel actions), the item-depletion timer and extra trackers sit in the
+    /// same space the readout used to take after the rate divider. Slide the readout past
+    /// any footer text it would cover, or use a free gap, or sit just above the footer.
+    /// </summary>
+    (float X, float Y, float Width) AvoidFooterContent(Control footer, Rect2 footerRect,
+        float x, float y, float width)
+    {
+        float left = footerRect.Position.X + 4f;
+        float rightLimit = footerRect.End.X - 70f;
+        if (rightLimit - left < 80f) return (x, y, width);
+
+        var blocks = new List<Rect2>();
+        CollectFooterContent(footer, footerRect, blocks);
+
+        blocks.Sort((a, b) => a.Position.X.CompareTo(b.Position.X));
+        var merged = new List<Rect2>();
+        foreach (Rect2 block in blocks)
+        {
+            if (merged.Count > 0 && block.Position.X <= merged[^1].End.X + 2f)
+            {
+                Rect2 last = merged[^1];
+                merged[^1] = new Rect2(last.Position.X, last.Position.Y,
+                    Math.Max(last.End.X, block.End.X) - last.Position.X,
+                    Math.Max(last.Size.Y, block.Size.Y));
+            }
+            else
+            {
+                merged.Add(block);
+            }
+        }
+
+        const float pad = 8f;
+
+        // Preferred: the old anchor, slid right past anything it would cover.
+        float candidate = x;
+        for (int pass = 0; pass <= merged.Count + 1; pass++)
+        {
+            bool moved = false;
+            foreach (Rect2 block in merged)
+            {
+                if (candidate < block.End.X + pad && candidate + width > block.Position.X - pad)
+                {
+                    candidate = block.End.X + pad;
+                    moved = true;
+                    break;
+                }
+            }
+            if (!moved) break;
+        }
+        if (candidate >= left && candidate + width <= rightLimit)
+            return (candidate, y, width);
+
+        // Otherwise use the rightmost gap wide enough for the whole readout.
+        float gapStart = left;
+        float bestStart = float.NaN;
+        foreach (Rect2 block in merged)
+        {
+            float gapEnd = block.Position.X - pad;
+            if (gapEnd - gapStart >= width)
+                bestStart = gapEnd - width;
+            gapStart = Math.Max(gapStart, block.End.X + pad);
+        }
+        if (rightLimit - gapStart >= width)
+            bestStart = rightLimit - width;
+        if (!float.IsNaN(bestStart))
+            return (bestStart, y, width);
+
+        // No gap: sit just above the footer rather than over its text.
+        float fallbackX = Math.Clamp(x, left, Math.Max(left, rightLimit - width));
+        return (fallbackX, footerRect.Position.Y - _height - 4f, width);
+    }
+
+    static void CollectFooterContent(Node node, Rect2 footerRect, List<Rect2> blocks)
+    {
+        foreach (Node child in node.GetChildren())
+        {
+            if (child is Control control && control.IsVisibleInTree())
+            {
+                bool content = control is Label or RichTextLabel or BaseButton or TextureRect
+                    or ProgressBar or LineEdit;
+                if (content)
+                {
+                    Rect2 rect = control.GetGlobalRect();
+                    bool hasSize = rect.Size.X > 2f && rect.Size.Y > 2f;
+                    bool intersects = rect.Intersects(footerRect);
+                    bool notBackground = rect.Size.X < footerRect.Size.X * 0.6f;
+                    bool notEmpty = !(control is Label label && string.IsNullOrWhiteSpace(label.Text));
+                    if (hasSize && intersects && notBackground && notEmpty)
+                        blocks.Add(rect);
+                }
+            }
+            CollectFooterContent(child, footerRect, blocks);
+        }
     }
 
     public void Hide()

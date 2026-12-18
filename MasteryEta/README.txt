@@ -1,5 +1,11 @@
-MASTERY ETA 0.1.5
-for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
+MASTERY ETA 0.1.6
+for Melvor Idle 2 (tested on 0.11.9-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.6
+  - Fixed the readout overlapping the Combat footer when another skill runs at the
+    same time through a parallel-action mod. The footer's item-depletion timer and
+    extra trackers share the space the readout used; it now slides past any footer
+    text it would cover, uses a free gap, or sits just above the footer if none fits.
 
 WHAT'S NEW IN 0.1.5
   - The footer readout refreshes twice a second instead of four times.
