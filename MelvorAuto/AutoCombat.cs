@@ -138,13 +138,15 @@ internal sealed class AutoCombat
         Candidate best = candidates
             .OrderByDescending(c => c.Tier)
             .ThenBy(c => c.Evasion)
+            .ThenByDescending(c => c.AccuracyBonus)
+            .ThenBy(c => c.IntervalMs)
             .ThenByDescending(c => c.Item.SellsFor.Quantity)
             .ThenBy(c => c.Id, StringComparer.OrdinalIgnoreCase)
             .First();
 
-        // Keep the current weapon/stance when the alternatives are equal. The
-        // deterministic tie-break above still applies when there is no current
-        // candidate (for example on the first tick after equipping).
+        // Keep the current weapon/stance only when the alternatives are really equal:
+        // same tier and evasion, and no better stance accuracy or faster interval
+        // (so a Rune Sword does not stay equipped over a Rune Scimitar for Slash).
         Candidate? currentCandidate = currentItem == null
             ? null
             : candidates.FirstOrDefault(c =>
@@ -152,7 +154,9 @@ internal sealed class AutoCombat
                 ReferenceEquals(c.Stance, currentStance));
         if (currentCandidate != null &&
             best.Evasion == currentCandidate.Evasion &&
-            best.Tier == currentCandidate.Tier)
+            best.Tier == currentCandidate.Tier &&
+            best.AccuracyBonus <= currentCandidate.AccuracyBonus + 0.001 &&
+            best.IntervalMs >= currentCandidate.IntervalMs - 0.001)
         {
             best = currentCandidate;
         }
@@ -213,13 +217,27 @@ internal sealed class AutoCombat
                 }
             }
 
+            double accuracyBonus = 0;
+            double intervalMs = 0;
+            if (item.Capabilities.TryGet<EquipmentCapability>(out EquipmentCapability? gear))
+            {
+                try
+                {
+                    accuracyBonus = gear.Stats.GetCombatStatTotal(stance.AccuracyStat);
+                    intervalMs = gear.Stats.GetCombatStatTotal(stance.CombatStyle.AttackIntervalStat);
+                }
+                catch { /* stat lookup unavailable: leave neutral */ }
+            }
+
             candidates.Add(new Candidate
             {
                 Item = item,
                 Weapon = weapon,
                 Stance = stance,
                 Evasion = evasion,
-                Tier = TierRank(item)
+                Tier = TierRank(item),
+                AccuracyBonus = accuracyBonus,
+                IntervalMs = intervalMs
             });
         }
     }
@@ -349,6 +367,8 @@ internal sealed class AutoCombat
         public AttackStance Stance = null!;
         public int Evasion;
         public int Tier;
+        public double AccuracyBonus;
+        public double IntervalMs;
         public string Id => (Item.Id ?? "") + "|" + (Weapon.Type?.Id ?? "") + "|" +
                             (Stance.Id ?? "");
     }

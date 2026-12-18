@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.66
+﻿MELVOR AUTO 0.3.67
 for Melvor Idle 2 (tested on 0.11.9-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.67
+  - Auto Combat now breaks same-tier weapon ties by the chosen stance's Attack Bonus
+    and then the shorter attack interval, so for Slash it always picks a same-tier
+    scimitar over a sword. It also switches away from the current weapon when the
+    alternative has better accuracy or a faster interval.
 
 WHAT'S NEW IN 0.3.66
   - The settings page logs each save (or the write error) so toggling a setting can be
