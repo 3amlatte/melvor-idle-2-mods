@@ -21,14 +21,14 @@ $r.appnews.newsitems | Where-Object { $_.title -match 'Game Update' } | Select-O
 
 ## 2. Loader / engine compatibility
 
-- Check the game's Godot version from the first line of MelvorModLoader.log or
-  the patch notes. Loader 0.3.1 needed a local patch for Godot 4.8 (0.11.9):
-  calling `Godot.NativeInterop.Marshaling.Initialize()` after
-  `NativeFuncs.Initialize(...)` in `Loader/Bootstrap.cs`.
-- Check upstream https://github.com/falorfrozen-cmd/MelvorModLoader for a newer
-  loader release and issues; replace the local patched loader when official
-  support ships.
-- A backup of the local patched loader is `dist/local/MelvorModLoader-0.3.1-godot48fix.dll`.
+- Official loader **0.3.2** (game 0.11.9 / Godot 4.8) is installed; it includes
+  `Godot.NativeInterop.Marshaling.Initialize()` in `Loader/Bootstrap.cs`.
+- A built copy of 0.3.2 is kept at `dist/local/MelvorModLoader-0.3.2-win-x64.zip`
+  (the Nexus API cannot issue download links without Premium, so it is built from
+  upstream commit e82d994).
+- After a game update check https://github.com/falorfrozen-cmd/MelvorModLoader
+  commits/issues and the Nexus page (mod 2) for a newer loader; install the new
+  official package/folder into `data_MelvorModLoader_windows_x86_64`.
 
 ## 3. Custom pet art — is it in the game yet?
 
