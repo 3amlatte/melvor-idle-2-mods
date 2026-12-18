@@ -283,8 +283,13 @@ internal static class MelvorAutoSettingsPage
 
                 File.WriteAllText(path, settings.ToJsonString(WriteOptions));
                 status(message);
+                log("Melvor Auto: settings saved from the settings page.");
             }
-            catch (Exception e) { status("Could not save: " + e.Message); }
+            catch (Exception e)
+            {
+                status("Could not save: " + e.Message);
+                log("Melvor Auto: settings save failed: " + e.Message);
+            }
         }
 
         // Toggles apply as soon as they are clicked, so this page never needs scrolling

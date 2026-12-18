@@ -1,5 +1,10 @@
-MOD VIEWER 0.1.49
+MOD VIEWER 0.1.50
 for Melvor Idle 2 (tested on 0.11.7-alpha).
+
+WHAT'S NEW IN 0.1.50
+  - Melvor Auto's page now saves every toggle, exclusion card and the default compost
+    picker as soon as it changes, in both the shared page and Mod Viewer's fallback.
+  - The log records which Melvor Auto page is in use and each settings save.
 
 WHAT'S NEW IN 0.1.49
   - Better Astrology page: "Custom pet" sits below the divider with the other

@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.65
+﻿MELVOR AUTO 0.3.66
 for Melvor Idle 2 (tested on 0.11.9-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.66
+  - The settings page logs each save (or the write error) so toggling a setting can be
+    checked in MelvorModLoader.log.
+  - Mod Viewer's own copy of the Melvor Auto page also saves toggles/exclusions live
+    now, so Melee and every other toggle applies even if the shared page is not used.
 
 WHAT'S NEW IN 0.3.65
   - Melvor Auto settings now save as soon as a checkbox, exclusion card or the
