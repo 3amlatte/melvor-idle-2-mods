@@ -43,6 +43,13 @@ internal static class SettingsPage
             : Path.GetDirectoryName(entry.Path) ?? entry.Path;
         string path = Path.Combine(folder, "settings.json");
 
+        if (entry.Name.Equals("Workers", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!TryBuildWorkersPage(column, folder, log, status))
+                BuildWorkersFallback(Path.Combine(folder, "settings.json"), column, log, status);
+            return column;
+        }
+
         if (!File.Exists(path))
         {
             column.AddChild(TextLabel("This mod has no settings.json."));
@@ -655,6 +662,102 @@ internal static class SettingsPage
             catch (Exception e) { status("Could not save: " + e.Message); }
         };
         column.AddChild(save);
+    }
+
+    static bool TryBuildWorkersPage(VBoxContainer column, string folder, Action<string> log, Action<string> status)
+    {
+        try
+        {
+            Type? page = null;
+            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                page = assembly.GetType("Workers.WorkersSettingsPage", false);
+                if (page != null) break;
+            }
+            MethodInfo? build = page?.GetMethod("BuildForFolder", BindingFlags.Public | BindingFlags.Static);
+            if (build == null)
+            {
+                log("Workers shared settings page not found; using Mod Viewer's own Workers page.");
+                return false;
+            }
+            build.Invoke(null, new object[] { column, folder, log, status });
+            log("Workers shared settings page in use.");
+            return true;
+        }
+        catch (Exception e)
+        {
+            log($"Workers settings page failed to load: {e.GetType().Name}: {e.Message}");
+            return false;
+        }
+    }
+
+    static void BuildWorkersFallback(string path, VBoxContainer column, Action<string> log, Action<string> status)
+    {
+        JsonObject settings = LoadObject(path, log);
+
+        column.AddChild(TextLabel("Choose how many workers you can keep on the roster and how much XP their work grants. Changes apply immediately."));
+
+        int[] capacities = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+        int workers = Math.Clamp(Int(settings, "MaxWorkers") is >= 1 and <= 10 ? Int(settings, "MaxWorkers") : 5, 1, 10);
+        column.AddChild(WorkerPickerRow("Workers", "How many worker posts are open on the roster (1 to 10).",
+            capacities, workers, capacity => capacities[capacity], path, settings, status,
+            count => $"Saved. Workers set to {count}.", "MaxWorkers"));
+
+        int[] xpValues = { 0, 25, 50, 75, 100 };
+        int xpCurrent = Int(settings, "WorkerXpPercent");
+        int xpSelected = 0;
+        for (int i = 0; i < xpValues.Length; i++)
+            if (xpValues[i] == xpCurrent) xpSelected = i;
+        column.AddChild(WorkerPickerRow("XP Given", "Share of normal XP workers grant for each completed action. Banked items are always at the full game rate.",
+            xpValues, xpValues[xpSelected], index => xpValues[index], path, settings, status,
+            percent => $"Saved. XP Given set to {percent}%.", "WorkerXpPercent", "%"));
+
+        column.AddChild(TextLabel("Saved in Workers/settings.json"));
+    }
+
+    static Control WorkerPickerRow(string labelText, string helpText, int[] values, int current,
+        Func<int, int> valueAt, string path, JsonObject settings, Action<string> status,
+        Func<int, string> message, string key, string suffix = "")
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 10);
+
+        var info = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        info.AddThemeConstantOverride("separation", 1);
+        var label = TextLabel(labelText);
+        label.AddThemeFontSizeOverride("font_size", 15);
+        info.AddChild(label);
+        var help = TextLabel(helpText);
+        help.AddThemeFontSizeOverride("font_size", 11);
+        help.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
+        help.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        info.AddChild(help);
+        row.AddChild(info);
+
+        var picker = new OptionButton { CustomMinimumSize = new Vector2(150, 34) };
+        int selected = 0;
+        for (int i = 0; i < values.Length; i++)
+        {
+            picker.AddItem(values[i] + suffix);
+            if (values[i] == current) selected = i;
+        }
+        picker.Selected = selected;
+        picker.ItemSelected += index =>
+        {
+            int value = valueAt((int)index);
+            try
+            {
+                settings[key] = JsonValue.Create(value);
+                File.WriteAllText(path, settings.ToJsonString(WriteOptions));
+                status(message(value));
+            }
+            catch (Exception e)
+            {
+                status("Could not save: " + e.Message);
+            }
+        };
+        row.AddChild(picker);
+        return row;
     }
 
     static void BuildMelvorAuto(string folder, string path, VBoxContainer column, Action<string> log, Action<string> status)

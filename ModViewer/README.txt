@@ -1,5 +1,10 @@
-MOD VIEWER 0.1.50
-for Melvor Idle 2 (tested on 0.11.7-alpha).
+MOD VIEWER 0.1.51
+for Melvor Idle 2 (tested on 0.11.9-alpha).
+
+WHAT'S NEW IN 0.1.51
+  - If the private Workers mod is installed, its entry opens the same Workers
+    settings page as the cog on the Workers page (Workers 1-10 and XP Given:
+    0/25/50/75/100%), saving straight to Workers/settings.json.
 
 WHAT'S NEW IN 0.1.50
   - Melvor Auto's page now saves every toggle, exclusion card and the default compost
