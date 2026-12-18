@@ -1,5 +1,13 @@
-﻿MELVOR AUTO 0.3.67
-for Melvor Idle 2 (tested on 0.11.9-alpha.1), needs Melvor Mod Loader 0.2.0+
+﻿MELVOR AUTO 0.3.68
+for Melvor Idle 2 (tested on 0.11.9-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.68
+  - Auto Combat now prefers the stance's matching weapon family at the same tier
+    and evasion: Slash picks the scimitar and its offhand over a 2H sword (never
+    the 2H sword), Block picks 2H swords, Crush picks mallets and Stab picks
+    swords.
+  - At the same tier, offhand upgrades now prefer a Defender over a Shield, so a
+    Slash loadout re-equips the Rune/Dragon Defender once the scimitar is back.
 
 WHAT'S NEW IN 0.3.67
   - Auto Combat now breaks same-tier weapon ties by the chosen stance's Attack Bonus
@@ -424,10 +432,12 @@ AUTO COMBAT
   setting can be Auto (use the Melee/Ranged/Magic toggles) or force one style.
   It checks the current enemy's weakness and selects the best stance and a
   matching weapon from your bank. Stance-to-weapon mapping: Block -> 2H sword,
-  Stab -> sword, Slash -> scimitar, Crush -> mallet. Melee, Ranged and Magic can
-  each be disabled, and Auto Combat can upgrade weapons and armour from your
-  bank when a higher tier is available. Only the sword/scimitar/mallet/2H and
-  matching ranged/magic weapon families are used for stance swapping.
+  Stab -> sword, Slash -> scimitar, Crush -> mallet. A scimitar's free offhand
+  lets Slash equip a Defender, which is preferred over a same-tier Shield. Melee,
+  Ranged and Magic can each be disabled, and Auto Combat can upgrade weapons and
+  armour from your bank when a higher tier is available. Only the
+  sword/scimitar/mallet/2H and matching ranged/magic weapon families are used for
+  stance swapping.
 
 AUTO SELLER
   Junk is sold automatically as it reaches the bank (Auto Sell Junk is on by

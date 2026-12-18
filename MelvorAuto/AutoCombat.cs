@@ -138,6 +138,7 @@ internal sealed class AutoCombat
         Candidate best = candidates
             .OrderByDescending(c => c.Tier)
             .ThenBy(c => c.Evasion)
+            .ThenBy(c => c.Preference)
             .ThenByDescending(c => c.AccuracyBonus)
             .ThenBy(c => c.IntervalMs)
             .ThenByDescending(c => c.Item.SellsFor.Quantity)
@@ -145,8 +146,9 @@ internal sealed class AutoCombat
             .First();
 
         // Keep the current weapon/stance only when the alternatives are really equal:
-        // same tier and evasion, and no better stance accuracy or faster interval
-        // (so a Rune Sword does not stay equipped over a Rune Scimitar for Slash).
+        // same tier, evasion and weapon preference, and no better stance accuracy or
+        // faster interval (so a Rune Sword does not stay equipped over a Rune Scimitar
+        // for Slash, and a 2H sword never replaces the Slash scimitar).
         Candidate? currentCandidate = currentItem == null
             ? null
             : candidates.FirstOrDefault(c =>
@@ -155,6 +157,7 @@ internal sealed class AutoCombat
         if (currentCandidate != null &&
             best.Evasion == currentCandidate.Evasion &&
             best.Tier == currentCandidate.Tier &&
+            best.Preference == currentCandidate.Preference &&
             best.AccuracyBonus <= currentCandidate.AccuracyBonus + 0.001 &&
             best.IntervalMs >= currentCandidate.IntervalMs - 0.001)
         {
@@ -236,6 +239,7 @@ internal sealed class AutoCombat
                 Stance = stance,
                 Evasion = evasion,
                 Tier = TierRank(item),
+                Preference = WeaponPreference(weapon, stance),
                 AccuracyBonus = accuracyBonus,
                 IntervalMs = intervalMs
             });
@@ -263,9 +267,12 @@ internal sealed class AutoCombat
 
                 int tier = TierRank(stack.Item);
                 if (tier < 0) continue;
+                bool offhand = IsOffhandType(typeText);
 
                 if (!bestByType.TryGetValue(gear.Type, out Item? current) ||
-                    TierRank(current) < tier)
+                    TierRank(current) < tier ||
+                    (offhand && TierRank(current) == tier &&
+                     OffhandPreference(stack.Item) > OffhandPreference(current)))
                 {
                     bestByType[gear.Type] = stack.Item;
                 }
@@ -277,13 +284,26 @@ internal sealed class AutoCombat
             List<IActiveEquipmentSlot> equippedSlots = _combat!.Equipment.GetSlotsForType(type);
             if (equippedSlots.Count == 0) continue;
 
-            int equippedTier = equippedSlots
-                .Where(slot => slot.Equipped != null)
+            int candidateTier = TierRank(candidate);
+            var equipped = equippedSlots.Where(slot => slot.Equipped != null).ToList();
+            int equippedTier = equipped
                 .Select(slot => TierRank(slot.Equipped!.Item))
                 .DefaultIfEmpty(-1)
                 .Max();
 
-            if (TierRank(candidate) <= equippedTier) continue;
+            if (candidateTier < equippedTier) continue;
+            if (candidateTier == equippedTier)
+            {
+                // At the same tier, only swap offhands for a better one (e.g. a
+                // Rune Defender over a Rune Shield).
+                if (!IsOffhandType(type.DisplayName.Text) && !IsOffhandType(type.Id)) continue;
+                int candidatePref = OffhandPreference(candidate);
+                int equippedPref = equipped
+                    .Select(slot => OffhandPreference(slot.Equipped!.Item))
+                    .DefaultIfEmpty(-1)
+                    .Max();
+                if (candidatePref <= equippedPref) continue;
+            }
 
             var slots = _combat.Equipment.GetAvailableSlotsForItem(candidate);
             if (slots.Count == 0) continue;
@@ -342,6 +362,59 @@ internal sealed class AutoCombat
             melee = true;
     }
 
+    static bool IsOffhandType(EquipmentType type) =>
+        IsOffhandType(type.DisplayName.Text) || IsOffhandType(type.Id);
+
+    static bool IsOffhandType(string text)
+    {
+        text = (text ?? "").ToLowerInvariant();
+        return text.Contains("offhand") || text.Contains("shield");
+    }
+
+    static int OffhandPreference(Item item)
+    {
+        string text = ((item.Id ?? "") + " " + item.DisplayName.GetPluralText(1)).ToLowerInvariant();
+        if (text.Contains("defender")) return 2;
+        if (text.Contains("shield")) return 1;
+        return 0;
+    }
+
+    /// <summary>
+    /// Preferred weapon class for each melee stance at the same tier and evasion.
+    /// Slash favours the scimitar (and its free offhand defender) over a 2H sword;
+    /// Block favours 2H swords; Crush favours mallets; Stab favours swords.
+    /// </summary>
+    static int WeaponPreference(WeaponCapability weapon, AttackStance stance)
+    {
+        string type = ShortName(weapon?.Type?.Id ?? weapon?.Type?.DisplayName?.Text ?? "");
+        string stanceName = ShortName(stance?.Id ?? stance?.DisplayName?.Text ?? "");
+        bool twoHanded = type.Equals("Sword2H", StringComparison.OrdinalIgnoreCase) ||
+                         type.Equals("Greatsword", StringComparison.OrdinalIgnoreCase);
+
+        switch (stanceName.ToLowerInvariant())
+        {
+            case "slash":
+                if (type.Equals("Scimitar", StringComparison.OrdinalIgnoreCase)) return 0;
+                return twoHanded ? 3 : 1;
+            case "stab":
+                if (type.Equals("Sword", StringComparison.OrdinalIgnoreCase)) return 0;
+                return twoHanded ? 3 : 1;
+            case "crush":
+                if (type.Equals("Mallet", StringComparison.OrdinalIgnoreCase)) return 0;
+                return twoHanded ? 3 : 1;
+            case "block":
+                return twoHanded ? 0 : 1;
+            default:
+                return twoHanded ? 2 : 1;
+        }
+    }
+
+    static string ShortName(string id)
+    {
+        int colon = id.LastIndexOf(':');
+        return colon >= 0 ? id[(colon + 1)..] : id;
+    }
+
     static bool IsAutoWeapon(WeaponType type)
     {
         string text = (type.Id + " " + type.DisplayName.Text).ToLowerInvariant();
@@ -367,6 +440,7 @@ internal sealed class AutoCombat
         public AttackStance Stance = null!;
         public int Evasion;
         public int Tier;
+        public int Preference;
         public double AccuracyBonus;
         public double IntervalMs;
         public string Id => (Item.Id ?? "") + "|" + (Weapon.Type?.Id ?? "") + "|" +
