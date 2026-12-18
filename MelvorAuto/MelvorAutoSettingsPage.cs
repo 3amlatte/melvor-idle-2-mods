@@ -264,8 +264,7 @@ internal static class MelvorAutoSettingsPage
             }
         }
 
-        var save = new Button { Text = "Save", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
-        save.Pressed += () =>
+        void Commit(string message)
         {
             try
             {
@@ -283,10 +282,25 @@ internal static class MelvorAutoSettingsPage
                 settings.Remove("AutoFarm");
 
                 File.WriteAllText(path, settings.ToJsonString(WriteOptions));
-                status("Saved. Bone/open changes apply live; farming flags apply when a character next opens.");
+                status(message);
             }
             catch (Exception e) { status("Could not save: " + e.Message); }
-        };
+        }
+
+        // Toggles apply as soon as they are clicked, so this page never needs scrolling
+        // to the bottom just to turn something on (Auto Combat's Melee toggle in particular).
+        foreach (var (_, box) in toggles)
+            box.Toggled += _ => Commit("Saved. Melvor Auto reloads settings within a second; farming flags apply when a character next opens.");
+        foreach (var (_, box) in boneChecks)
+            box.Toggled += _ => Commit("Saved. Bone exclusions apply live.");
+        foreach (var (_, box) in openChecks)
+            box.Toggled += _ => Commit("Saved. Openable exclusions apply live.");
+        if (compostPicker != null)
+            compostPicker.ItemSelected += _ => Commit("Saved. Default compost applies live.");
+
+        var save = new Button { Text = "Save", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
+        save.Pressed += () =>
+            Commit("Saved. Bone/open changes apply live; farming flags apply when a character next opens.");
         column.AddChild(save);
     }
 

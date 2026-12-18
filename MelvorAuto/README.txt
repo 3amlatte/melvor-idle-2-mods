@@ -1,5 +1,11 @@
-﻿MELVOR AUTO 0.3.64
+﻿MELVOR AUTO 0.3.65
 for Melvor Idle 2 (tested on 0.11.9-alpha.1), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.65
+  - Melvor Auto settings now save as soon as a checkbox, exclusion card or the
+    default compost picker is changed, so the Save button at the bottom of the long
+    page is no longer needed. Turning Melee (or any other toggle) on in Mod Viewer
+    or the F3 window now applies within a second.
 
 WHAT'S NEW IN 0.3.64
   - Auto Farmer now applies compost directly on any owned plot that can still be
