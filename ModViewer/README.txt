@@ -1,5 +1,9 @@
-MOD VIEWER 0.1.51
+MOD VIEWER 0.1.52
 for Melvor Idle 2 (tested on 0.11.9-alpha).
+
+WHAT'S NEW IN 0.1.52
+  - Mod Viewer's fallback Workers page now offers 3 to 9 workers, matching the
+    new Workers range.
 
 WHAT'S NEW IN 0.1.51
   - If the private Workers mod is installed, its entry opens the same Workers

@@ -697,9 +697,9 @@ internal static class SettingsPage
 
         column.AddChild(TextLabel("Choose how many workers you can keep on the roster and how much XP their work grants. Changes apply immediately."));
 
-        int[] capacities = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
-        int workers = Math.Clamp(Int(settings, "MaxWorkers") is >= 1 and <= 10 ? Int(settings, "MaxWorkers") : 5, 1, 10);
-        column.AddChild(WorkerPickerRow("Workers", "How many worker posts are open on the roster (1 to 10).",
+        int[] capacities = { 3, 4, 5, 6, 7, 8, 9 };
+        int workers = Math.Clamp(Int(settings, "MaxWorkers") is >= 3 and <= 9 ? Int(settings, "MaxWorkers") : 5, 3, 9);
+        column.AddChild(WorkerPickerRow("Workers", "How many worker posts are open on the roster (3 to 9).",
             capacities, workers, capacity => capacities[capacity], path, settings, status,
             count => $"Saved. Workers set to {count}.", "MaxWorkers"));
 
