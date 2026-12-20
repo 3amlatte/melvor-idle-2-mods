@@ -1,5 +1,53 @@
-﻿MELVOR AUTO 0.3.68
+﻿MELVOR AUTO 0.3.74
 for Melvor Idle 2 (tested on 0.11.9-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.74
+  - Fixed Auto Combat unequipping your weapon when it picked a two-handed weapon
+    (such as a mallet for Crush) while a defender/shield was selected. Auto Combat
+    no longer equips an offhand while a two-handed weapon occupies that slot, so
+    the weapon and defender no longer swap back and forth every 2 seconds.
+
+WHAT'S NEW IN 0.3.73
+  - Auto Seller lists are now per character. Each character has its own auto-sell
+    and keep-one lists, so an OSAAT save no longer shares the main save's list.
+    The old shared list is migrated once into the first standard character that
+    opens; OSAAT characters start with their own empty list.
+  - The settings page shows the auto-sell list for the last active character.
+
+WHAT'S NEW IN 0.3.72
+  - The Defender dropdown now lists only Best in slot plus the special defenders
+    (Mantis, Shocking Nova and Drowned). Regular tier defenders (Copper, Iron,
+    Steel, Mithril, Adamant, Rune, Dawnsteel, Dragon) are handled automatically
+    by Best in slot. Any old saved regular-defender choice falls back to Best in
+    slot, and the special choices still override it.
+
+WHAT'S NEW IN 0.3.71
+  - Added Auto Aurora (off by default): automatically activates Aurora rare events
+    when they appear instead of waiting for Activate Now. Covers the skill and
+    Combat Auroras (including Combat Aurora) and the global Astrology Aurora;
+    Blue Moon and Blood Moon are left for the player.
+  - Checked the game data and confirmed all 11 defenders are in the Defender
+    dropdown: Copper, Iron, Steel, Mithril, Mantis, Adamant, Rune, Dawnsteel,
+    Dragon, Shocking Nova and Drowned.
+
+WHAT'S NEW IN 0.3.70
+  - Auto Mill no longer auto-deposits Flax into the grain mill. Recipes such as
+    Fine Grain still have their other ingredients stocked (Wheat, Corn), but Flax
+    is left in the bank for you to use or deposit yourself.
+  - Auto Combat now equips Defenders. Defenders were skipped before because they
+    have no protection/power ratings and special ones (Mantis, Drowned, Shocking
+    Nova) were not in the armour tier list.
+  - New Defender setting under Auto Combat: choose "Best in slot" or a specific
+    defender such as Mantis Defender. Best in slot compares defenders by the
+    Defence level they require, matching the armour tier progression.
+  - Copper is now recognised as the first armour/weapon tier for auto upgrades.
+
+WHAT'S NEW IN 0.3.69
+  - For OSAAT ("One Skill at a Time") characters, Melvor Auto's background
+    automation is disabled: Farming automation (including free automation and
+    compost), Ranching repair/petting, and the grain mill auto-stocking/starting
+    no longer run. Bank sorting, auto-sell, auto-open, auto-bury and Auto Combat
+    gear/stance choices remain available.
 
 WHAT'S NEW IN 0.3.68
   - Auto Combat now prefers the stance's matching weapon family at the same tier
@@ -404,12 +452,15 @@ AUTO FARMER
   them and writes a clear log line for each plot that cannot be automated yet, naming the plot
   and crop, so you know what is still gated.
 
-  The grain mill is stocked with every valid storage item every 2 real hours (the game clock
-  runs 1:1, so that is also 2 in-game hours). The time is saved per character, so quitting and
-  reopening the game does not restart the timer. On the first run for a character it stocks
-  immediately. If the mill is already running it is only topped up, never stopped or toggled
-  off; if it is stopped, the selected recipe (or the first affordable one) is started. This
-  part can be switched off with AutoMill.
+  The mill is topped up from the bank with only the ingredients for the selected recipe.
+  Flax is never auto-deposited (Fine Grain keeps its Wheat and Corn stocked), so it stays in
+  the bank for you to use or deposit by hand. The mill is checked every 2 real hours
+  (the game clock runs 1:1, so that is also 2 in-game hours) and is topped up as
+  ingredients arrive. The time is saved per character, so quitting and reopening the game
+  does not restart the timer. On the first run for a character it stocks immediately. If
+  the mill is already running it is only topped up, never stopped or toggled off; if it
+  is stopped, its selected recipe is started when ingredients are available. This part
+  can be switched off with AutoMill.
 
 AUTO RANCHING
   Two independent toggles:
@@ -426,18 +477,29 @@ AUTO RANCHING
       Whenever an animal wants petting, all animals that accept pets are petted through the
       game's own Pet all animals action. Petting waits until offline progress has finished.
 
+AUTO AURORA
+  Off by default. When enabled, any Aurora rare event that appears is activated
+  automatically (Activate Now), including the skill and Combat Auroras and the
+  global Astrology Aurora. Blue Moon and Blood Moon are not activated by this
+  toggle. The toggle is at the top of the Melvor Auto settings page and saves as
+  AutoAurora in settings.json.
+
 AUTO COMBAT
   On by default. Configure it in Mod Viewer under Melvor Auto -> Auto Combat.
   Weapon upgrades and armour upgrades are separate toggles. The Combat style
   setting can be Auto (use the Melee/Ranged/Magic toggles) or force one style.
   It checks the current enemy's weakness and selects the best stance and a
   matching weapon from your bank. Stance-to-weapon mapping: Block -> 2H sword,
-  Stab -> sword, Slash -> scimitar, Crush -> mallet. A scimitar's free offhand
-  lets Slash equip a Defender, which is preferred over a same-tier Shield. Melee,
-  Ranged and Magic can each be disabled, and Auto Combat can upgrade weapons and
-  armour from your bank when a higher tier is available. Only the
-  sword/scimitar/mallet/2H and matching ranged/magic weapon families are used for
-  stance swapping.
+  Stab -> sword, Slash -> scimitar, Crush -> mallet. Melee, Ranged and Magic can
+  each be disabled, and Auto Combat can upgrade weapons and armour from your bank
+  when a higher tier is available. Only the sword/scimitar/mallet/2H and matching
+  ranged/magic weapon families are used for stance swapping.
+  The Defender setting chooses which defender to equip: "Best in slot" picks the
+  best defender you own that your Defence level allows (same tier progression as
+  armour), covering the regular tier defenders automatically. You can also pick
+  one of the special defenders (Mantis, Shocking Nova or Drowned) to override
+  Best in slot with that specific one. A same-tier defender replaces a shield,
+  and a higher-tier shield is not downgraded.
 
 AUTO SELLER
   Junk is sold automatically as it reaches the bank (Auto Sell Junk is on by
@@ -512,6 +574,8 @@ SETTINGS
     AutoCombatEnabled=true, AutoCombatStyle=Auto,
     AutoCombatMelee=true, AutoCombatRanged=true, AutoCombatMagic=true,
     AutoCombatWeaponUpgrade=true, AutoCombatArmourUpgrade=true,
+    AutoCombatDefender=BestInSlot,
+    AutoAurora=false,
     AutoSellJunk=true.
   available.json lists the bones and openable items Mod Viewer shows as icon cards.
 

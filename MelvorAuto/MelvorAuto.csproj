@@ -3,7 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>MelvorAuto</AssemblyName>
     <RootNamespace>MelvorAuto</RootNamespace>
-    <Version>0.3.68</Version>
+    <Version>0.3.74</Version>
 
     <!-- Build straight into the game: mods\MelvorAuto\MelvorAuto.dll -->
     <OutputPath>$(GameDir)\mods\$(AssemblyName)\</OutputPath>
@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\UiTheme.cs" Link="UiTheme.cs" />
+    <Compile Include="..\Shared\OsaatBridge.cs" Link="OsaatBridge.cs" />
   </ItemGroup>
 
   <ItemGroup>

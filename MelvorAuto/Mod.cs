@@ -60,6 +60,7 @@ public sealed class MelvorAutoMod : IMod
     BankAllItemsWindow? _allItemsWindow;
     BankOrganizer? _bankOrganizer;
     AutoCombat? _autoCombat;
+    AutoAurora? _autoAurora;
     BankInventoryComponentView? _bankView;
     CheckBox? _autoSellCheck;
     CheckBox? _autoSellKeepCheck;
@@ -73,6 +74,8 @@ public sealed class MelvorAutoMod : IMod
     HashSet<string> _excludedOpenables = new(StringComparer.OrdinalIgnoreCase);
 
     Game? _game;
+    string _character = "";
+    AutoSellProfile? _autoSellProfile;
     BankEntity? _bank;
     CombatEntity? _combat;
     FarmingEntity? _farming;
@@ -92,12 +95,14 @@ public sealed class MelvorAutoMod : IMod
     bool _ranchRepairPending;
     bool _ranchPetPending;
     bool _inRanchPet;
+    bool _osaatLogged;
     readonly HashSet<string> _logged = new();
     readonly HashSet<string> _loggedAutomation = new();
 
     public void OnLoad(ModContext ctx)
     {
         _ctx = ctx;
+        OsaatGuard.OsaatBridge.Init(ctx);
         _settingsPath = Path.Combine(ctx.Directory, "settings.json");
         _availablePath = Path.Combine(ctx.Directory, "available.json");
         _settings = Settings.Load(_settingsPath, ctx.Log);
@@ -112,6 +117,7 @@ public sealed class MelvorAutoMod : IMod
             ? new BankOrganizer(() => _settings, ctx.Log, modsFolder)
             : null;
         _autoCombat = new AutoCombat(() => _settings, ctx.Log);
+        _autoAurora = new AutoAurora(() => _settings, ctx.Log);
         _bankWindow = BankSorterEnabled
             ? new BankOrganizerWindow(
                 ctx,
@@ -300,6 +306,20 @@ public sealed class MelvorAutoMod : IMod
         SweepOpenables();
         _bankOrganizer?.Tick();
 
+        bool osaat = _game != null && OsaatGuard.OsaatBridge.IsOsaatCharacter(_game);
+        if (osaat)
+        {
+            if (!_osaatLogged)
+            {
+                _osaatLogged = true;
+                _ctx.Log("OSAAT character detected; background farming, ranching and mill automation are disabled for this run.");
+            }
+        }
+        else
+        {
+            _osaatLogged = false;
+        }
+
         bool offline = GameAccess.IsComputingOffline;
         if (!offline)
         {
@@ -313,6 +333,7 @@ public sealed class MelvorAutoMod : IMod
             }
 
             _autoCombat?.Tick();
+            _autoAurora?.Tick();
             if (_wasOffline)
             {
                 // Offline production has finished; now sell its loot and let
@@ -364,6 +385,7 @@ public sealed class MelvorAutoMod : IMod
 
         Detach();
         _game = game;
+        _autoAurora?.Bind(game);
 
         if (!game.Entities.TryGetObjectById("MelvorBase:Bank", out GameEntity? bankEntity) || bankEntity is not BankEntity bank)
         {
@@ -378,6 +400,7 @@ public sealed class MelvorAutoMod : IMod
 
         _bank = bank;
         _bankOrganizer?.Bind(bank.Inventory);
+        BindAutoSellProfile(game);
 
         CombatEntity? combat = null;
         if (game.Entities.TryGetObjectById("MelvorBase:Combat", out GameEntity? combatEntity) &&
@@ -451,7 +474,10 @@ public sealed class MelvorAutoMod : IMod
         }
         _bankOrganizer?.Unbind();
         _autoCombat?.Unbind();
+        _autoAurora?.Unbind();
         _bank = null;
+        _character = "";
+        _autoSellProfile = null;
         _combat = null;
         _autoSellCheck = null;
         _farming = null;
@@ -478,6 +504,7 @@ public sealed class MelvorAutoMod : IMod
             _settings = Settings.Load(_settingsPath, _ctx.Log);
             _settingsStamp = File.GetLastWriteTimeUtc(_settingsPath);
             RebuildSets();
+            if (_game != null) BindAutoSellProfile(_game, quiet: true);
             _ctx.Log("settings.json reloaded.");
             if (_game != null)
             {
@@ -503,6 +530,63 @@ public sealed class MelvorAutoMod : IMod
     {
         _excludedBones = new HashSet<string>(_settings.ExcludedBones ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
         _excludedOpenables = new HashSet<string>(_settings.ExcludedOpenables ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Auto-sell lists are per character. The old global list is migrated once into the
+    /// first standard character that opens; new or OSAAT characters start with their own
+    /// empty profile and never inherit another character's list.
+    /// </summary>
+    void BindAutoSellProfile(Game game, bool quiet = false)
+    {
+        string character = string.IsNullOrWhiteSpace(game.CharacterName)
+            ? "default"
+            : game.CharacterName!.Trim();
+        bool isOsaat = OsaatGuard.OsaatBridge.IsOsaatCharacter(game);
+        bool changed = false;
+        AutoSellProfile? profile = _settings.FindAutoSellProfile(character);
+        if (profile == null)
+        {
+            profile = _settings.CreateAutoSellProfile(character, isOsaat);
+            changed = true;
+        }
+        profile.Items ??= new List<string>();
+        profile.KeepOneItems ??= new List<string>();
+
+        _character = character;
+        _autoSellProfile = profile;
+        if (!string.Equals(_settings.AutoSellActiveCharacter, character, StringComparison.Ordinal))
+        {
+            _settings.AutoSellActiveCharacter = character;
+            changed = true;
+        }
+        if (changed)
+        {
+            _settings.Save(_settingsPath, _ctx.Log);
+            _settingsStamp = File.Exists(_settingsPath)
+                ? File.GetLastWriteTimeUtc(_settingsPath)
+                : DateTime.MinValue;
+        }
+        if (!quiet)
+        {
+            _ctx.Log($"Auto-seller profile for {character}: {profile.Items.Count} item(s), " +
+                     $"{profile.KeepOneItems.Count} keep-one.");
+        }
+    }
+
+    AutoSellProfile CurrentAutoSellProfile()
+    {
+        if (_autoSellProfile != null) return _autoSellProfile;
+        // No character bound yet (for example while still on the main menu): use the
+        // legacy global lists so nothing breaks before a character profile is chosen.
+        _settings.AutoSellItems ??= new List<string>();
+        _settings.AutoSellKeepOneItems ??= new List<string>();
+        _autoSellProfile = new AutoSellProfile
+        {
+            Items = _settings.AutoSellItems,
+            KeepOneItems = _settings.AutoSellKeepOneItems
+        };
+        return _autoSellProfile;
     }
 
     // ------------------------------------------------------------------ bank additions
@@ -576,7 +660,8 @@ public sealed class MelvorAutoMod : IMod
         if (IsItemLocked(item)) return false;
 
         int available = _bank.Inventory.GetQuantity(item);
-        bool keepOne = _settings.AutoSellKeepOneItems?.Contains(
+        AutoSellProfile profile = CurrentAutoSellProfile();
+        bool keepOne = profile.KeepOneItems?.Contains(
             item.Id, StringComparer.OrdinalIgnoreCase) ?? false;
         int sell = keepOne
             ? Math.Max(0, available - 1)
@@ -601,7 +686,7 @@ public sealed class MelvorAutoMod : IMod
 
     bool IsAutoSellItem(Item item)
     {
-        var list = _settings.AutoSellItems;
+        var list = CurrentAutoSellProfile().Items;
         if (list != null && list.Contains(item.Id, StringComparer.OrdinalIgnoreCase))
             return true;
         if (!_settings.AutoSellJunk) return false;
@@ -703,34 +788,35 @@ public sealed class MelvorAutoMod : IMod
         var stacks = SelectedStacks();
         if (stacks.Count == 0) return;
 
-        _settings.AutoSellItems ??= new List<string>();
-        _settings.AutoSellKeepOneItems ??= new List<string>();
+        AutoSellProfile profile = CurrentAutoSellProfile();
+        profile.Items ??= new List<string>();
+        profile.KeepOneItems ??= new List<string>();
 
         var items = stacks.Select(stack => stack.Item).Distinct().ToList();
         foreach (Item item in items)
         {
             if (pressed)
             {
-                if (!_settings.AutoSellItems.Contains(item.Id, StringComparer.OrdinalIgnoreCase))
-                    _settings.AutoSellItems.Add(item.Id);
+                if (!profile.Items.Contains(item.Id, StringComparer.OrdinalIgnoreCase))
+                    profile.Items.Add(item.Id);
 
                 if (keepOne &&
-                    !_settings.AutoSellKeepOneItems.Contains(item.Id, StringComparer.OrdinalIgnoreCase))
-                    _settings.AutoSellKeepOneItems.Add(item.Id);
+                    !profile.KeepOneItems.Contains(item.Id, StringComparer.OrdinalIgnoreCase))
+                    profile.KeepOneItems.Add(item.Id);
             }
             else
             {
                 if (!keepOne)
                 {
-                    _settings.AutoSellItems.RemoveAll(id =>
+                    profile.Items.RemoveAll(id =>
                         string.Equals(id, item.Id, StringComparison.OrdinalIgnoreCase));
-                    _settings.AutoSellKeepOneItems.RemoveAll(id =>
+                    profile.KeepOneItems.RemoveAll(id =>
                         string.Equals(id, item.Id, StringComparison.OrdinalIgnoreCase));
                 }
                 else
                 {
                     // Turning Keep 1 off leaves auto-sell enabled.
-                    _settings.AutoSellKeepOneItems.RemoveAll(id =>
+                    profile.KeepOneItems.RemoveAll(id =>
                         string.Equals(id, item.Id, StringComparison.OrdinalIgnoreCase));
                 }
             }
@@ -760,11 +846,12 @@ public sealed class MelvorAutoMod : IMod
         }
 
         var stacks = SelectedStacks();
+        AutoSellProfile profile = CurrentAutoSellProfile();
         bool hasSelection = stacks.Count > 0;
         bool allSell = hasSelection && stacks.All(stack =>
-            _settings.AutoSellItems?.Contains(stack.Item.Id, StringComparer.OrdinalIgnoreCase) == true);
+            profile.Items?.Contains(stack.Item.Id, StringComparer.OrdinalIgnoreCase) == true);
         bool allKeep = hasSelection && stacks.All(stack =>
-            _settings.AutoSellKeepOneItems?.Contains(
+            profile.KeepOneItems?.Contains(
                 stack.Item.Id, StringComparer.OrdinalIgnoreCase) == true);
         bool hasKeep = _autoSellKeepCheck != null &&
                        GodotObject.IsInstanceValid(_autoSellKeepCheck);
@@ -1142,9 +1229,13 @@ public sealed class MelvorAutoMod : IMod
 
     // ------------------------------------------------------------------ farming automation
 
+    static bool BackgroundAutomationBlocked(Game? game) =>
+        game != null && OsaatGuard.OsaatBridge.IsOsaatCharacter(game);
+
     void ApplyFreeAutomation(Game game)
     {
         if (_mods == null) return;
+        if (BackgroundAutomationBlocked(game)) return;
 
         try
         {
@@ -1167,6 +1258,7 @@ public sealed class MelvorAutoMod : IMod
     void ApplyAutomation()
     {
         if (_farming == null || _passive == null) return;
+        if (BackgroundAutomationBlocked(_game)) return;
 
         int purchased = 0;
         Item? compost = FindCompost();
@@ -1258,6 +1350,7 @@ public sealed class MelvorAutoMod : IMod
     void ForceFarmingAutomation()
     {
         if (!_settings.Automations || !_settings.NoWineCost || _passive == null) return;
+        if (BackgroundAutomationBlocked(_game)) return;
 
         foreach (ActiveFarmingPlot plot in _passive.ActivePlots.Values)
         {
@@ -1279,6 +1372,7 @@ public sealed class MelvorAutoMod : IMod
     void TryStockMill()
     {
         if (!_settings.AutoMill || _mill?.Data == null) return;
+        if (BackgroundAutomationBlocked(_game)) return;
 
         string character = string.IsNullOrWhiteSpace(_game?.CharacterName) ? "default" : _game!.CharacterName!;
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -1317,7 +1411,22 @@ public sealed class MelvorAutoMod : IMod
         foreach (var cost in _mill.SelectedRecipe.Stats.ItemCost.Values)
         {
             Item? item = cost.Value.Item;
-            if (item != null && seen.Add(item)) yield return item;
+            if (item == null || IsMillFlax(item) || !seen.Add(item)) continue;
+            yield return item;
+        }
+    }
+
+    static bool IsMillFlax(Item item)
+    {
+        try
+        {
+            if (string.Equals(item.LocalId, "Flax", StringComparison.OrdinalIgnoreCase)) return true;
+            if (string.Equals(item.Id, "MelvorBase:Flax", StringComparison.OrdinalIgnoreCase)) return true;
+            return string.Equals(item.DisplayName.GetPluralText(1), "Flax", StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -1421,6 +1530,7 @@ public sealed class MelvorAutoMod : IMod
     void TryRepairRanch()
     {
         if (!_settings.AutoRanchMaintenance || _ranchPassive == null) return;
+        if (BackgroundAutomationBlocked(_game)) return;
         if (GameAccess.IsComputingOffline)
         {
             _ranchRepairPending = true;
@@ -1489,6 +1599,7 @@ public sealed class MelvorAutoMod : IMod
     void TryPetRanchAnimals()
     {
         if (!_settings.AutoRanchPets || _ranchPassive == null || _inRanchPet) return;
+        if (BackgroundAutomationBlocked(_game)) return;
         if (GameAccess.IsComputingOffline)
         {
             _ranchPetPending = true;

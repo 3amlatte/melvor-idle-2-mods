@@ -4,7 +4,9 @@ using System.Linq;
 using GamesByMalcs.Melvor2.Components.Characters;
 using GamesByMalcs.Melvor2.Components.CombatStats;
 using GamesByMalcs.Melvor2.Components.Equipment;
+using GamesByMalcs.Melvor2.Components.Experience;
 using GamesByMalcs.Melvor2.Components.Inventories;
+using GamesByMalcs.Melvor2.Conditions;
 using GamesByMalcs.Melvor2.Data.Items;
 using GamesByMalcs.Melvor2.Entities.Bank;
 using GamesByMalcs.Melvor2.Entities.Combat;
@@ -19,7 +21,7 @@ internal sealed class AutoCombat
 {
     static readonly string[] TierNames =
     {
-        "bronze", "iron", "steel", "black", "mithril", "adamant", "rune",
+        "copper", "bronze", "iron", "steel", "black", "mithril", "adamant", "rune",
         "dawnsteel", "dragonrune", "dragon", "meteorite", "corundum",
         "augite", "divinite"
     };
@@ -248,8 +250,7 @@ internal sealed class AutoCombat
 
     void UpgradeArmour(Settings settings)
     {
-        var bestByType = new Dictionary<EquipmentType, Item>();
-
+        var bankGear = new List<(Item Item, EquipmentCapability Gear)>();
         foreach (BankTabInventory tab in _bank!.InventoryTabs)
         {
             foreach (IReadonlyItemStack stack in tab.Stacks)
@@ -257,25 +258,27 @@ internal sealed class AutoCombat
                 if (stack.Quantity <= 0 || stack.IsPlaceholder) continue;
                 if (!stack.Item.Capabilities.TryGet<EquipmentCapability>(out EquipmentCapability? gear))
                     continue;
+                bankGear.Add((stack.Item, gear));
+            }
+        }
 
-                // Only melee gear: a magic or ranged piece next to a melee weapon
-                // makes every attack miss.
-                if (!IsMeleeGear(gear)) continue;
+        var bestByType = new Dictionary<EquipmentType, Item>();
+        foreach (var (item, gear) in bankGear)
+        {
+            // Only melee gear, plus defenders (which list no protection/power ratings).
+            if (!IsDefender(item) && !IsMeleeGear(gear)) continue;
+            if (!RequirementsMet(gear)) continue;
 
-                string typeText = gear.Type.DisplayName.Text.ToLowerInvariant();
-                if (typeText.Contains("weapon") || typeText.Contains("ammo")) continue;
+            string typeText = gear.Type.DisplayName.Text.ToLowerInvariant();
+            if (typeText.Contains("weapon") || typeText.Contains("ammo")) continue;
+            if (IsOffhandType(gear.Type)) continue;
 
-                int tier = TierRank(stack.Item);
-                if (tier < 0) continue;
-                bool offhand = IsOffhandType(typeText);
-
-                if (!bestByType.TryGetValue(gear.Type, out Item? current) ||
-                    TierRank(current) < tier ||
-                    (offhand && TierRank(current) == tier &&
-                     OffhandPreference(stack.Item) > OffhandPreference(current)))
-                {
-                    bestByType[gear.Type] = stack.Item;
-                }
+            int tier = TierRank(item);
+            if (tier < 0) continue;
+            if (!bestByType.TryGetValue(gear.Type, out Item? current) ||
+                TierRank(current) < tier)
+            {
+                bestByType[gear.Type] = item;
             }
         }
 
@@ -312,6 +315,258 @@ internal sealed class AutoCombat
             _log($"Auto Combat: upgraded {type.DisplayName.Text} to " +
                  $"{candidate.DisplayName.GetPluralText(1)}.");
         }
+
+        UpgradeOffhand(settings, bankGear);
+    }
+
+    void UpgradeOffhand(Settings settings, List<(Item Item, EquipmentCapability Gear)> bankGear)
+    {
+        EquipmentType? offhandType = null;
+        Item? equippedItem = null;
+        EquipmentCapability? equippedGear = null;
+
+        foreach (Item item in _combat!.Equipment.EquippedItems)
+        {
+            if (!item.Capabilities.TryGet<EquipmentCapability>(out EquipmentCapability? gear)) continue;
+            if (!IsOffhandType(gear.Type)) continue;
+            offhandType = gear.Type;
+            equippedItem = item;
+            equippedGear = gear;
+            break;
+        }
+        if (offhandType == null)
+        {
+            foreach (var (_, gear) in bankGear)
+            {
+                if (!IsOffhandType(gear.Type)) continue;
+                offhandType = gear.Type;
+                break;
+            }
+        }
+        if (offhandType == null) return;
+
+        if (CurrentWeaponBlocksOffhand()) return;
+
+        List<IActiveEquipmentSlot> equippedSlots = _combat.Equipment.GetSlotsForType(offhandType);
+        if (equippedSlots.Count == 0) return;
+        // A two-handed weapon occupies the offhand slot; equipping an offhand here
+        // would replace the weapon and start a weapon/defender swap loop.
+        if (equippedSlots.Any(slot => slot.IsOccupied)) return;
+        if (equippedItem == null)
+        {
+            var occupied = equippedSlots.FirstOrDefault(slot => slot.Equipped != null);
+            if (occupied?.Equipped != null)
+            {
+                equippedItem = occupied.Equipped.Item;
+                if (!equippedItem.Capabilities.TryGet<EquipmentCapability>(out equippedGear))
+                    equippedGear = null;
+            }
+        }
+
+        string wanted = (settings.AutoCombatDefender ?? "").Trim();
+        bool bestInSlot = wanted.Length == 0 ||
+                          wanted.Equals("BestInSlot", StringComparison.OrdinalIgnoreCase) ||
+                          !IsSpecialDefenderId(wanted);
+
+        if (!bestInSlot)
+        {
+            Item? target = null;
+            EquipmentCapability? targetGear = null;
+            foreach (var (item, gear) in bankGear)
+            {
+                if (!string.Equals(item.Id, wanted, StringComparison.OrdinalIgnoreCase)) continue;
+                target = item;
+                targetGear = gear;
+                break;
+            }
+            if (target == null)
+            {
+                // The requested defender may already be equipped; otherwise leave the
+                // current offhand alone rather than silently using a different one.
+                return;
+            }
+            if (targetGear == null || !IsOffhandType(targetGear.Type) || !RequirementsMet(targetGear)) return;
+            if (_combat.Equipment.IsItemEquipped(target)) return;
+            EquipOffhandItem(target);
+            _log($"Auto Combat: equipped defender {target.DisplayName.GetPluralText(1)}.");
+            return;
+        }
+
+        // Best in slot: the best defender this character can use, ranked by the
+        // Defence level it requires (the same tier progression as armour).
+        Item? bestDefender = null;
+        EquipmentCapability? bestDefenderGear = null;
+        bool bestDefenderEquipped = false;
+        int bestTier = -1;
+        double bestScore = double.MinValue;
+
+        void ConsiderDefender(Item item, EquipmentCapability gear, bool equipped)
+        {
+            if (!IsDefender(item) || !IsOffhandType(gear.Type) || !RequirementsMet(gear)) return;
+            int tier = OffhandTier(item, gear);
+            double score = DefenderScore(gear);
+            if (tier > bestTier || (tier == bestTier && score > bestScore))
+            {
+                bestDefender = item;
+                bestDefenderGear = gear;
+                bestDefenderEquipped = equipped;
+                bestTier = tier;
+                bestScore = score;
+            }
+        }
+
+        foreach (var (item, gear) in bankGear)
+            ConsiderDefender(item, gear, false);
+        if (equippedItem != null && equippedGear != null)
+            ConsiderDefender(equippedItem, equippedGear, true);
+
+        if (bestDefender != null && bestDefenderGear != null)
+        {
+            if (bestDefenderEquipped || _combat.Equipment.IsItemEquipped(bestDefender)) return;
+            int currentTier = equippedItem != null && equippedGear != null
+                ? OffhandTier(equippedItem, equippedGear)
+                : -1;
+            bool currentIsDefender = equippedItem != null && IsDefender(equippedItem);
+            // A same-tier defender replaces a shield; never downgrade a higher-tier shield.
+            if (equippedItem != null && !currentIsDefender && currentTier > bestTier) return;
+            EquipOffhandItem(bestDefender);
+            _log($"Auto Combat: equipped defender {bestDefender.DisplayName.GetPluralText(1)}.");
+            return;
+        }
+
+        // No defender available: fall back to upgrading a shield/other melee offhand.
+        Item? bestShield = null;
+        EquipmentCapability? bestShieldGear = null;
+        int shieldTier = -1;
+        double shieldScore = double.MinValue;
+        foreach (var (item, gear) in bankGear)
+        {
+            if (!IsOffhandType(gear.Type) || IsDefender(item)) continue;
+            if (!IsMeleeGear(gear) || !RequirementsMet(gear)) continue;
+            int tier = OffhandTier(item, gear);
+            double score = DefenderScore(gear);
+            if (tier > shieldTier || (tier == shieldTier && score > shieldScore))
+            {
+                bestShield = item;
+                bestShieldGear = gear;
+                shieldTier = tier;
+                shieldScore = score;
+            }
+        }
+        if (bestShield == null || bestShieldGear == null || _combat.Equipment.IsItemEquipped(bestShield)) return;
+        int equippedTier = equippedItem != null && equippedGear != null
+            ? OffhandTier(equippedItem, equippedGear)
+            : -1;
+        if (shieldTier < equippedTier) return;
+        if (shieldTier == equippedTier && equippedItem != null)
+        {
+            int candidatePref = OffhandPreference(bestShield);
+            int equippedPref = OffhandPreference(equippedItem);
+            double candidateScore = DefenderScore(bestShieldGear);
+            double equippedScore = equippedGear != null ? DefenderScore(equippedGear) : double.MinValue;
+            if (candidatePref < equippedPref ||
+                (candidatePref == equippedPref && candidateScore <= equippedScore)) return;
+        }
+        EquipOffhandItem(bestShield);
+        _log($"Auto Combat: upgraded {offhandType.DisplayName.Text} to " +
+             $"{bestShield.DisplayName.GetPluralText(1)}.");
+    }
+
+    void EquipOffhandItem(Item item)
+    {
+        if (CurrentWeaponBlocksOffhand()) return;
+        if (item.Capabilities.TryGet<EquipmentCapability>(out EquipmentCapability? gear))
+        {
+            var offhandSlots = _combat!.Equipment.GetSlotsForType(gear.Type);
+            if (offhandSlots.Any(slot => slot.IsOccupied)) return;
+        }
+        var slots = _combat!.Equipment.GetAvailableSlotsForItem(item);
+        if (slots.Count == 0) return;
+        _combat.ItemEquipping.EquipItem(item, 1, slots[0].Slot.Slot);
+    }
+
+    bool CurrentWeaponBlocksOffhand()
+    {
+        Item? weaponItem = _combat?.Equipment.CurrentWeapon?.Item;
+        if (weaponItem == null) return false;
+        if (!weaponItem.Capabilities.TryGet<EquipmentCapability>(out EquipmentCapability? gear)) return false;
+
+        if (gear.OccupiesSlots != null)
+        {
+            foreach (EquipmentSlot slot in gear.OccupiesSlots)
+            {
+                if (IsOffhandType(slot.Id) || IsOffhandType(slot.DisplayName?.Text ?? ""))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    static bool IsDefender(Item item)
+    {
+        string text = ((item.Id ?? "") + " " + item.DisplayName.GetPluralText(1)).ToLowerInvariant();
+        return text.Contains("defender");
+    }
+
+    static bool IsSpecialDefenderId(string id)
+    {
+        string local = ShortName(id ?? "");
+        return local.Equals("MantisDefender", StringComparison.OrdinalIgnoreCase) ||
+               local.Equals("ShockingNovaDefender", StringComparison.OrdinalIgnoreCase) ||
+               local.Equals("DrownedDefender", StringComparison.OrdinalIgnoreCase);
+    }
+
+    static bool RequirementsMet(EquipmentCapability gear)
+    {
+        try { return gear.Requirements == null || gear.Requirements.AreMet; }
+        catch { return false; }
+    }
+
+    static int RequiredDefenceLevel(EquipmentCapability gear)
+    {
+        int level = 0;
+        try
+        {
+            if (gear.Requirements == null) return 0;
+            foreach (Condition condition in gear.Requirements.Conditions)
+            {
+                if (condition is not LevelCondition levelCondition) continue;
+                string entity = "";
+                try { entity = levelCondition.Component?.Entity?.Id ?? ""; } catch { }
+                if (!entity.EndsWith(":Defence", StringComparison.OrdinalIgnoreCase) &&
+                    !entity.Equals("Defence", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (levelCondition.Level > level) level = levelCondition.Level;
+            }
+        }
+        catch { }
+        return level;
+    }
+
+    static int OffhandTier(Item item, EquipmentCapability gear)
+    {
+        int level = RequiredDefenceLevel(gear);
+        if (level > 0) return level;
+        int rank = TierRank(item);
+        return rank >= 0 ? (rank + 1) * 10 : 0;
+    }
+
+    static double DefenderScore(EquipmentCapability gear)
+    {
+        double score = 0;
+        try
+        {
+            foreach (CombatStatValue stat in gear.Stats.Stats)
+            {
+                string id = stat.Stat?.Id ?? "";
+                if (id.EndsWith("AttackBonus", StringComparison.OrdinalIgnoreCase) ||
+                    id.EndsWith("DefenceBonus", StringComparison.OrdinalIgnoreCase) ||
+                    id.EndsWith("MeleeStrengthBonus", StringComparison.OrdinalIgnoreCase))
+                    score += stat.Value;
+            }
+        }
+        catch { }
+        return score;
     }
 
     static bool AnyStyleEnabled(Settings settings) => settings.AutoCombatMelee;

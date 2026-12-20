@@ -42,6 +42,14 @@ internal static class MelvorAutoSettingsPage
         "NoWineCost", "Automations", "AutoMill"
     };
 
+    // Special defenders only; regular tier defenders are handled by "Best in slot".
+    static readonly (string Id, string Name)[] DefenderChoices =
+    {
+        ("MelvorBase:MantisDefender", "Mantis Defender"),
+        ("MelvorBase:ShockingNovaDefender", "Shocking Nova Defender"),
+        ("MelvorBase:DrownedDefender", "Drowned Defender")
+    };
+
     static readonly string[] RanchKeys =
     {
         "AutoRanchMaintenance", "AutoRanchPets"
@@ -55,6 +63,7 @@ internal static class MelvorAutoSettingsPage
         var toggles = new List<(string Key, CheckBox Box)>();
         AddToggle(column, toggles, settings, "AutoBuryBones");
         AddToggle(column, toggles, settings, "AutoOpenItems");
+        AddToggle(column, toggles, settings, "AutoAurora", false);
 
         var farmerBody = new VBoxContainer();
         farmerBody.AddThemeConstantOverride("separation", 6);
@@ -77,6 +86,32 @@ internal static class MelvorAutoSettingsPage
         AddToggle(combatBody, toggles, settings, "AutoCombatWeaponUpgrade", true);
         AddToggle(combatBody, toggles, settings, "AutoCombatArmourUpgrade", true);
         AddToggle(combatBody, toggles, settings, "AutoCombatMelee", false);
+
+        var defenderIds = new List<string> { "BestInSlot" };
+        var defenderNames = new List<string> { "Best in slot" };
+        foreach (var (id, name) in DefenderChoices)
+        {
+            defenderIds.Add(id);
+            defenderNames.Add(name);
+        }
+        var defenderRow = new HBoxContainer();
+        defenderRow.AddThemeConstantOverride("separation", 10);
+        var defenderLabel = TextLabel("Defender", palette);
+        defenderLabel.CustomMinimumSize = new Vector2(160, 0);
+        defenderRow.AddChild(defenderLabel);
+        var defenderPicker = new OptionButton
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            TooltipText = "Which defender Auto Combat equips: Best in slot picks the best defender for your Defence level (same tier as your armour), or choose a special defender to override it."
+        };
+        foreach (string name in defenderNames) defenderPicker.AddItem(name);
+        string wantedDefender = String(settings, "AutoCombatDefender");
+        int defenderSelected = defenderIds.FindIndex(id =>
+            string.Equals(id, wantedDefender, StringComparison.OrdinalIgnoreCase));
+        if (defenderSelected < 0) defenderSelected = 0;
+        defenderPicker.Selected = defenderSelected;
+        defenderRow.AddChild(defenderPicker);
+        combatBody.AddChild(defenderRow);
 
         var sellBody = new VBoxContainer();
         sellBody.AddThemeConstantOverride("separation", 6);
@@ -149,8 +184,13 @@ internal static class MelvorAutoSettingsPage
             }
 
             sellBody.AddChild(new HSeparator());
-            sellBody.AddChild(TextLabel("Items on the auto-sell list", palette));
-            var sellIds = StringSet(settings, "AutoSellItems")
+            string activeCharacter = String(settings, "AutoSellActiveCharacter");
+            JsonObject? sellProfile = AutoSellProfileObject(settings, activeCharacter);
+            string listTitle = sellProfile != null && activeCharacter.Length > 0
+                ? $"Items on the auto-sell list for {activeCharacter}"
+                : "Items on the auto-sell list";
+            sellBody.AddChild(TextLabel(listTitle, palette));
+            var sellIds = StringSet(sellProfile ?? settings, sellProfile != null ? "Items" : "AutoSellItems")
                 .OrderBy(id => id, StringComparer.OrdinalIgnoreCase)
                 .ToList();
             if (sellIds.Count == 0)
@@ -202,8 +242,16 @@ internal static class MelvorAutoSettingsPage
                     {
                         try
                         {
-                            RemoveString(settings, "AutoSellItems", id);
-                            RemoveString(settings, "AutoSellKeepOneItems", id);
+                            if (sellProfile != null)
+                            {
+                                RemoveString(sellProfile, "Items", id);
+                                RemoveString(sellProfile, "KeepOneItems", id);
+                            }
+                            else
+                            {
+                                RemoveString(settings, "AutoSellItems", id);
+                                RemoveString(settings, "AutoSellKeepOneItems", id);
+                            }
                             File.WriteAllText(path, settings.ToJsonString(WriteOptions));
                             row.QueueFree();
                             status($"Removed {itemName} from the auto-sell list.");
@@ -278,6 +326,11 @@ internal static class MelvorAutoSettingsPage
                     int index = Math.Clamp(compostPicker.Selected, 0, compostIds.Count - 1);
                     settings["FarmingCompostItem"] = JsonValue.Create(compostIds[index]);
                 }
+                if (defenderIds.Count > 0)
+                {
+                    int index = Math.Clamp(defenderPicker.Selected, 0, defenderIds.Count - 1);
+                    settings["AutoCombatDefender"] = JsonValue.Create(defenderIds[index]);
+                }
                 settings["BoneDefaultsApplied"] = JsonValue.Create(true);
                 settings.Remove("AutoFarm");
 
@@ -302,6 +355,7 @@ internal static class MelvorAutoSettingsPage
             box.Toggled += _ => Commit("Saved. Openable exclusions apply live.");
         if (compostPicker != null)
             compostPicker.ItemSelected += _ => Commit("Saved. Default compost applies live.");
+        defenderPicker.ItemSelected += _ => Commit("Saved. Defender choice applies live.");
 
         var save = new Button { Text = "Save", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
         save.Pressed += () =>
@@ -363,6 +417,7 @@ internal static class MelvorAutoSettingsPage
     {
         "AutoBuryBones" => "Auto Burial",
         "AutoOpenItems" => "Auto Opener",
+        "AutoAurora" => "Auto Aurora",
         "NoWineCost" => "No wine cost",
         "Automations" => "Automations",
         "AutoMill" => "Grain mill stocking",
@@ -379,6 +434,7 @@ internal static class MelvorAutoSettingsPage
     {
         "AutoBuryBones" => "Bury every bone that reaches the bank, except the exclusions below.",
         "AutoOpenItems" => "Open chests and other openables as soon as they arrive.",
+        "AutoAurora" => "Automatically activate Aurora rare events when they appear.",
         "NoWineCost" => "Remove the wine cost from Farming automation.",
         "Automations" => "Turn on auto-plant, auto-harvest, auto-water and auto-compost for every purchased plot.",
         "AutoMill" => "Stock the grain mill from the bank and start it if stopped.",
@@ -485,6 +541,19 @@ internal static class MelvorAutoSettingsPage
 
     static int Int(JsonObject obj, string key) =>
         obj[key] is JsonValue value && value.TryGetValue(out int number) ? number : 0;
+
+    static JsonObject? AutoSellProfileObject(JsonObject settings, string character)
+    {
+        if (string.IsNullOrWhiteSpace(character)) return null;
+        if (settings["AutoSellProfiles"] is not JsonObject profiles) return null;
+        foreach (var pair in profiles)
+        {
+            if (string.Equals(pair.Key, character, StringComparison.OrdinalIgnoreCase) &&
+                pair.Value is JsonObject profile)
+                return profile;
+        }
+        return null;
+    }
 
     static HashSet<string> StringSet(JsonObject obj, string key)
     {

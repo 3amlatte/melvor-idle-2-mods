@@ -1,9 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 
 namespace MelvorAuto;
+
+public sealed class AutoSellProfile
+{
+    /// <summary>Item ids auto-sold for this character.</summary>
+    public List<string> Items { get; set; } = new();
+    /// <summary>Item ids that leave one in the bank when auto-sold for this character.</summary>
+    public List<string> KeepOneItems { get; set; } = new();
+}
 
 public sealed class Settings
 {
@@ -24,6 +33,8 @@ public sealed class Settings
     public bool AutoMill { get; set; } = true;
     public bool AutoRanchMaintenance { get; set; } = true;
     public bool AutoRanchPets { get; set; } = true;
+    /// <summary>Automatically activate Aurora rare events when they appear.</summary>
+    public bool AutoAurora { get; set; }
 
     /// <summary>Automatically pick the best melee stance and matching weapon against the current enemy.
     /// Ranged and Magic are disabled until their gear handling is reworked, and melee starts off.</summary>
@@ -34,6 +45,8 @@ public sealed class Settings
     public bool AutoCombatWeaponUpgrade { get; set; } = true;
     /// <summary>Equip higher-tier armour from the bank.</summary>
     public bool AutoCombatArmourUpgrade { get; set; } = true;
+    /// <summary>"BestInSlot" or a specific defender item id such as MelvorBase:MantisDefender.</summary>
+    public string AutoCombatDefender { get; set; } = "BestInSlot";
 
     /// <summary>Sell junk items as they arrive.</summary>
     public bool AutoSellJunk { get; set; } = true;
@@ -41,8 +54,14 @@ public sealed class Settings
     public bool AutoSellKeepOne { get; set; }
     /// <summary>Item ids that leave one in the bank when auto-sold.</summary>
     public List<string> AutoSellKeepOneItems { get; set; } = new();
-    /// <summary>Item ids explicitly added to the auto-sell list from the bank.</summary>
+    /// <summary>Legacy global list; migrated into the first standard character's profile.</summary>
     public List<string> AutoSellItems { get; set; } = new();
+    /// <summary>Per-character auto-sell lists keyed by character name.</summary>
+    public Dictionary<string, AutoSellProfile> AutoSellProfiles { get; set; } = new();
+    /// <summary>Last character whose auto-sell profile was loaded; used by settings outside a game.</summary>
+    public string AutoSellActiveCharacter { get; set; } = "";
+    /// <summary>True once the old global list has been copied to a standard character's profile.</summary>
+    public bool AutoSellLegacyMigrated { get; set; }
 
     /// <summary>Opt-in bank organizer. Off by default so existing saves are untouched.</summary>
     public bool BankOrganizerEnabled { get; set; }
@@ -105,6 +124,12 @@ public sealed class Settings
                 Settings? settings = JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), s_options);
                 if (settings != null)
                 {
+                    settings.AutoSellProfiles ??= new Dictionary<string, AutoSellProfile>();
+                    foreach (AutoSellProfile profile in settings.AutoSellProfiles.Values)
+                    {
+                        profile.Items ??= new List<string>();
+                        profile.KeepOneItems ??= new List<string>();
+                    }
                     bool changed = settings.MigrateBankSetup();
                     changed |= settings.MigrateAutoSell();
                     if (changed) settings.Save(path, log);
@@ -136,6 +161,44 @@ public sealed class Settings
 
         AutoSellKeepOne = false;
         return true;
+    }
+
+    public AutoSellProfile? FindAutoSellProfile(string character)
+    {
+        if (string.IsNullOrWhiteSpace(character) || AutoSellProfiles == null) return null;
+        foreach (var pair in AutoSellProfiles)
+        {
+            if (string.Equals(pair.Key, character, StringComparison.OrdinalIgnoreCase))
+            {
+                pair.Value.Items ??= new List<string>();
+                pair.Value.KeepOneItems ??= new List<string>();
+                return pair.Value;
+            }
+        }
+        return null;
+    }
+
+    public AutoSellProfile CreateAutoSellProfile(string character, bool isOsaat)
+    {
+        AutoSellProfiles ??= new Dictionary<string, AutoSellProfile>();
+        var profile = new AutoSellProfile();
+        // The old global list belonged to the existing standard characters; copy it
+        // once to the first standard character that opens. New/OSAAT characters start
+        // with their own empty list.
+        if (!isOsaat && !AutoSellLegacyMigrated)
+        {
+            profile.Items = (AutoSellItems ?? new List<string>())
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            profile.KeepOneItems = (AutoSellKeepOneItems ?? new List<string>())
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            AutoSellLegacyMigrated = true;
+            AutoSellItems = new List<string>();
+            AutoSellKeepOneItems = new List<string>();
+        }
+        AutoSellProfiles[character] = profile;
+        return profile;
     }
 
     bool MigrateBankSetup()
