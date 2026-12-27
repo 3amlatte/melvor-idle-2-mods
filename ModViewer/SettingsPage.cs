@@ -7,6 +7,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using Godot;
+using GamesByMalcs.Melvor2;
+using MelvorModLoader;
 
 namespace ModViewer;
 
@@ -42,13 +44,6 @@ internal static class SettingsPage
             ? entry.Path
             : Path.GetDirectoryName(entry.Path) ?? entry.Path;
         string path = Path.Combine(folder, "settings.json");
-
-        if (entry.Name.Equals("Workers", StringComparison.OrdinalIgnoreCase))
-        {
-            if (!TryBuildWorkersPage(column, folder, log, status))
-                BuildWorkersFallback(Path.Combine(folder, "settings.json"), column, log, status);
-            return column;
-        }
 
         if (!File.Exists(path))
         {
@@ -315,6 +310,37 @@ internal static class SettingsPage
         column.AddChild(save);
     }
 
+    static string CurrentCharacterName()
+    {
+        try
+        {
+            Game? game = GameAccess.CurrentGame;
+            if (game is { IsSaveLoaded: true })
+            {
+                string name = (game.CharacterName ?? "").Trim();
+                if (name.Length > 0) return name;
+            }
+        }
+        catch { }
+        return "";
+    }
+
+    static JsonObject CharacterSettingsFor(JsonObject root, JsonObject? characters, string character)
+    {
+        if (characters != null)
+        {
+            if (characters[character] is JsonObject direct) return direct;
+            foreach (var pair in characters)
+            {
+                if (pair.Value is JsonObject obj &&
+                    string.Equals(pair.Key, character, StringComparison.OrdinalIgnoreCase))
+                    return obj;
+            }
+        }
+        // Older single-character settings file: use top-level fields.
+        return root;
+    }
+
     static void BuildNeverIdle(string folder, string path, VBoxContainer column,
         Action<string> status)
     {
@@ -340,15 +366,56 @@ internal static class SettingsPage
             return;
         }
 
+        JsonObject characters = settings["Characters"] as JsonObject ?? new JsonObject();
+        string currentCharacter = CurrentCharacterName();
+        var characterNames = new List<string>();
+        if (currentCharacter.Length > 0) characterNames.Add(currentCharacter);
+        foreach (var pair in characters)
+        {
+            if (pair.Value is not JsonObject) continue;
+            if (!characterNames.Any(n => string.Equals(n, pair.Key, StringComparison.OrdinalIgnoreCase)))
+                characterNames.Add(pair.Key);
+        }
+        characterNames.Sort(StringComparer.OrdinalIgnoreCase);
+        if (currentCharacter.Length > 0)
+        {
+            characterNames.RemoveAll(n => string.Equals(n, currentCharacter, StringComparison.OrdinalIgnoreCase));
+            characterNames.Insert(0, currentCharacter);
+        }
+        if (characterNames.Count == 0) characterNames.Add("Default");
+
+        string selectedCharacter = currentCharacter.Length > 0 ? currentCharacter : characterNames[0];
+        JsonObject characterSettings = CharacterSettingsFor(settings, characters, selectedCharacter);
+
+        var characterRow = new HBoxContainer();
+        characterRow.AddThemeConstantOverride("separation", 10);
+        var characterLabel = TextLabel("Character");
+        characterLabel.CustomMinimumSize = new Vector2(90, 0);
+        characterRow.AddChild(characterLabel);
+        var characterButton = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        characterRow.AddChild(characterButton);
+        column.AddChild(characterRow);
+        foreach (string name in characterNames)
+        {
+            string display = currentCharacter.Length > 0 &&
+                             string.Equals(name, currentCharacter, StringComparison.OrdinalIgnoreCase)
+                ? name + " (current)"
+                : name;
+            characterButton.AddItem(display);
+        }
+        int characterIndex = Math.Max(0, characterNames.FindIndex(n =>
+            string.Equals(n, selectedCharacter, StringComparison.OrdinalIgnoreCase)));
+        characterButton.Selected = characterIndex;
+
         var enabled = new CheckBox
         {
             Text = "Enabled",
-            ButtonPressed = Bool(settings, "Enabled", true)
+            ButtonPressed = Bool(characterSettings, "Enabled", true)
         };
         column.AddChild(enabled);
 
         var intro = TextLabel(
-            "When the character is idle, starts the selected fallback activity, including before offline progress.");
+            "When the character is idle, starts that character's selected fallback activity, including before offline progress.");
         intro.AddThemeFontSizeOverride("font_size", 11);
         intro.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
         column.AddChild(intro);
@@ -383,8 +450,8 @@ internal static class SettingsPage
         var activities = new List<JsonObject>();
         var groups = new List<string>();
         var shownActivities = new List<JsonObject>();
-        string selectedSkill = String(settings, "SkillId");
-        string selectedActivity = String(settings, "ActivityId");
+        string selectedSkill = String(characterSettings, "SkillId");
+        string selectedActivity = String(characterSettings, "ActivityId");
 
         JsonObject CurrentSkill()
         {
@@ -482,23 +549,45 @@ internal static class SettingsPage
             FillActivities(selectedId);
         }
 
-        int skillIndex = 0;
+        void ApplyCharacter(string character)
+        {
+            selectedCharacter = character;
+            characterSettings = CharacterSettingsFor(settings, characters, character);
+            enabled.ButtonPressed = Bool(characterSettings, "Enabled", true);
+            selectedSkill = String(characterSettings, "SkillId");
+            selectedActivity = String(characterSettings, "ActivityId");
+
+            int skillIndex = 0;
+            for (int i = 0; i < skills.Count; i++)
+            {
+                if (string.Equals(String(skills[i], "Id"), selectedSkill,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    skillIndex = i;
+                    break;
+                }
+            }
+            skillButton.Selected = skillIndex;
+            FillGroups(selectedActivity);
+        }
+
         for (int i = 0; i < skills.Count; i++)
         {
             string name = String(skills[i], "Name");
             skillButton.AddItem(name.Length > 0 ? name : String(skills[i], "Id"));
-            if (string.Equals(String(skills[i], "Id"), selectedSkill,
-                    StringComparison.OrdinalIgnoreCase))
-                skillIndex = i;
         }
-        skillButton.Selected = skillIndex;
         skillButton.ItemSelected += _ =>
         {
             selectedActivity = "";
             FillGroups("");
         };
         groupButton.ItemSelected += _ => FillActivities("");
-        FillGroups(selectedActivity);
+        characterButton.ItemSelected += _ =>
+        {
+            int index = Math.Clamp(characterButton.Selected, 0, characterNames.Count - 1);
+            ApplyCharacter(characterNames[index]);
+        };
+        ApplyCharacter(selectedCharacter);
 
         var save = new Button { Text = "Save", SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
         save.Pressed += () =>
@@ -514,11 +603,26 @@ internal static class SettingsPage
                     activityId = String(shownActivities[a], "Id");
                 }
 
+                int c = Math.Clamp(characterButton.Selected, 0, characterNames.Count - 1);
+                string character = characterNames[c];
+                if (settings["Characters"] is not JsonObject chars)
+                {
+                    chars = new JsonObject();
+                    settings["Characters"] = chars;
+                }
+                var entry = new JsonObject
+                {
+                    ["Enabled"] = JsonValue.Create(enabled.ButtonPressed),
+                    ["SkillId"] = JsonValue.Create(skillId),
+                    ["ActivityId"] = JsonValue.Create(activityId)
+                };
+                chars[character] = entry;
+                // Keep legacy top-level fields in sync for older builds.
                 settings["Enabled"] = JsonValue.Create(enabled.ButtonPressed);
                 settings["SkillId"] = JsonValue.Create(skillId);
                 settings["ActivityId"] = JsonValue.Create(activityId);
                 File.WriteAllText(path, settings.ToJsonString(WriteOptions));
-                status("Saved. Never Idle applies the next time the character is idle.");
+                status($"Saved Never Idle for {character}. Applies the next time that character is idle.");
             }
             catch (Exception e) { status("Could not save: " + e.Message); }
         };
@@ -662,102 +766,6 @@ internal static class SettingsPage
             catch (Exception e) { status("Could not save: " + e.Message); }
         };
         column.AddChild(save);
-    }
-
-    static bool TryBuildWorkersPage(VBoxContainer column, string folder, Action<string> log, Action<string> status)
-    {
-        try
-        {
-            Type? page = null;
-            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                page = assembly.GetType("Workers.WorkersSettingsPage", false);
-                if (page != null) break;
-            }
-            MethodInfo? build = page?.GetMethod("BuildForFolder", BindingFlags.Public | BindingFlags.Static);
-            if (build == null)
-            {
-                log("Workers shared settings page not found; using Mod Viewer's own Workers page.");
-                return false;
-            }
-            build.Invoke(null, new object[] { column, folder, log, status });
-            log("Workers shared settings page in use.");
-            return true;
-        }
-        catch (Exception e)
-        {
-            log($"Workers settings page failed to load: {e.GetType().Name}: {e.Message}");
-            return false;
-        }
-    }
-
-    static void BuildWorkersFallback(string path, VBoxContainer column, Action<string> log, Action<string> status)
-    {
-        JsonObject settings = LoadObject(path, log);
-
-        column.AddChild(TextLabel("Choose how many workers you can keep on the roster and how much XP their work grants. Changes apply immediately."));
-
-        int[] capacities = { 3, 4, 5, 6, 7, 8, 9 };
-        int workers = Math.Clamp(Int(settings, "MaxWorkers") is >= 3 and <= 9 ? Int(settings, "MaxWorkers") : 5, 3, 9);
-        column.AddChild(WorkerPickerRow("Workers", "How many worker posts are open on the roster (3 to 9).",
-            capacities, workers, capacity => capacities[capacity], path, settings, status,
-            count => $"Saved. Workers set to {count}.", "MaxWorkers"));
-
-        int[] xpValues = { 0, 25, 50, 75, 100 };
-        int xpCurrent = Int(settings, "WorkerXpPercent");
-        int xpSelected = 0;
-        for (int i = 0; i < xpValues.Length; i++)
-            if (xpValues[i] == xpCurrent) xpSelected = i;
-        column.AddChild(WorkerPickerRow("XP Given", "Share of normal XP workers grant for each completed action. Banked items are always at the full game rate.",
-            xpValues, xpValues[xpSelected], index => xpValues[index], path, settings, status,
-            percent => $"Saved. XP Given set to {percent}%.", "WorkerXpPercent", "%"));
-
-        column.AddChild(TextLabel("Saved in Workers/settings.json"));
-    }
-
-    static Control WorkerPickerRow(string labelText, string helpText, int[] values, int current,
-        Func<int, int> valueAt, string path, JsonObject settings, Action<string> status,
-        Func<int, string> message, string key, string suffix = "")
-    {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 10);
-
-        var info = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        info.AddThemeConstantOverride("separation", 1);
-        var label = TextLabel(labelText);
-        label.AddThemeFontSizeOverride("font_size", 15);
-        info.AddChild(label);
-        var help = TextLabel(helpText);
-        help.AddThemeFontSizeOverride("font_size", 11);
-        help.AddThemeColorOverride("font_color", ViewerTheme.Current.Muted);
-        help.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        info.AddChild(help);
-        row.AddChild(info);
-
-        var picker = new OptionButton { CustomMinimumSize = new Vector2(150, 34) };
-        int selected = 0;
-        for (int i = 0; i < values.Length; i++)
-        {
-            picker.AddItem(values[i] + suffix);
-            if (values[i] == current) selected = i;
-        }
-        picker.Selected = selected;
-        picker.ItemSelected += index =>
-        {
-            int value = valueAt((int)index);
-            try
-            {
-                settings[key] = JsonValue.Create(value);
-                File.WriteAllText(path, settings.ToJsonString(WriteOptions));
-                status(message(value));
-            }
-            catch (Exception e)
-            {
-                status("Could not save: " + e.Message);
-            }
-        };
-        row.AddChild(picker);
-        return row;
     }
 
     static void BuildMelvorAuto(string folder, string path, VBoxContainer column, Action<string> log, Action<string> status)

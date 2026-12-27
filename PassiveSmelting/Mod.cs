@@ -51,6 +51,7 @@ public sealed class PassiveSmeltingMod : IMod
     public void OnLoad(ModContext ctx)
     {
         _ctx = ctx;
+        OsaatGuard.OsaatBridge.Init(ctx);
         _section = new PassiveSmeltingSection(ctx);
         ctx.Tree.NodeAdded += OnNodeAdded;
         ctx.Frame += OnFrame;
@@ -89,6 +90,20 @@ public sealed class PassiveSmeltingMod : IMod
     {
         if (++_frame % 30 != 0) return;   // twice a second
         TryBind();
+
+        // If OSAAT becomes detectable after this character was bound, drop the passive
+        // action immediately. Passive smelting never runs for OSAAT characters.
+        Game? current = GameAccess.CurrentGame;
+        if (current is { IsSaveLoaded: true } && ReferenceEquals(current, _game) && _smithing != null &&
+            OsaatGuard.OsaatBridge.IsOsaatCharacter(current))
+        {
+            StopPassiveAction(current);
+            Detach();
+            _game = current;
+            _ctx.Log("OSAAT character detected; passive smelting is disabled for this run.");
+            return;
+        }
+
         Update();
         if (_smithing != null)
             _section.Update(_smithing, _action?.SelectedRecipe, Tiers.BarsAt(_smithing.Experience.Level));
@@ -102,6 +117,13 @@ public sealed class PassiveSmeltingMod : IMod
 
         Detach();
         _game = game;
+
+        if (OsaatGuard.OsaatBridge.IsOsaatCharacter(game))
+        {
+            StopPassiveAction(game);
+            _ctx.Log("OSAAT character detected; passive smelting is disabled for this run.");
+            return;
+        }
 
         if (!game.Entities.TryGetObjectById("MelvorBase:Smithing", out GameEntity? entity) || entity is not SmithingEntity smithing)
         {
@@ -228,6 +250,19 @@ public sealed class PassiveSmeltingMod : IMod
         _speedValues = null;
         _speedRecipeId = "";
         _speedBars = 0;
+    }
+
+    static void StopPassiveAction(Game game)
+    {
+        try
+        {
+            if (!game.Entities.TryGetObjectById("MelvorBase:Smithing", out GameEntity? entity) ||
+                entity is not SmithingEntity smithing)
+                return;
+            if (!smithing.Action.IsStarted && smithing.Action.CreatingRecipe != null)
+                smithing.Action.TryStop(force: true);
+        }
+        catch { }
     }
 
     void Detach()

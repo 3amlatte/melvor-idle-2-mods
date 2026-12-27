@@ -323,6 +323,12 @@ public sealed class MelvorAutoMod : IMod
         bool offline = GameAccess.IsComputingOffline;
         if (!offline)
         {
+            // Events are skipped while offline progress / Time Skip is calculating, and
+            // stacks loaded from a save can appear without ItemQuantityChanged. Reconcile
+            // the bank on every online tick so existing stock, offline loot and missed
+            // drops are still sold (or reduced to one with Keep 1).
+            SweepAutoSellExisting();
+
             // Compost can arrive (or run out) long after the character loaded, and a plot
             // whose compost was empty at load never got a selection. Retry the per-plot
             // automation every few seconds so those plots catch up without a relaunch.
@@ -336,9 +342,8 @@ public sealed class MelvorAutoMod : IMod
             _autoAurora?.Tick();
             if (_wasOffline)
             {
-                // Offline production has finished; now sell its loot and let
-                // Auto Combat re-evaluate the current enemy/loadout.
-                SweepAutoSellExisting();
+                // Offline production has finished; Auto Combat re-evaluates the
+                // current enemy/loadout (auto-sell is swept above every online tick).
                 _autoCombat?.Wake();
             }
         }
@@ -663,9 +668,13 @@ public sealed class MelvorAutoMod : IMod
         AutoSellProfile profile = CurrentAutoSellProfile();
         bool keepOne = profile.KeepOneItems?.Contains(
             item.Id, StringComparer.OrdinalIgnoreCase) ?? false;
+        // Auto-sell owns the whole stack, including any amount that was already in
+        // the bank before the item was added to the list (for example the 100
+        // Cheeseburgers left behind after an earlier/newer drop). Previously this
+        // only sold Math.Min(newQuantity, available), so old stock was kept forever.
         int sell = keepOne
             ? Math.Max(0, available - 1)
-            : Math.Min(quantity, available);
+            : available;
         if (sell <= 0) return false;
 
         _depth++;

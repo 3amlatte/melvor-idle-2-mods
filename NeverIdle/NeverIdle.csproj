@@ -3,11 +3,15 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>NeverIdle</AssemblyName>
     <RootNamespace>NeverIdle</RootNamespace>
-    <Version>0.1.8</Version>
+    <Version>0.2.0</Version>
 
     <!-- Build straight into the game: mods\NeverIdle\NeverIdle.dll -->
     <OutputPath>$(GameDir)\mods\$(AssemblyName)\</OutputPath>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\OsaatBridge.cs" Link="OsaatBridge.cs" />
+  </ItemGroup>
 
   <ItemGroup>
     <Reference Include="MelvorModLoader">

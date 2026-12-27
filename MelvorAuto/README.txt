@@ -1,5 +1,20 @@
-﻿MELVOR AUTO 0.3.74
+﻿MELVOR AUTO 0.3.76
 for Melvor Idle 2 (tested on 0.11.9-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.3.76
+  - Auto Seller now reconciles the bank every online tick as well as listening for
+    new-item events. Stacks loaded from a save, items granted by Time Skip or
+    offline progress, and drops that arrived while auto-sell was paused are now
+    sold too (or reduced to one when "Keep 1 when auto-selling" is enabled).
+    Previously those stacks could sit in the bank even though their auto-sell
+    checkbox was ticked, for example Junk on an OSAAT character.
+
+WHAT'S NEW IN 0.3.75
+  - Auto Seller now sells the whole existing bank stack when an item is marked
+    for auto-sell (while "Keep 1 when auto-selling" still leaves exactly one).
+    Previously a new drop only sold itself, so older stock (for example 100
+    Cheeseburgers already in the bank) was left behind while every new one was
+    sold.
 
 WHAT'S NEW IN 0.3.74
   - Fixed Auto Combat unequipping your weapon when it picked a two-handed weapon

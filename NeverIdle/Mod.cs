@@ -44,6 +44,16 @@ public sealed class NeverIdleMod : IMod
         public string ActivityId { get; set; } = "";
     }
 
+    internal sealed class SettingsFile
+    {
+        // Legacy single-character values. Existing settings.json files are migrated
+        // into Characters for the first character that loads the new version.
+        public bool Enabled { get; set; } = true;
+        public string SkillId { get; set; } = "MelvorBase:Woodcutting";
+        public string ActivityId { get; set; } = "";
+        public Dictionary<string, Settings> Characters { get; set; } = new();
+    }
+
     static readonly JsonSerializerOptions s_json = new()
     {
         WriteIndented = true,
@@ -71,7 +81,9 @@ public sealed class NeverIdleMod : IMod
 
     ModContext _ctx = null!;
     Game? _game;
+    SettingsFile _file = new();
     Settings _settings = new();
+    string _characterKey = "";
     Available _available = new();
     NeverIdleWindow? _window;
     int _frame;
@@ -85,9 +97,12 @@ public sealed class NeverIdleMod : IMod
     public void OnLoad(ModContext ctx)
     {
         _ctx = ctx;
-        _settings = LoadJson<Settings>(SettingsPath) ?? new Settings();
+        OsaatGuard.OsaatBridge.Init(ctx);
+        _file = LoadJson<SettingsFile>(SettingsPath) ?? new SettingsFile();
+        NormalizeFile();
+        _settings = LegacySettings();
         _settingsStamp = StampOf(SettingsPath);
-        if (!File.Exists(SettingsPath)) SaveSettings();
+        if (!File.Exists(SettingsPath)) SaveFile();
         _available = LoadJson<Available>(AvailablePath) ?? new Available();
 
         ctx.Tree.NodeAdded += OnNodeAdded;
@@ -124,7 +139,11 @@ public sealed class NeverIdleMod : IMod
     {
         if (++_frame % 30 != 0) return;
         TryBind();
+        Game? current = GameAccess.CurrentGame;
+        if (current is { IsSaveLoaded: true })
+            SelectCharacter(current);
         ReloadSettingsIfChanged();
+
         if (!GameAccess.IsComputingOffline)
         {
             _offlineRestartAttempted = false;
@@ -143,6 +162,7 @@ public sealed class NeverIdleMod : IMod
         try { game.ActionManager.ActionStopped += OnActionStopped; } catch { }
         if (!game.IsSaveLoaded) return;
 
+        SelectCharacter(game);
         BuildAvailable(game);
         EnsureAction();
     }
@@ -168,6 +188,7 @@ public sealed class NeverIdleMod : IMod
         if (_game == null) return;
         try
         {
+            SelectCharacter(_game);
             BuildAvailable(_game);
             // Start before the load-time offline calculation when nothing is active.
             EnsureAction();
@@ -188,12 +209,87 @@ public sealed class NeverIdleMod : IMod
         _game = null;
     }
 
+    void NormalizeFile()
+    {
+        if (_file == null) _file = new SettingsFile();
+        _file.Characters ??= new Dictionary<string, Settings>();
+        foreach (string key in _file.Characters.Keys.ToList())
+        {
+            if (_file.Characters[key] == null || string.IsNullOrWhiteSpace(key))
+                _file.Characters.Remove(key);
+        }
+    }
+
+    Settings LegacySettings() => new()
+    {
+        Enabled = _file.Enabled,
+        SkillId = _file.SkillId,
+        ActivityId = _file.ActivityId
+    };
+
+    static string CharacterName(Game? game)
+    {
+        if (game == null) return "";
+        try
+        {
+            string name = (game.CharacterName ?? "").Trim();
+            return name.Length > 0 ? name : "";
+        }
+        catch { return ""; }
+    }
+
+    string FindOrCreateCharacter(string character, out bool created)
+    {
+        created = false;
+        NormalizeFile();
+        character = (character ?? "").Trim();
+        if (character.Length == 0) return _characterKey;
+        foreach (var pair in _file.Characters)
+        {
+            if (!string.Equals(pair.Key, character, StringComparison.OrdinalIgnoreCase)) continue;
+            if (pair.Value != null) return pair.Key;
+            break;
+        }
+        Settings fresh = LegacySettings();
+        // Existing single-character settings migrate to the first character. Any
+        // additional character starts with its own disabled copy until configured.
+        if (_file.Characters.Count > 0) fresh.Enabled = false;
+        _file.Characters[character] = fresh;
+        created = true;
+        return character;
+    }
+
+    void SelectCharacter(Game? game)
+    {
+        string character = CharacterName(game);
+        if (character.Length == 0) return;
+        string key = FindOrCreateCharacter(character, out bool created);
+        if (string.Equals(key, _characterKey, StringComparison.OrdinalIgnoreCase) && !created)
+            return;
+        _characterKey = key;
+        _settings = _file.Characters[key];
+        _lastLog = "";
+        if (created) SaveFile();
+    }
+
     internal Settings ReadSettings()
     {
-        Settings loaded = LoadJson<Settings>(SettingsPath) ?? _settings;
-        _settings = loaded;
+        Game? game = GameAccess.CurrentGame ?? _game;
+        string character = CharacterName(game);
+        if (character.Length > 0)
+        {
+            _file = LoadJson<SettingsFile>(SettingsPath) ?? _file;
+            NormalizeFile();
+            SelectCharacter(game);
+        }
+        else
+        {
+            _settings = _file.Characters.TryGetValue(_characterKey, out Settings? found) && found != null
+                ? found
+                : LegacySettings();
+        }
         _settingsStamp = StampOf(SettingsPath);
-        return loaded;
+        return _settings;
     }
 
     internal Available ReadAvailable()
@@ -203,14 +299,33 @@ public sealed class NeverIdleMod : IMod
         return _available;
     }
 
-    internal void SaveSettings()
+    void SaveFile()
     {
         try
         {
-            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(_settings, s_json));
+            NormalizeFile();
+            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(_file, s_json));
             _settingsStamp = StampOf(SettingsPath);
         }
         catch (Exception e) { _ctx.Log("settings.json save failed: " + e.Message); }
+    }
+
+    internal void SaveSettings()
+    {
+        if (_file.Characters == null) _file.Characters = new Dictionary<string, Settings>();
+        string key = _characterKey;
+        if (key.Length == 0)
+        {
+            key = "Default";
+            _characterKey = key;
+        }
+        _file.Characters[key] = _settings;
+        // Keep the legacy top-level values usable by older builds and as the
+        // starting point when a new character is first opened.
+        _file.Enabled = _settings.Enabled;
+        _file.SkillId = _settings.SkillId;
+        _file.ActivityId = _settings.ActivityId;
+        SaveFile();
     }
 
     internal void SaveSettings(Settings settings)
@@ -305,9 +420,26 @@ public sealed class NeverIdleMod : IMod
         if (stamp == _settingsStamp) return;
 
         _settingsStamp = stamp;
-        _settings = LoadJson<Settings>(SettingsPath) ?? _settings;
+        _file = LoadJson<SettingsFile>(SettingsPath) ?? _file;
+        NormalizeFile();
+        Game? game = GameAccess.CurrentGame ?? _game;
+        string character = CharacterName(game);
+        if (character.Length > 0)
+        {
+            string key = FindOrCreateCharacter(character, out _);
+            _characterKey = key;
+            _settings = _file.Characters[key];
+        }
+        else if (_characterKey.Length > 0 && _file.Characters.TryGetValue(_characterKey, out Settings? found) && found != null)
+        {
+            _settings = found;
+        }
+        else
+        {
+            _settings = LegacySettings();
+        }
         _lastLog = "";
-        _ctx.Log($"Settings reloaded: {_settings.SkillId} / {_settings.ActivityId}.");
+        _ctx.Log($"Settings reloaded for {(_characterKey.Length > 0 ? _characterKey : "default")}: {_settings.SkillId} / {_settings.ActivityId}.");
     }
 
     /// <summary>Called by Time Skip before its offline calculation starts.</summary>

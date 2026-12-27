@@ -3,11 +3,15 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>PassiveSmelting</AssemblyName>
     <RootNamespace>PassiveSmelting</RootNamespace>
-    <Version>0.1.4</Version>
+    <Version>0.1.5</Version>
 
     <!-- Build straight into the game: mods\PassiveSmelting\PassiveSmelting.dll -->
     <OutputPath>$(GameDir)\mods\$(AssemblyName)\</OutputPath>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\OsaatBridge.cs" Link="OsaatBridge.cs" />
+  </ItemGroup>
 
   <ItemGroup>
     <Reference Include="MelvorModLoader">

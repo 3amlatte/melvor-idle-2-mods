@@ -1,5 +1,10 @@
-PASSIVE SMELTING 0.1.4
-for Melvor Idle 2 (tested on 0.11.7-alpha), needs Melvor Mod Loader 0.2.0+
+PASSIVE SMELTING 0.1.5
+for Melvor Idle 2 (tested on 0.11.9-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.5
+  - Passive Smelting is disabled for OSAAT ("One Skill at a Time") characters:
+    no passive action is started or run, including during offline progress, and
+    any saved passive action is stopped when an OSAAT character loads.
 
 The smelting recipe selected on the Smithing page keeps running while your character trains
 another skill, and during offline progress. It never takes the active action slot.

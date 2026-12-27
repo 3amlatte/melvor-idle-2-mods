@@ -2,17 +2,21 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.Actions;
 using GamesByMalcs.Melvor2.Components.ArtisanAction;
 using GamesByMalcs.Melvor2.Components.MasteryGuild;
+using GamesByMalcs.Melvor2.Components.Statistics;
 using GamesByMalcs.Melvor2.Components.Trackers;
+using GamesByMalcs.Melvor2.Conditions;
 using GamesByMalcs.Melvor2.Data;
 using GamesByMalcs.Melvor2.Data.Recipes;
 using GamesByMalcs.Melvor2.Entities;
 using GamesByMalcs.Melvor2.Entities.Cooking;
 using GamesByMalcs.Melvor2.Entities.Farming.Goals;
+using GamesByMalcs.Melvor2.Entities.Firemaking;
 using GamesByMalcs.Melvor2.Entities.Fishing;
 using GamesByMalcs.Melvor2.Entities.Mining.Goals;
 using GamesByMalcs.Melvor2.Entities.Woodcutting.Goals;
@@ -38,26 +42,71 @@ public sealed class MasteryEtaMod : IMod
         public required int Score;
         public required double Remaining;
         public required double Ratio;
+        public IActiveGoal? Goal;
+        public ItemStatisticCondition? StatCondition;
         public ArtisanRecipe? Recipe;
         public string ActionName = "";
         public Texture2D? Icon;
         public string IconSource = "";
         public int BaseIntervalMs;
+        public bool EstimateFromInterval;
         public bool Passive;
         public bool Producing;
+        public bool FromWorker;
     }
+
+    sealed record WorkerRuntimeEntry(int Slot, string Label, string TaskName, List<string> MasteryTasks);
 
     sealed class RateState
     {
         public required ActiveMasteryGuildTask Task;
+        public IActiveGoal? Goal;
+        public ItemStatisticCondition? StatCondition;
         public EventHandler<GoalProgressedEventArgs>? Handler;
+        public EventHandler? ConditionHandler;
         public double LastProgress;
         public long LastMs;
+        // Rate is sampled over a window long enough to include every worker's
+        // progress instead of resetting on each rapid event.
+        public double SampleProgress;
+        public long SampleMs;
         public double Rate;
         public double EtaSeconds;
         public long EtaMs;
         public int Logs;
     }
+
+    static double ProgressOf(Candidate candidate)
+    {
+        if (candidate.Goal != null) return candidate.Goal.CurrentProgress;
+        if (candidate.StatCondition != null)
+        {
+            double value = candidate.StatCondition.Statistic.GetValue(candidate.StatCondition.Item);
+            return Math.Clamp(value, 0, candidate.StatCondition.Value);
+        }
+        return 0;
+    }
+
+    static double MaxOf(Candidate candidate) =>
+        candidate.Goal != null ? candidate.Goal.MaxProgress : candidate.StatCondition?.Value ?? 0;
+
+    static double ProgressOf(RateState state)
+    {
+        if (state.Goal != null) return state.Goal.CurrentProgress;
+        if (state.StatCondition != null)
+        {
+            double value = state.StatCondition.Statistic.GetValue(state.StatCondition.Item);
+            return Math.Clamp(value, 0, state.StatCondition.Value);
+        }
+        return state.LastProgress;
+    }
+
+    static double MaxOf(RateState state) =>
+        state.Goal != null ? state.Goal.MaxProgress : state.StatCondition?.Value ?? 0;
+
+    static bool IsFiremakingItemCondition(ItemStatisticCondition condition) =>
+        condition.Statistic != null && condition.Item != null &&
+        condition.Statistic.Id.Contains("Firemaking", StringComparison.OrdinalIgnoreCase);
 
     const int MaxTasks = 4;
 
@@ -83,6 +132,8 @@ public sealed class MasteryEtaMod : IMod
     string _loggedNoMatchAction = "";
     string _loggedTrackerAction = "";
     bool _footerLogged;
+    string _workersRuntimePath = "";
+    readonly List<WorkerRuntimeEntry> _workerRuntime = new();
 
     public void OnLoad(ModContext ctx)
     {
@@ -100,6 +151,13 @@ public sealed class MasteryEtaMod : IMod
         catch { _missingArtwork = null; }
 
         ctx.Frame += OnFrame;
+        try
+        {
+            string? modsFolder = Directory.GetParent(ctx.Directory)?.FullName;
+            if (!string.IsNullOrEmpty(modsFolder))
+                _workersRuntimePath = Path.Combine(modsFolder, "Workers", "state", "mastery-runtime.json");
+        }
+        catch { }
         ctx.Log("Loaded.");
     }
 
@@ -154,6 +212,7 @@ public sealed class MasteryEtaMod : IMod
             }
         }
 
+        RefreshWorkerRuntime(game);
         List<Candidate> candidates = FindCandidates(game, footerTracker);
         SyncRates(candidates);
 
@@ -170,9 +229,8 @@ public sealed class MasteryEtaMod : IMod
         foreach (Candidate candidate in candidates)
         {
             RateState state = _rates[candidate.Task];
-            IActiveGoal goal = candidate.Task.ActiveGoal!;
-            double current = goal.CurrentProgress;
-            double max = goal.MaxProgress;
+            double current = ProgressOf(candidate);
+            double max = MaxOf(candidate);
 
             entries.Add(new MasteryBar.Entry(
                 candidate.Icon,
@@ -189,8 +247,8 @@ public sealed class MasteryEtaMod : IMod
         {
             _loggedTasks = signature;
             _ctx.Log("Mastery ETA tasks: " + string.Join(" | ", candidates.Select(c =>
-                $"{(c.Passive ? "passive " : "")}{c.Entity.DisplayName.Text}:{c.ActionName} -> " +
-                $"{BuildTaskText(c, c.Task.ActiveGoal!.CurrentProgress, c.Task.ActiveGoal.MaxProgress)} " +
+                $"{(c.FromWorker ? "worker " : "")}{(c.Passive ? "passive " : "")}{c.Entity.DisplayName.Text}:{c.ActionName} -> " +
+                $"{BuildTaskText(c, ProgressOf(c), MaxOf(c))} " +
                 $"[{c.Task.Task.Category?.DisplayName.Text ?? "?"}] [icon:{c.IconSource}]")));
 
             foreach (var group in candidates.GroupBy(c => c.Entity))
@@ -277,6 +335,7 @@ public sealed class MasteryEtaMod : IMod
                         Ratio = task.ActiveGoal.MaxProgress > 0
                             ? task.ActiveGoal.CurrentProgress / task.ActiveGoal.MaxProgress
                             : 0,
+                        Goal = task.ActiveGoal,
                         Recipe = recipe,
                         ActionName = recipe.DisplayName.Text,
                         Icon = icon,
@@ -292,30 +351,119 @@ public sealed class MasteryEtaMod : IMod
                 actionDescription is not ArtisanRecipe)
             {
                 int priority = (started ? 2 : 0) + (trackerIsFooter ? 4 : 0);
+                int interval = actionDescription is ActiveFiremakingRecipe firemakingRecipe
+                    ? ActualInterval(firemakingRecipe) ?? firemakingRecipe.Recipe.BaseInterval
+                    : 0;
 
                 foreach (ActiveMasteryGuildTask task in mastery.MasteryGuild.ActiveTasks.Values)
                 {
-                    if (task.IsComplete || task.ActiveGoal == null) continue;
-                    if (!GoalMatchesAction(task.Task.Goal, actionDescription)) continue;
+                    if (task.IsComplete) continue;
 
-                    Texture2D? icon = ChooseIcon(task, null, out string iconSource);
+                    if (task.ActiveGoal != null)
+                    {
+                        if (!GoalMatchesAction(task.Task.Goal, actionDescription)) continue;
 
+                        Texture2D? icon = ChooseIcon(task, null, out string iconSource);
+                        double current = task.ActiveGoal.CurrentProgress;
+                        double max = task.ActiveGoal.MaxProgress;
+
+                        Add(new Candidate
+                        {
+                            Task = task,
+                            Entity = mastery,
+                            Priority = priority,
+                            Score = 3,
+                            Remaining = max - current,
+                            Ratio = max > 0 ? current / max : 0,
+                            Goal = task.ActiveGoal,
+                            Recipe = null,
+                            ActionName = actionDescription.DisplayName.Text,
+                            Icon = icon,
+                            IconSource = iconSource,
+                            BaseIntervalMs = interval,
+                            EstimateFromInterval = interval > 0 &&
+                                                   (task.Task.Goal is BurnRecipeGoal ||
+                                                    actionDescription is ActiveFiremakingRecipe),
+                            Producing = false
+                        });
+                        continue;
+                    }
+
+                    // Firemaking's output tasks ("Gain Charcoal", "Gain Ash", etc.) are
+                    // condition-only mastery tasks with no ActiveGoal. Burning logs
+                    // advances them too, so include them in the footer ETA.
+                    if (actionDescription is ActiveFiremakingRecipe &&
+                        task.ConditionGoal is ItemStatisticCondition condition &&
+                        IsFiremakingItemCondition(condition))
+                    {
+                        double current = Math.Clamp(
+                            condition.Statistic.GetValue(condition.Item), 0, condition.Value);
+                        double max = condition.Value;
+                        Texture2D? icon = ChooseIcon(task, null, out string iconSource);
+
+                        Add(new Candidate
+                        {
+                            Task = task,
+                            Entity = mastery,
+                            Priority = priority,
+                            Score = 2,
+                            Remaining = max - current,
+                            Ratio = max > 0 ? current / max : 0,
+                            StatCondition = condition,
+                            Recipe = null,
+                            ActionName = actionDescription.DisplayName.Text,
+                            Icon = icon,
+                            IconSource = iconSource,
+                            BaseIntervalMs = 0,
+                            EstimateFromInterval = false,
+                            Producing = false
+                        });
+                    }
+                }
+            }
+        }
+
+        // Workers contribute to the same Mastery Guild tasks when their Mastery
+        // Contribution setting is on; include those tasks in the footer readout.
+        if (_workerRuntime.Count > 0)
+        {
+            var byId = new Dictionary<string, (ActiveMasteryGuildTask Task, IMasteryGuildEntity Entity)>(StringComparer.OrdinalIgnoreCase);
+            foreach (GameEntity entity in game.Entities.GetAllObjects())
+            {
+                if (entity is not IMasteryGuildEntity mastery) continue;
+                foreach (ActiveMasteryGuildTask active in mastery.MasteryGuild.ActiveTasks.Values)
+                {
+                    if (active.IsComplete || active.ActiveGoal == null) continue;
+                    string id = active.Task.Id;
+                    if (!string.IsNullOrEmpty(id) && !byId.ContainsKey(id))
+                        byId[id] = (active, mastery);
+                }
+            }
+
+            foreach (WorkerRuntimeEntry worker in _workerRuntime)
+            {
+                foreach (string id in worker.MasteryTasks)
+                {
+                    if (!byId.TryGetValue(id, out var target)) continue;
+                    Texture2D? icon = ChooseIcon(target.Task, null, out string iconSource);
                     Add(new Candidate
                     {
-                        Task = task,
-                        Entity = mastery,
-                        Priority = priority,
+                        Task = target.Task,
+                        Entity = target.Entity,
+                        Priority = 1,
                         Score = 3,
-                        Remaining = task.ActiveGoal.MaxProgress - task.ActiveGoal.CurrentProgress,
-                        Ratio = task.ActiveGoal.MaxProgress > 0
-                            ? task.ActiveGoal.CurrentProgress / task.ActiveGoal.MaxProgress
+                        Remaining = target.Task.ActiveGoal!.MaxProgress - target.Task.ActiveGoal.CurrentProgress,
+                        Ratio = target.Task.ActiveGoal.MaxProgress > 0
+                            ? target.Task.ActiveGoal.CurrentProgress / target.Task.ActiveGoal.MaxProgress
                             : 0,
+                        Goal = target.Task.ActiveGoal,
                         Recipe = null,
-                        ActionName = actionDescription.DisplayName.Text,
+                        ActionName = worker.TaskName,
                         Icon = icon,
                         IconSource = iconSource,
                         BaseIntervalMs = 0,
-                        Producing = false
+                        Producing = false,
+                        FromWorker = true
                     });
                 }
             }
@@ -329,14 +477,14 @@ public sealed class MasteryEtaMod : IMod
                 .Where(c => IsRecentlyUpdated(c.Task) || c.Ratio > 0.001)
                 .OrderByDescending(c => IsRecentlyUpdated(c.Task))
                 .ThenByDescending(c => c.Ratio)
-                .ThenBy(c => c.Task.ActiveGoal!.MaxProgress)
+                .ThenBy(c => MaxOf(c))
                 .ToList();
 
             if (active.Count == 0)
             {
                 active.Add(group
                     .OrderByDescending(c => c.Ratio)
-                    .ThenBy(c => c.Task.ActiveGoal!.MaxProgress)
+                    .ThenBy(c => MaxOf(c))
                     .First());
             }
 
@@ -355,9 +503,65 @@ public sealed class MasteryEtaMod : IMod
             .OrderByDescending(c => c.Priority)
             .ThenByDescending(c => c.Score)
             .ThenByDescending(c => c.Ratio)
-            .ThenBy(c => c.Task.ActiveGoal!.MaxProgress)
+            .ThenBy(c => MaxOf(c))
             .Take(MaxTasks)
             .ToList();
+    }
+
+    void RefreshWorkerRuntime(Game game)
+    {
+        if (_workersRuntimePath.Length == 0 || !File.Exists(_workersRuntimePath))
+        {
+            _workerRuntime.Clear();
+            return;
+        }
+        try
+        {
+            using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(_workersRuntimePath));
+            JsonElement root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return;
+            if (!root.TryGetProperty("pid", out JsonElement pidElement) ||
+                !pidElement.TryGetInt32(out int pid) || pid != System.Environment.ProcessId)
+            {
+                _workerRuntime.Clear();
+                return;
+            }
+            string character = root.TryGetProperty("character", out JsonElement charElement)
+                ? charElement.GetString() ?? ""
+                : "";
+            if (!string.Equals(character, game.CharacterName ?? "", StringComparison.Ordinal))
+            {
+                _workerRuntime.Clear();
+                return;
+            }
+            if (!root.TryGetProperty("workers", out JsonElement workers) || workers.ValueKind != JsonValueKind.Array)
+                return;
+
+            // Build a fresh list first so a transient read/parse failure keeps the
+            // last good worker list instead of making the footer cells vanish.
+            var parsed = new List<WorkerRuntimeEntry>();
+            foreach (JsonElement worker in workers.EnumerateArray())
+            {
+                if (worker.ValueKind != JsonValueKind.Object) continue;
+                if (!worker.TryGetProperty("masteryTasks", out JsonElement tasks) || tasks.ValueKind != JsonValueKind.Array)
+                    continue;
+                var ids = new List<string>();
+                foreach (JsonElement id in tasks.EnumerateArray())
+                    if (id.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(id.GetString()))
+                        ids.Add(id.GetString()!);
+                if (ids.Count == 0) continue;
+                int slot = worker.TryGetProperty("slot", out JsonElement slotEl) && slotEl.TryGetInt32(out int s) ? s : 0;
+                string label = worker.TryGetProperty("label", out JsonElement labelEl) ? labelEl.GetString() ?? "" : "";
+                string task = worker.TryGetProperty("task", out JsonElement taskEl) ? taskEl.GetString() ?? "" : "";
+                parsed.Add(new WorkerRuntimeEntry(slot, label, task, ids));
+            }
+            _workerRuntime.Clear();
+            _workerRuntime.AddRange(parsed);
+        }
+        catch
+        {
+            // Keep the previous snapshot on a transient file error.
+        }
     }
 
     Texture2D? ChooseIcon(ActiveMasteryGuildTask task, ArtisanRecipe? recipe, out string source)
@@ -372,6 +576,17 @@ public sealed class MasteryEtaMod : IMod
         {
             source = "goal-recipe";
             return create.Recipe.Icon ?? recipe?.Icon;
+        }
+        if (task.Task.Goal is BurnRecipeGoal burn && burn.Recipe != null)
+        {
+            source = "firemaking-recipe";
+            return burn.Recipe.Icon;
+        }
+        if (task.Task.ConditionGoal is ItemStatisticCondition itemCondition &&
+            itemCondition.Item != null)
+        {
+            source = "condition-item";
+            return itemCondition.Item.Icon;
         }
 
         // Gathering tasks carry the tree/rock/crop in the goal, but the task itself uses
@@ -556,9 +771,13 @@ public sealed class MasteryEtaMod : IMod
         foreach (var pair in _rates.ToList())
         {
             if (keep.Contains(pair.Key)) continue;
-            if (pair.Value.Task.ActiveGoal != null && pair.Value.Handler != null)
+            if (pair.Value.Goal != null && pair.Value.Handler != null)
             {
-                try { pair.Value.Task.ActiveGoal.Progressed -= pair.Value.Handler; } catch { }
+                try { pair.Value.Goal.Progressed -= pair.Value.Handler; } catch { }
+            }
+            if (pair.Value.StatCondition != null && pair.Value.ConditionHandler != null)
+            {
+                try { pair.Value.StatCondition.Progressed -= pair.Value.ConditionHandler; } catch { }
             }
             _rates.Remove(pair.Key);
         }
@@ -567,16 +786,22 @@ public sealed class MasteryEtaMod : IMod
         {
             if (_rates.ContainsKey(candidate.Task)) continue;
 
+            double startProgress = ProgressOf(candidate);
+            long startMs = (long)Time.GetTicksMsec();
             var state = new RateState
             {
                 Task = candidate.Task,
-                LastProgress = candidate.Task.ActiveGoal?.CurrentProgress ?? 0,
-                LastMs = (long)Time.GetTicksMsec()
+                Goal = candidate.Goal,
+                StatCondition = candidate.StatCondition,
+                LastProgress = startProgress,
+                LastMs = startMs,
+                SampleProgress = startProgress,
+                SampleMs = startMs
             };
-            state.Handler = (_, _) => OnProgress(state);
 
-            if (candidate.Task.ActiveGoal is { } goal)
+            if (candidate.Goal is { } goal)
             {
+                state.Handler = (_, _) => OnProgress(state);
                 _ctx.Log($"Mastery ETA task state: {candidate.Task.Task.Id}, active={goal.IsActive}, " +
                          $"complete={goal.IsComplete}, progress={goal.CurrentProgress:N0}/{goal.MaxProgress:N0}.");
                 if (!goal.IsActive && !goal.IsComplete)
@@ -586,6 +811,14 @@ public sealed class MasteryEtaMod : IMod
                 }
                 goal.Progressed += state.Handler;
             }
+            else if (candidate.StatCondition is { } condition)
+            {
+                state.ConditionHandler = (_, _) => OnProgress(state);
+                _ctx.Log($"Mastery ETA condition state: {candidate.Task.Task.Id}, " +
+                         $"complete={candidate.Task.IsComplete}, " +
+                         $"progress={ProgressOf(state):N0}/{MaxOf(state):N0}.");
+                condition.Progressed += state.ConditionHandler;
+            }
 
             _rates.Add(candidate.Task, state);
         }
@@ -593,53 +826,89 @@ public sealed class MasteryEtaMod : IMod
 
     void OnProgress(RateState state)
     {
-        if (state.Task.ActiveGoal is not { } goal) return;
+        if (state.Goal == null && state.StatCondition == null) return;
+        if (GameAccess.IsComputingOffline) return;
 
         long now = (long)Time.GetTicksMsec();
-        double progress = goal.CurrentProgress;
+        double progress = ProgressOf(state);
+        double max = MaxOf(state);
 
-        if (state.LastMs > 0)
+        // Only discard the sample after a very long gap (offline/loading). Normal
+        // actions can take several seconds between progress events (cooking is
+        // 3s, worker actions can be 15s or more); treating every gap over 2s as
+        // a pause reset the sample on every event and left the ETA stuck on
+        // "Calculating ETA".
+        if (state.LastMs > 0 && now - state.LastMs > 600_000)
         {
-            double seconds = (now - state.LastMs) / 1000.0;
-            double gained = progress - state.LastProgress;
-            if (seconds > 0.2 && gained > 0)
+            state.SampleMs = now;
+            state.SampleProgress = progress;
+        }
+
+        double seconds = (now - state.SampleMs) / 1000.0;
+        double gained = progress - state.SampleProgress;
+        if (seconds >= 0.5)
+        {
+            if (gained > 0)
             {
                 double instant = gained / seconds;
-                state.Rate = state.Rate <= 0 ? instant : state.Rate * 0.7 + instant * 0.3;
+                if (double.IsFinite(instant) && instant > 0)
+                    state.Rate = state.Rate <= 0 ? instant : state.Rate * 0.7 + instant * 0.3;
             }
+            else if (gained < -0.001)
+            {
+                state.Rate = 0;
+            }
+            state.SampleProgress = progress;
+            state.SampleMs = now;
         }
 
         state.LastProgress = progress;
         state.LastMs = now;
 
-        if (state.Rate > 0)
+        if (state.Rate > 0 && double.IsFinite(state.Rate))
         {
-            state.EtaSeconds = Math.Max(0, goal.MaxProgress - progress) / state.Rate;
-            state.EtaMs = now;
+            double eta = Math.Max(0, max - progress) / state.Rate;
+            if (double.IsFinite(eta))
+            {
+                state.EtaSeconds = eta;
+                state.EtaMs = now;
+            }
         }
 
         if (state.Logs < 5)
         {
             state.Logs++;
-            _ctx.Log($"Mastery ETA progress: {state.Task.Task.Id} {progress:N0}/{goal.MaxProgress:N0}.");
+            _ctx.Log($"Mastery ETA progress: {state.Task.Task.Id} {progress:N0}/{max:N0}.");
         }
     }
 
     string FormatEta(Candidate candidate, RateState state)
     {
-        double remaining = Math.Max(0, candidate.Task.ActiveGoal!.MaxProgress -
-                                       candidate.Task.ActiveGoal.CurrentProgress);
+        double remaining = Math.Max(0, MaxOf(candidate) - ProgressOf(candidate));
         if (remaining <= 0) return "complete";
 
         long now = (long)Time.GetTicksMsec();
-        if (!candidate.Producing && state.LastMs > 0 && now - state.LastMs > 120_000)
+        // Drop-based output tasks may go a long time between drops while the
+        // action is still running, so they are never labelled paused.
+        bool canPause = !candidate.Producing && candidate.StatCondition == null;
+        if (canPause && state.LastMs > 0 && now - state.LastMs > 600_000)
         {
             return "paused";
         }
 
+        if ((state.Rate <= 0 || state.EtaMs == 0) && candidate.EstimateFromInterval &&
+            candidate.BaseIntervalMs > 0)
+        {
+            // Firemaking burns (and other timed actions) have no progress event for
+            // the first full interval. Show a useful interval-based ETA immediately;
+            // the measured rate replaces it as soon as the first progress arrives.
+            double seedEta = remaining * candidate.BaseIntervalMs / 1000.0;
+            return FormatSeconds(Math.Max(0, seedEta)) + " left";
+        }
+
         if (state.Rate <= 0 || state.EtaMs == 0) return "Calculating ETA";
 
-        if (!candidate.Producing && state.LastMs > 0 && now - state.LastMs > 120_000)
+        if (canPause && state.LastMs > 0 && now - state.LastMs > 600_000)
         {
             return "paused";
         }
@@ -679,9 +948,17 @@ public sealed class MasteryEtaMod : IMod
         else
         {
             verb = "Mastery";
+            string description = "";
             if (active.ActiveGoal != null)
             {
-                string description = StripBbcode(active.ActiveGoal.GetBaseLocalDescription());
+                description = StripBbcode(active.ActiveGoal.GetBaseLocalDescription());
+            }
+            else if (active.ConditionGoal != null)
+            {
+                description = StripBbcode(active.ConditionGoal.GetTaskDescription(false, false));
+            }
+            if (description.Length > 0)
+            {
                 Match match = Regex.Match(description, @"^([A-Za-z]+)");
                 if (match.Success) verb = match.Groups[1].Value;
             }

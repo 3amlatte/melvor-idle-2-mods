@@ -1,14 +1,11 @@
-MOD VIEWER 0.1.52
+MOD VIEWER 0.1.53
 for Melvor Idle 2 (tested on 0.11.9-alpha).
 
-WHAT'S NEW IN 0.1.52
-  - Mod Viewer's fallback Workers page now offers 3 to 9 workers, matching the
-    new Workers range.
-
-WHAT'S NEW IN 0.1.51
-  - If the private Workers mod is installed, its entry opens the same Workers
-    settings page as the cog on the Workers page (Workers 1-10 and XP Given:
-    0/25/50/75/100%), saving straight to Workers/settings.json.
+WHAT'S NEW IN 0.1.53
+  - Never Idle's page now has a Character selector. Each character stores its
+    own Enabled state, skill, category and fallback activity, so changing the
+    fallback for one character (for example an OSAAT character) no longer
+    changes another character's setting.
 
 WHAT'S NEW IN 0.1.50
   - Melvor Auto's page now saves every toggle, exclusion card and the default compost

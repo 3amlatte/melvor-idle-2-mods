@@ -3,11 +3,15 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>PassiveCooking</AssemblyName>
     <RootNamespace>PassiveCooking</RootNamespace>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
 
     <!-- Build straight into the game: mods\PassiveCooking\PassiveCooking.dll -->
     <OutputPath>$(GameDir)\mods\$(AssemblyName)\</OutputPath>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\OsaatBridge.cs" Link="OsaatBridge.cs" />
+  </ItemGroup>
 
   <ItemGroup>
     <Reference Include="MelvorModLoader">

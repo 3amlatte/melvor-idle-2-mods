@@ -1,5 +1,19 @@
-NEVER IDLE 0.1.8
-for Melvor Idle 2 (tested on 0.11.8-alpha.1), needs Melvor Mod Loader 0.2.0+
+NEVER IDLE 0.2.0
+for Melvor Idle 2 (tested on 0.11.9-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.2.0
+  - Never Idle settings are now per character. Each character keeps its own
+    Enabled state, Skill and Activity, saved under Characters in settings.json;
+    the existing settings are migrated to the first character opened.
+  - Mod Viewer's Never Idle page has a Character selector so each character's
+    fallback activity can be changed independently.
+  - OSAAT characters can now use Never Idle too, with their own fallback
+    activity (OSAAT still enforces its one-skill-at-a-time rule on actions).
+
+WHAT'S NEW IN 0.1.9
+  - Never Idle is disabled for OSAAT ("One Skill at a Time") characters: it will
+    not start its fallback activity on load, during idle time, offline progress
+    or Time Skip.
 
 WHAT'S NEW IN 0.1.8
   - Without Mod Viewer, the Never Idle window is now F5. Time Skip keeps F4, so

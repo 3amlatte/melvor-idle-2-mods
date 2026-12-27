@@ -1,5 +1,33 @@
-MASTERY ETA 0.1.6
+MASTERY ETA 0.1.10
 for Melvor Idle 2 (tested on 0.11.9-alpha), needs Melvor Mod Loader 0.2.0+
+
+WHAT'S NEW IN 0.1.10
+  - Firemaking now tracks all mastery tasks that burning logs advances,
+    including the condition-based output tasks such as "Gain Ash",
+    "Gain Charcoal", "Gain Soot" and "Gain Cinder", not just the tiered
+    "Burn ..." task.
+  - Firemaking Burn tasks show an immediate ETA based on the burn interval
+    instead of "Calculating ETA" during the first 10-second burn, then switch
+    to the measured rate as soon as progress arrives.
+  - Burn task icons now use the log's own icon instead of the missing-artwork
+    placeholder.
+
+WHAT'S NEW IN 0.1.9
+  - Fixed the ETA staying on "Calculating ETA" for slow actions. The rate
+    sample is now only discarded after a 10-minute pause or offline gap
+    instead of after 2 seconds, so cooking and high-level actions that take
+    several seconds produce a real rate and ETA.
+  - Tasks waiting longer than 10 minutes before being marked "paused" so slow
+    actions are not mislabelled.
+
+WHAT'S NEW IN 0.1.8
+  - Fixed the ETA breaking when progress events arrive quickly. The rate is
+    now sampled over a 0.5s window instead of resetting its timer on every
+    rapid event, which could leave it stuck on "Calculating ETA".
+  - Progress events during offline progress / Time Skip no longer distort the
+    live rate, and returning from a pause restarts the sample window cleanly.
+  - Extra tracked tasks are read into a temporary list first; a transient read
+    error keeps the last good readout instead of making cells disappear.
 
 WHAT'S NEW IN 0.1.6
   - Fixed the readout overlapping the Combat footer when another skill runs at the
@@ -40,9 +68,10 @@ INSTALL
 NOTES
   - Reads the game's own Mastery Guild tasks; nothing is written to the save.
   - Works for Cooking ("Cook ..." tasks), artisan skills such as Smithing, Crafting and
-    Fletching ("Create ..." tasks), and gathering skills whose tasks name the tree, rock, fish
-    or other action (Woodcutting, Mining, Fishing, Firemaking and similar). Other task types
-    are left alone.
+    Fletching ("Create ..." tasks), gathering skills whose tasks name the tree, rock, fish
+    or other action (Woodcutting, Mining, Fishing and similar), and Firemaking burn and
+    output tasks (Burn, Gain Charcoal, Gain Ash, Gain Soot and Gain Cinder). Other task
+    types are left alone.
   - Supports multiple simultaneous actions: if another mod unlocks parallel actions, each
     active skill gets its own cell (up to four at once).
   - The ETA uses measured progress, so it corrects itself for speed bonuses, multi-item
