@@ -4,6 +4,14 @@ for Melvor Idle 2 (tested on 0.11.9-alpha), needs Melvor Mod Loader 0.2.0+
 In game the mod and its game mode are called "OSAAT". On Nexus / GitHub the full
 name is "One Skill at a Time (OSAAT)".
 
+WHAT'S NEW IN 0.1.29
+  - Trimmed the Shop's material stock to materials that are actually needed for
+    in-game upgrades, directly or through their recipe chains: Shop tool,
+    station and other upgrade purchases, Item Upgrades and Ranching enclosure
+    upgrades. Unrelated logs, ores, fish, foods, crops, animal products,
+    ammunition, crafting materials and runes are no longer stocked, leaving a
+    much smaller upgrade-material shop.
+
 WHAT'S NEW IN 0.1.28
   - The level 99 celebration now says "You reached 99 in <skill>." and no
     longer adds "without touching another skill", since completed 99 skills
@@ -162,14 +170,14 @@ OSAAT is a complete game mode, selectable only when making a new character.
     how many more 99s are left until max level, then you pick the next skill.
   - 2.5x shop sales: everything an OSAAT character sells to the shop for is
     worth 2.5x the normal price.
-  - Expanded shop stock: new per-skill subcategories are added under the game's
-    "Items & Materials" Shop category, with item art and titles. Woodcutting stocks every
-    log and bush harvest; Mining stocks every ore, essence and gem; Smithing
-    stocks only the smelted bars; Fishing stocks raw fish; Cooking stocks cooked
-    food; Firemaking, Farming, Ranching, Hunting, Fletching, Crafting,
-    Runecrafting and Herblore stock their base products too. These additions
-    are meant to help with early upgrades when the skill you need to gather
-    materials with is locked.
+  - Upgrade-material shop stock: new per-skill subcategories are added under the
+    game's "Items & Materials" Shop category, with item art and titles. They
+    stock only materials needed directly or through their recipe chains for
+    in-game upgrades (Shop tools/stations/upgrades, Item Upgrades and Ranching
+    enclosure upgrades): logs, bars, relevant ores/gems, fish/food, firemaking
+    by-products, crops/herbs, animal products, ammunition, crafting materials
+    and runes. These additions help with upgrades when the skill needed to
+    gather the material is locked.
   - Runs use the game's own XP and action components: XP gain is switched off
     for locked skills and incompatible actions are stopped, so only the chosen
     skill progresses.
@@ -185,12 +193,11 @@ NEXUS / GITHUB DESCRIPTION (draft)
   your progress and how many more 99s remain before max level.
 
   OSAAT also boosts the economy: everything sells to the shop for 2.5x the
-  normal price, and the Shop stocks skilling materials under "Items & Materials"
-  (one subcategory per skill) with item icons (Woodcutting logs and bushes,
-  Mining ores and gems, Smithing's smelted bars, and the base products of the
-  other skills). These shop additions
-  are there to help with early upgrades when the materials you need come from a
-  skill you cannot train yet.
+  normal price, and the Shop stocks upgrade materials under "Items & Materials"
+  (one subcategory per skill) with item icons. Only materials used directly or
+  through their recipe chains for in-game upgrades are stocked. These additions
+  help with upgrades when the materials you need come from a skill you cannot
+  train yet.
 
 FILES
   OSAAT.dll, README.txt, 3am.mod, group.txt, art\banner.png, art\save-icon.png

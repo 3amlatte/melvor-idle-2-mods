@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.ArtisanAction;
+using GamesByMalcs.Melvor2.Components.ItemUpgrading;
 using GamesByMalcs.Melvor2.Components.Shop;
 using GamesByMalcs.Melvor2.Conditions;
 using GamesByMalcs.Melvor2.Data;
@@ -13,6 +14,7 @@ using GamesByMalcs.Melvor2.Entities.Cooking;
 using GamesByMalcs.Melvor2.Entities.Farming;
 using GamesByMalcs.Melvor2.Entities.Firemaking;
 using GamesByMalcs.Melvor2.Entities.Fishing;
+using GamesByMalcs.Melvor2.Entities.Herblore;
 using GamesByMalcs.Melvor2.Entities.Hunting;
 using GamesByMalcs.Melvor2.Entities.Mining;
 using GamesByMalcs.Melvor2.Entities.Ranching;
@@ -25,9 +27,9 @@ namespace OSAAT;
 
 /// <summary>
 /// Adds OSAAT material shops under the Shop's "Items & Materials" category, with one
-/// subcategory per skill. Only the base resources of a skill are stocked (logs and
-/// bushes, ores and gems, smelted bars, etc.) so the shop helps with early upgrades
-/// without selling finished gear.
+/// subcategory per skill. Only materials needed directly or indirectly for in-game
+/// upgrades (shop tools/stations/upgrades, item upgrades and ranching upgrades) are
+/// stocked, so the shop helps with upgrades without selling unrelated goods or gear.
 /// </summary>
 internal static class ShopAdditions
 {
@@ -461,8 +463,8 @@ internal static class ShopAdditions
                     !cat.Equals("Bushes", StringComparison.OrdinalIgnoreCase)) continue;
                 Add(woodcutting, seen, recipe.Product?.Item);
             }
-            stock.Add(new Stock("Woodcutting", "WoodcuttingUpgrades", "Logs & Bushes",
-                "Every log and bush harvest, ready for early upgrades and Firemaking.", woodcutting));
+            stock.Add(new Stock("Woodcutting", "WoodcuttingUpgrades", "Logs",
+                "Logs used for upgrades, Firemaking and Farming.", woodcutting));
         }
         catch (Exception e) { log("Shop additions (Woodcutting): " + e.Message); }
 
@@ -480,7 +482,7 @@ internal static class ShopAdditions
                 Add(mining, seen, recipe.Product?.Item);
             }
             stock.Add(new Stock("Mining", "MiningUpgrades", "Ores, Essences & Gems",
-                "Every ore, essence and gem for Smithing and Runecrafting.", mining));
+                "Ores, essences and gems used by upgrades.", mining));
         }
         catch (Exception e) { log("Shop additions (Mining): " + e.Message); }
 
@@ -500,7 +502,7 @@ internal static class ShopAdditions
                 }
             }
             stock.Add(new Stock("Smithing", "SmithingUpgrades", "Smelted Bars",
-                "All smelted bars, without the forged weapons and armour.", bars));
+                "Smelted bars used by upgrades.", bars));
         }
         catch (Exception e) { log("Shop additions (Smithing): " + e.Message); }
 
@@ -522,7 +524,7 @@ internal static class ShopAdditions
                 }
             }
             stock.Add(new Stock("Fishing", "FishingUpgrades", "Fish",
-                "Every raw fish catch for Cooking or selling.", fish));
+                "Raw fish used in upgrade recipes.", fish));
         }
         catch (Exception e) { log("Shop additions (Fishing): " + e.Message); }
 
@@ -537,7 +539,7 @@ internal static class ShopAdditions
                     Add(food, seen, product.Item);
             }
             stock.Add(new Stock("Cooking", "CookingUpgrades", "Cooked Food",
-                "Cooked fish and dishes for training and combat.", food));
+                "Cooked foods used in upgrade recipes.", food));
         }
         catch (Exception e) { log("Shop additions (Cooking): " + e.Message); }
 
@@ -552,7 +554,7 @@ internal static class ShopAdditions
                     Add(firemaking, seen, product.Item);
             }
             stock.Add(new Stock("Firemaking", "FiremakingUpgrades", "Firemaking Products",
-                "Ashes, charcoal and other by-products of burning logs.", firemaking));
+                "Firemaking by-products used by upgrades.", firemaking));
         }
         catch (Exception e) { log("Shop additions (Firemaking): " + e.Message); }
 
@@ -564,7 +566,7 @@ internal static class ShopAdditions
             foreach (FarmingRecipe recipe in game.Data.GetDataRegistryOutput<FarmingRecipe>().GetAllObjects())
                 Add(farming, seen, recipe.Product?.Item);
             stock.Add(new Stock("Farming", "FarmingUpgrades", "Crops & Herbs",
-                "Harvested crops and herbs for Cooking, Herblore and Ranching.", farming));
+                "Harvested crops, herbs and logs used by upgrades.", farming));
         }
         catch (Exception e) { log("Shop additions (Farming): " + e.Message); }
 
@@ -579,7 +581,7 @@ internal static class ShopAdditions
                     Add(ranching, seen, product.Item);
             }
             stock.Add(new Stock("Ranching", "RanchingUpgrades", "Animal Products",
-                "Milk, eggs, hides, wool and other produce from your animals.", ranching));
+                "Animal products used by upgrades.", ranching));
         }
         catch (Exception e) { log("Shop additions (Ranching): " + e.Message); }
 
@@ -594,7 +596,7 @@ internal static class ShopAdditions
                     Add(hunting, seen, product.Item);
             }
             stock.Add(new Stock("Hunting", "HuntingUpgrades", "Hunted Pelts & Meat",
-                "Meat, hides, feathers and other catches from Hunting.", hunting));
+                "Hunting catches used by upgrades.", hunting));
         }
         catch (Exception e) { log("Shop additions (Hunting): " + e.Message); }
 
@@ -612,7 +614,7 @@ internal static class ShopAdditions
                     Add(fletching, seen, product.Item);
             }
             stock.Add(new Stock("Fletching", "FletchingUpgrades", "Shafts, Arrows & Bolts",
-                "Arrow shafts, headless arrows, arrows and bolts for Ranged training.", fletching));
+                "Shafts, arrows and bolts used by upgrades.", fletching));
         }
         catch (Exception e) { log("Shop additions (Fletching): " + e.Message); }
 
@@ -630,7 +632,7 @@ internal static class ShopAdditions
                     Add(crafting, seen, product.Item);
             }
             stock.Add(new Stock("Crafting", "CraftingUpgrades", "Crafting Materials",
-                "Cut gemstones, strings, glass and leathers for Crafting.", crafting));
+                "Crafting materials used by upgrades.", crafting));
         }
         catch (Exception e) { log("Shop additions (Crafting): " + e.Message); }
 
@@ -646,7 +648,7 @@ internal static class ShopAdditions
                     Add(runes, seen, product.Item);
             }
             stock.Add(new Stock("Runecrafting", "RunecraftingUpgrades", "Runes",
-                "Standard runes for Magic and Runecrafting.", runes));
+                "Runes used by upgrades.", runes));
         }
         catch (Exception e) { log("Shop additions (Runecrafting): " + e.Message); }
 
@@ -667,11 +669,134 @@ internal static class ShopAdditions
                     Add(potions, seen, product.Item);
             }
             stock.Add(new Stock("Herblore", "HerbloreUpgrades", "Potions",
-                "Potions for skilling and combat, ready when you need them.", potions));
+                "Potions used by upgrades.", potions));
         }
         catch (Exception e) { log("Shop additions (Herblore): " + e.Message); }
 
-        return stock;
+        HashSet<string> upgradeItems = CollectUpgradeMaterials(game, log);
+        var filtered = new List<Stock>(stock.Count);
+        int kept = 0;
+        int removed = 0;
+        foreach (Stock entry in stock)
+        {
+            var items = new List<Item>();
+            foreach (Item item in entry.Items)
+            {
+                if (item != null && upgradeItems.Contains(item.Id)) items.Add(item);
+                else removed++;
+            }
+            kept += items.Count;
+            if (items.Count > 0)
+                filtered.Add(entry with { Items = items });
+        }
+        log($"Shop additions: keeping {kept} upgrade material(s), removing {removed} unrelated item(s).");
+        return filtered;
+    }
+
+    /// <summary>
+    /// Collects every item that is needed for an upgrade, directly or through a
+    /// recipe chain. Sources: Shop tool/station/upgrade purchases, Item Upgrades,
+    /// Ranching enclosure upgrades, and the recipes that make any required item.
+    /// </summary>
+    static HashSet<string> CollectUpgradeMaterials(Game game, Action<string> log)
+    {
+        var needed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var recipes = new Dictionary<string, List<RecipeIngredients>>(StringComparer.OrdinalIgnoreCase);
+
+        void AddRecipe(Item? product, RecipeIngredients? ingredients)
+        {
+            if (product == null || ingredients == null) return;
+            if (!recipes.TryGetValue(product.Id, out var list))
+                recipes[product.Id] = list = new List<RecipeIngredients>();
+            list.Add(ingredients);
+        }
+
+        try
+        {
+            foreach (ShopPurchase purchase in game.Data.GetDataRegistryOutput<ShopPurchase>().GetAllObjects())
+                foreach (ItemQuantity cost in purchase.Costs.Items)
+                    if (cost.Item != null) needed.Add(cost.Item.Id);
+        }
+        catch (Exception e) { log("Shop additions (shop upgrade requirements): " + e.Message); }
+
+        try
+        {
+            foreach (ItemUpgrade upgrade in game.Data.GetDataRegistryOutput<ItemUpgrade>().GetAllObjects())
+            {
+                foreach (ItemQuantity cost in upgrade.Costs.Items)
+                    if (cost.Item != null) needed.Add(cost.Item.Id);
+                foreach (Item root in upgrade.RootItems)
+                    if (root != null) needed.Add(root.Id);
+            }
+        }
+        catch (Exception e) { log("Shop additions (item upgrade requirements): " + e.Message); }
+
+        try
+        {
+            foreach (RanchingEnclosureUpgrade upgrade in game.Data.GetDataRegistryOutput<RanchingEnclosureUpgrade>().GetAllObjects())
+                foreach (ItemQuantity cost in upgrade.Costs.Items)
+                    if (cost.Item != null) needed.Add(cost.Item.Id);
+        }
+        catch (Exception e) { log("Shop additions (ranching upgrade requirements): " + e.Message); }
+
+        try
+        {
+            foreach (ArtisanRecipe recipe in game.Data.GetDataRegistryOutput<ArtisanRecipe>().GetAllObjects())
+                foreach (ItemQuantity product in recipe.Products)
+                    AddRecipe(product.Item, recipe.Ingredients);
+        }
+        catch (Exception e) { log("Shop additions (artisan recipes): " + e.Message); }
+
+        try
+        {
+            foreach (HerbloreRecipe recipe in game.Data.GetDataRegistryOutput<HerbloreRecipe>().GetAllObjects())
+                foreach (ItemQuantityChance product in recipe.Products)
+                    AddRecipe(product.Item, recipe.Ingredients);
+        }
+        catch (Exception e) { log("Shop additions (herblore recipes): " + e.Message); }
+
+        try
+        {
+            foreach (CookingRecipe recipe in game.Data.GetDataRegistryOutput<CookingRecipe>().GetAllObjects())
+                foreach (ItemQuantityChance product in recipe.Products)
+                    AddRecipe(product.Item, recipe.Ingredients);
+        }
+        catch (Exception e) { log("Shop additions (cooking recipes): " + e.Message); }
+
+        try
+        {
+            foreach (FiremakingRecipe recipe in game.Data.GetDataRegistryOutput<FiremakingRecipe>().GetAllObjects())
+                foreach (ItemQuantityChance product in recipe.Products)
+                    AddRecipe(product.Item, recipe.Ingredients);
+        }
+        catch (Exception e) { log("Shop additions (firemaking recipes): " + e.Message); }
+
+        try
+        {
+            foreach (FarmingRecipe recipe in game.Data.GetDataRegistryOutput<FarmingRecipe>().GetAllObjects())
+                AddRecipe(recipe.Product?.Item, recipe.Ingredients);
+        }
+        catch (Exception e) { log("Shop additions (farming recipes): " + e.Message); }
+
+        // Walk the full recipe tree for every required item, including materials
+        // stocked directly by the shop (for example uncut gems -> cut gems -> rings).
+        var queue = new Queue<string>(needed);
+        var expanded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        while (queue.Count > 0)
+        {
+            string id = queue.Dequeue();
+            if (!expanded.Add(id)) continue;
+            if (!recipes.TryGetValue(id, out var ingredientSets)) continue;
+            foreach (RecipeIngredients ingredients in ingredientSets)
+            {
+                foreach (ItemQuantity ingredient in ingredients.Items)
+                {
+                    if (ingredient.Item == null) continue;
+                    if (needed.Add(ingredient.Item.Id)) queue.Enqueue(ingredient.Item.Id);
+                }
+            }
+        }
+        return needed;
     }
 
     static void Add(List<Item> list, HashSet<string> seen, Item? item)
