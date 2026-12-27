@@ -354,7 +354,7 @@ def build_thumbnail():
     )
 
     # Three compact feature chips.
-    chips = ["One skill at a time", "Choose the next at 99", "2.5x shop sell prices"]
+    chips = ["One skill at a time", "Upgrade materials added to shop", "2.5x shop sell prices"]
     chip_font = load_font(FONT_SANS_BOLD, 22)
     scratch = ImageDraw.Draw(Image.new("L", (10, 10)))
     widths = [int(text_width(scratch, text, chip_font)) + 76 for text in chips]
