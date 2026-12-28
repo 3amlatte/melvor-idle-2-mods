@@ -2,7 +2,6 @@
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.ArtisanAction;
 using GamesByMalcs.Melvor2.Components.Experience;
-using GamesByMalcs.Melvor2.Components.ItemUpgrading;
 using GamesByMalcs.Melvor2.Components.Shop;
 using GamesByMalcs.Melvor2.Conditions;
 using GamesByMalcs.Melvor2.Data;
@@ -28,9 +27,9 @@ namespace OSAAT;
 
 /// <summary>
 /// Adds OSAAT material shops under the Shop's "Items & Materials" category, with one
-/// subcategory per skill. Only materials needed directly or indirectly for in-game
-/// upgrades (shop tools/stations/upgrades, item upgrades and ranching upgrades) are
-/// stocked, so the shop helps with upgrades without selling unrelated goods or gear.
+/// subcategory per skill. Only materials needed directly or indirectly for Shop
+/// upgrades (tools, stations, farming/mill/hunting upgrades and other Shop purchase
+/// upgrades) are stocked, without selling unrelated goods or gear.
 /// </summary>
 internal static class ShopAdditions
 {
@@ -689,6 +688,7 @@ internal static class ShopAdditions
         int kept = 0;
         int removed = 0;
         int highLevelRemoved = 0;
+        int uncutGemRemoved = 0;
         foreach (Stock entry in stock)
         {
             var items = new List<Item>();
@@ -704,14 +704,65 @@ internal static class ShopAdditions
                     highLevelRemoved++;
                     continue;
                 }
+                if (item.LocalId.StartsWith("Uncut", StringComparison.OrdinalIgnoreCase) &&
+                    !item.LocalId.Equals("UncutTopaz", StringComparison.OrdinalIgnoreCase))
+                {
+                    uncutGemRemoved++;
+                    continue;
+                }
+                items.Add(item);
+            }
+            if (items.Count > 0)
+                filtered.Add(entry with { Items = items });
+        }
+
+        // Keep each item in one subcategory only. Most items stay in the first
+        // subcategory that stocks them; EmptyVial is kept under Crafting rather
+        // than Firemaking.
+        var preferredOwner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["EmptyVial"] = "Crafting",
+        };
+        var owner = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Stock entry in filtered)
+        {
+            foreach (Item item in entry.Items)
+            {
+                if (preferredOwner.TryGetValue(item.LocalId, out string? wanted) &&
+                    string.Equals(entry.SkillLocalId, wanted, StringComparison.OrdinalIgnoreCase))
+                {
+                    owner[item.Id] = entry.SkillLocalId;
+                }
+            }
+        }
+
+        int duplicateRemoved = 0;
+        var deduped = new List<Stock>(filtered.Count);
+        foreach (Stock entry in filtered)
+        {
+            var items = new List<Item>();
+            foreach (Item item in entry.Items)
+            {
+                if (owner.TryGetValue(item.Id, out string? existing))
+                {
+                    if (!string.Equals(existing, entry.SkillLocalId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        duplicateRemoved++;
+                        continue;
+                    }
+                }
+                else
+                {
+                    owner[item.Id] = entry.SkillLocalId;
+                }
                 items.Add(item);
             }
             kept += items.Count;
             if (items.Count > 0)
-                filtered.Add(entry with { Items = items });
+                deduped.Add(entry with { Items = items });
         }
-        log($"Shop additions: keeping {kept} upgrade material(s); removing {removed} unrelated and {highLevelRemoved} level 70+ item(s).");
-        return filtered;
+        log($"Shop additions: keeping {kept} Shop-upgrade material(s); removing {removed} unrelated, {highLevelRemoved} level 70+, {uncutGemRemoved} non-Topaz uncut gem and {duplicateRemoved} duplicate item(s).");
+        return deduped;
     }
 
     /// <summary>
@@ -833,9 +884,10 @@ internal static class ShopAdditions
     }
 
     /// <summary>
-    /// Collects every item that is needed for an upgrade, directly or through a
-    /// recipe chain. Sources: Shop tool/station/upgrade purchases, Item Upgrades,
-    /// Ranching enclosure upgrades, and the recipes that make any required item.
+    /// Collects every item that is needed for a Shop purchase upgrade (tools,
+    /// stations, farming/mill/hunting upgrades and other Shop upgrades), directly
+    /// or through the recipe chain for those items. Bank item upgrades and Ranching
+    /// enclosure upgrades are intentionally excluded.
     /// </summary>
     static HashSet<string> CollectUpgradeMaterials(Game game, Action<string> log)
     {
@@ -857,26 +909,6 @@ internal static class ShopAdditions
                     if (cost.Item != null) needed.Add(cost.Item.Id);
         }
         catch (Exception e) { log("Shop additions (shop upgrade requirements): " + e.Message); }
-
-        try
-        {
-            foreach (ItemUpgrade upgrade in game.Data.GetDataRegistryOutput<ItemUpgrade>().GetAllObjects())
-            {
-                foreach (ItemQuantity cost in upgrade.Costs.Items)
-                    if (cost.Item != null) needed.Add(cost.Item.Id);
-                foreach (Item root in upgrade.RootItems)
-                    if (root != null) needed.Add(root.Id);
-            }
-        }
-        catch (Exception e) { log("Shop additions (item upgrade requirements): " + e.Message); }
-
-        try
-        {
-            foreach (RanchingEnclosureUpgrade upgrade in game.Data.GetDataRegistryOutput<RanchingEnclosureUpgrade>().GetAllObjects())
-                foreach (ItemQuantity cost in upgrade.Costs.Items)
-                    if (cost.Item != null) needed.Add(cost.Item.Id);
-        }
-        catch (Exception e) { log("Shop additions (ranching upgrade requirements): " + e.Message); }
 
         try
         {
