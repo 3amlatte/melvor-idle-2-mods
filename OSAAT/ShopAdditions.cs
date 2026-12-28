@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.ArtisanAction;
+using GamesByMalcs.Melvor2.Components.Experience;
 using GamesByMalcs.Melvor2.Components.ItemUpgrading;
 using GamesByMalcs.Melvor2.Components.Shop;
 using GamesByMalcs.Melvor2.Conditions;
@@ -683,23 +684,152 @@ internal static class ShopAdditions
         catch (Exception e) { log("Shop additions (Herblore): " + e.Message); }
 
         HashSet<string> upgradeItems = CollectUpgradeMaterials(game, log);
+        Dictionary<string, int> itemLevels = CollectMinimumLevels(game, log);
         var filtered = new List<Stock>(stock.Count);
         int kept = 0;
         int removed = 0;
+        int highLevelRemoved = 0;
         foreach (Stock entry in stock)
         {
             var items = new List<Item>();
             foreach (Item item in entry.Items)
             {
-                if (item != null && upgradeItems.Contains(item.Id)) items.Add(item);
-                else removed++;
+                if (item == null || !upgradeItems.Contains(item.Id))
+                {
+                    removed++;
+                    continue;
+                }
+                if (itemLevels.TryGetValue(item.Id, out int level) && level >= 70)
+                {
+                    highLevelRemoved++;
+                    continue;
+                }
+                items.Add(item);
             }
             kept += items.Count;
             if (items.Count > 0)
                 filtered.Add(entry with { Items = items });
         }
-        log($"Shop additions: keeping {kept} upgrade material(s), removing {removed} unrelated item(s).");
+        log($"Shop additions: keeping {kept} upgrade material(s); removing {removed} unrelated and {highLevelRemoved} level 70+ item(s).");
         return filtered;
+    }
+
+    /// <summary>
+    /// Minimum skill level needed to obtain each item across all skilling recipes.
+    /// An item that has any source below level 70 stays; an item whose easiest
+    /// source requires level 70 or higher is removed from the shop.
+    /// </summary>
+    static Dictionary<string, int> CollectMinimumLevels(Game game, Action<string> log)
+    {
+        var levels = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        void Note(Item? item, int level)
+        {
+            if (item == null || level <= 0) return;
+            if (!levels.TryGetValue(item.Id, out int current) || level < current)
+                levels[item.Id] = level;
+        }
+
+        try
+        {
+            foreach (WoodcuttingRecipe recipe in game.Data.GetDataRegistryOutput<WoodcuttingRecipe>().GetAllObjects())
+                Note(recipe.Product?.Item, RequiredLevel(recipe.Requirements));
+        }
+        catch (Exception e) { log("Shop additions (woodcutting levels): " + e.Message); }
+
+        try
+        {
+            foreach (MiningRecipe recipe in game.Data.GetDataRegistryOutput<MiningRecipe>().GetAllObjects())
+                Note(recipe.Product?.Item, RequiredLevel(recipe.Requirements));
+        }
+        catch (Exception e) { log("Shop additions (mining levels): " + e.Message); }
+
+        try
+        {
+            foreach (ArtisanRecipe recipe in game.Data.GetDataRegistryOutput<ArtisanRecipe>().GetAllObjects())
+            {
+                int level = RequiredLevel(recipe.Requirements);
+                foreach (ItemQuantity product in recipe.Products)
+                    Note(product.Item, level);
+            }
+        }
+        catch (Exception e) { log("Shop additions (artisan levels): " + e.Message); }
+
+        try
+        {
+            foreach (FishingRecipe recipe in game.Data.GetDataRegistryOutput<FishingRecipe>().GetAllObjects())
+            {
+                int level = RequiredLevel(recipe.Requirements);
+                foreach (FishingProduct product in recipe.RandomProducts.Items)
+                    Note(product?.Item, level);
+            }
+        }
+        catch (Exception e) { log("Shop additions (fishing levels): " + e.Message); }
+
+        try
+        {
+            foreach (CookingRecipe recipe in game.Data.GetDataRegistryOutput<CookingRecipe>().GetAllObjects())
+            {
+                int level = RequiredLevel(recipe.Requirements);
+                foreach (ItemQuantityChance product in recipe.Products)
+                    Note(product.Item, level);
+            }
+        }
+        catch (Exception e) { log("Shop additions (cooking levels): " + e.Message); }
+
+        try
+        {
+            foreach (FiremakingRecipe recipe in game.Data.GetDataRegistryOutput<FiremakingRecipe>().GetAllObjects())
+            {
+                int level = RequiredLevel(recipe.Requirements);
+                foreach (ItemQuantityChance product in recipe.Products)
+                    Note(product.Item, level);
+            }
+        }
+        catch (Exception e) { log("Shop additions (firemaking levels): " + e.Message); }
+
+        try
+        {
+            foreach (FarmingRecipe recipe in game.Data.GetDataRegistryOutput<FarmingRecipe>().GetAllObjects())
+                Note(recipe.Product?.Item, RequiredLevel(recipe.Requirements));
+        }
+        catch (Exception e) { log("Shop additions (farming levels): " + e.Message); }
+
+        try
+        {
+            foreach (RanchingAnimal animal in game.Data.GetDataRegistryOutput<RanchingAnimal>().GetAllObjects())
+            {
+                int level = RequiredLevel(animal.Requirements);
+                foreach (ItemQuantity product in animal.Products)
+                    Note(product.Item, level);
+            }
+        }
+        catch (Exception e) { log("Shop additions (ranching levels): " + e.Message); }
+
+        try
+        {
+            foreach (HuntingAnimal animal in game.Data.GetDataRegistryOutput<HuntingAnimal>().GetAllObjects())
+            {
+                int level = RequiredLevel(animal.Requirements);
+                foreach (ItemQuantityChance product in animal.Products)
+                    Note(product.Item, level);
+            }
+        }
+        catch (Exception e) { log("Shop additions (hunting levels): " + e.Message); }
+
+        return levels;
+    }
+
+    static int RequiredLevel(ConditionGroup? requirements)
+    {
+        if (requirements == null) return 0;
+        int level = 0;
+        foreach (Condition condition in requirements.Conditions)
+        {
+            if (condition is LevelCondition levelCondition && levelCondition.Level > level)
+                level = levelCondition.Level;
+        }
+        return level;
     }
 
     /// <summary>

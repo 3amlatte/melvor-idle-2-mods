@@ -4,6 +4,11 @@ for Melvor Idle 2 (tested on 0.11.9-alpha), needs Melvor Mod Loader 0.2.0+
 In game the mod and its game mode are called "OSAAT". On Nexus / GitHub the full
 name is "One Skill at a Time (OSAAT)".
 
+WHAT'S NEW IN 0.1.31
+  - Removed every remaining shop material whose easiest way to obtain requires
+    skill level 70 or higher. This includes high-level logs, ores, bars, fish,
+    cooked food, crops, hides, feathers, ammunition, leathers and runes.
+
 WHAT'S NEW IN 0.1.30
   - Removed tree logs from the Farming shop subcategory; those logs now
     appear only under Woodcutting. The Farming category stocks crops and herbs
