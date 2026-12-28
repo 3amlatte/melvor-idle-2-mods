@@ -560,13 +560,22 @@ internal static class ShopAdditions
 
         try
         {
-            // Farming: crops, herbs and produce.
+            // Farming: crops, herbs and produce (not trees/logs, which belong to Woodcutting).
             var farming = new List<Item>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (FarmingRecipe recipe in game.Data.GetDataRegistryOutput<FarmingRecipe>().GetAllObjects())
-                Add(farming, seen, recipe.Product?.Item);
+            {
+                if (string.Equals(recipe.Category?.LocalId, "Trees", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                ItemQuantity? productQuantity = recipe.Product;
+                Item? product = productQuantity?.Item;
+                if (product == null || productQuantity == null || productQuantity.Quantity <= 0) continue;
+                if (product.LocalId.EndsWith("Log", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                Add(farming, seen, product);
+            }
             stock.Add(new Stock("Farming", "FarmingUpgrades", "Crops & Herbs",
-                "Harvested crops, herbs and logs used by upgrades.", farming));
+                "Harvested crops and herbs used by upgrades.", farming));
         }
         catch (Exception e) { log("Shop additions (Farming): " + e.Message); }
 
